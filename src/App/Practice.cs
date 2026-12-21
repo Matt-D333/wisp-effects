@@ -6,33 +6,46 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using Pulse = WispDesktop.Rehearsal.Pulse;
 
 namespace WispDesktop
 {
-    // A short, local rehearsal before desktop input is enabled. It never receives
-    // global events. Ten ordinary key presses fill this miniature edge renderer.
+    // Only ordinary WinForms events delivered to this focused, local control.
     internal sealed class Practice : Control
     {
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Timer timer = new Timer();
+        readonly Font invitation = new Font("Georgia", 18);
+        readonly Font detail = new Font("Segoe UI", 10);
         readonly SoundTrack audio = new SoundTrack();
-        internal bool Play, Paused;
+        readonly LetterDust letters = new LetterDust();
+        const int Slots = Rehearsal.Slots;
+        Bitmap keyRow;
+        ThemeId rowTheme;
+        bool rowLight;
+
+        internal readonly Rehearsal Run = new Rehearsal();
+        internal bool Play, Paused, Light;
+        internal int Intensity = 1, Volume = 35, Mask = MagicMix.Default;
+        internal double Level
+        {
+            get {
+                return Run.Level;
+            }
+        }
         internal bool AudioStarted
         {
             get {
                 return audio.Started;
             }
         }
-        internal int Intensity = 1, Volume = 35, Mask = MagicMix.Default;
         internal bool Failed
         {
             get {
                 return audio.Failed;
             }
         }
-        double charge, phase, last, time, initial, began = -10, power, flash, spent;
-        double start = -1;
-        int beats;
+        double previous, started;
         bool held;
 
         internal Practice()
@@ -41,33 +54,40 @@ namespace WispDesktop
                          ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable,
                      true);
             TabStop = true;
-            Cursor = Cursors.Hand;
-            AccessibleName = "Try typing here. Press Enter to release. No words are kept.";
+            Cursor = Cursors.IBeam;
+            AccessibleName = "Type here. Build charge with at least nine taps, then press Enter. Your words aren’t kept.";
             AccessibleRole = AccessibleRole.Pane;
-            timer.Interval = 18;
+            timer.Interval = 17;
             timer.Tick += delegate
             {
-                MoveLight(false, false, false);
+                Input(Pulse.Rest);
             };
             BackColor = Color.FromArgb(16, 13, 34);
+            previous = clock.Elapsed.TotalSeconds;
         }
 
         internal void Replay()
         {
             Silence();
-            start = clock.Elapsed.TotalSeconds;
-            MoveLight(false, false, false);
+            if (Paused)
+                return;
+            Run.BeginReplay();
+            started = clock.Elapsed.TotalSeconds;
+            Input(Pulse.Rest);
+        }
+
+        internal void Jump()
+        {
+            Silence();
+            if (Paused)
+                return;
+            Run.Full();
+            Input(Pulse.Rest);
         }
 
         internal void LeavePractice()
         {
-            timer.Stop();
-            audio.Stop();
-            held = false;
-            start = -1;
-            flash = power = 0;
-            began = -10;
-            Invalidate();
+            Silence();
         }
 
         internal void Mute()
@@ -79,45 +99,58 @@ namespace WispDesktop
         {
             timer.Stop();
             audio.Stop();
-            initial = charge = flash = power = 0;
-            began = -10;
-            start = -1;
-            beats = 0;
+            letters.Clear();
+            Run.Reset();
             held = false;
+            previous = clock.Elapsed.TotalSeconds;
             Invalidate();
         }
 
         protected override bool IsInputKey(Keys key)
         {
-            return key == Keys.Enter || key == Keys.Back || base.IsInputKey(key);
+            var code = key & Keys.KeyCode;
+            return code == Keys.Enter || code == Keys.Back || code == Keys.Delete || code == Keys.Escape ||
+                   base.IsInputKey(key);
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus();
-            if (e.Button == MouseButtons.Left)
-                MoveLight(true, false, false);
             base.OnMouseDown(e);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-            if (e.Alt || e.Control || e.KeyCode == Keys.Escape || e.KeyCode == Keys.Tab ||
-                e.KeyCode == Keys.ShiftKey || e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin ||
-                e.KeyCode == Keys.Delete || (e.Shift && e.KeyCode == Keys.Enter))
+            if (e.Alt || e.Control)
                 return;
-            e.Handled = true;
-            bool enter = e.KeyCode == Keys.Enter;
-            if (enter && held)
+            if (e.KeyCode == Keys.Escape)
+            {
+                Silence();
+                e.Handled = true;
                 return;
-            if (enter)
-                held = true;
-            MoveLight(!enter && e.KeyCode != Keys.Back, e.KeyCode == Keys.Back, enter);
+            }
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                if (!held)
+                {
+                    Input(e.Shift ? Pulse.Line : Pulse.Enter);
+                    held = true;
+                }
+            }
+            else if (e.KeyCode == Keys.Back || e.KeyCode == Keys.Delete)
+            {
+                e.Handled = true;
+                Input(Pulse.Erase);
+            }
         }
 
         protected override void OnKeyPress(KeyPressEventArgs e)
         {
+            // Count printable pulses only. Navigation and function keys contribute nothing.
+            if (!char.IsControl(e.KeyChar) && (ModifierKeys & (Keys.Control | Keys.Alt)) == 0)
+                Input(Pulse.Type);
             e.Handled = true;
         }
 
@@ -141,14 +174,19 @@ namespace WispDesktop
             Invalidate();
         }
 
-        internal double Level
+        internal void MoveLight(bool tap, bool back, bool enter)
         {
-            get {
-                return charge;
-            }
+            Input(enter ? Pulse.Enter : back ? Pulse.Erase : tap ? Pulse.Type : Pulse.Rest);
         }
 
-        internal void MoveLight(bool tap, bool back, bool enter)
+        Rectangle Cell(int slot)
+        {
+            int width = Math.Max(4, Math.Min(Width / 40, Height / 20));
+            int x = (Width - Slots * width) / 2 + slot * width;
+            return new Rectangle(x, Height / 2 - width, width, width * 2);
+        }
+
+        void Input(Pulse pulse)
         {
             if (Paused)
             {
@@ -156,47 +194,27 @@ namespace WispDesktop
                 return;
             }
             double now = clock.Elapsed.TotalSeconds;
-            if (tap || back || enter)
-                start = -1;
-            if (start >= 0)
+            if (Run.ReplayActive && pulse == Pulse.Rest)
+                Run.ReplayTo(1 + (int)((now - started) * 60));
+            else
             {
-                int n = Math.Min(12, 1 + (int)((now - start) / .225));
-                if (n > beats)
-                {
-                    beats = n;
-                    back = n == 3;
-                    enter = n == 12;
-                    tap = !back && !enter;
-                    if (enter)
-                        start = -1;
-                }
+                if (Run.ReplayActive)
+                    Silence();
+                Run.Advance(now - previous, pulse);
             }
-            double dt = Math.Min(.12, now - time);
-            time = now;
-            charge = Charge.Remaining(initial, now - last);
-            flash *= Math.Exp(-dt / .22);
-            if (tap)
+            previous = now;
+            if (Run.Typing || Run.Back)
             {
-                flash = 1;
-                last = now;
-                charge = initial = Math.Min(1, charge + .112);
+                int slot = Run.Back ? Run.Position : (Run.Position + Slots - 1) % Slots;
+                letters.Break(Cell(slot), now, !Run.Back);
             }
-            double strike = 0;
-            if (enter && charge > 0)
-            {
-                strike = power = charge;
-                spent = phase;
-                began = now;
-                charge = initial = 0;
-            }
-            phase += dt * (.58 + charge * 1.06);
             if (Play)
-                audio.Publish(now, tap, back, charge, strike, Gain(Intensity, Volume), Mask);
+                audio.Publish(now, Run.Typing, Run.Back, Level, Run.Strike, Gain(Intensity, Volume), Mask);
             else
                 audio.Stop();
             Invalidate();
-            timer.Interval = Intensity == 0 ? 35 : 17;
-            timer.Enabled = start >= 0 || charge > .001 || now - began < Starlight.Span(power) + .2;
+            timer.Interval = Intensity == 0 ? 33 : 16;
+            timer.Enabled = Run.Live || !letters.Area(now).IsEmpty;
         }
 
         internal static double Gain(int mode, int volume)
@@ -204,72 +222,150 @@ namespace WispDesktop
             return volume * .01 * (mode == 0 ? .56 : mode == 2 ? 1.12 : 1);
         }
 
+        internal static void Frame(Graphics g, Rectangle box, float at, Rehearsal run, bool quiet)
+        {
+            double u = run.Progress;
+            bool casting = run.Casting;
+            double r = casting ? Math.Max(0, Math.Min(1, (u - .15) / .22)) : 1;
+            double next = run.Level * r * r * (3 - 2 * r);
+            if (next >= .012 || casting)
+                for (int i = 0; i < 4; i++)
+                {
+                    if (casting)
+                        Starlight.ReleaseEdge(g, Aurora.ReleaseBand(box, i, at, run.Strength, quiet), i, at,
+                                              u, run.Strength, quiet, run.Phase, run.Beat);
+                    if (next >= .012)
+                        Starlight.Paint(g, Aurora.Band(box, i, at), i, at, run.Meter.phase, next,
+                                        run.Meter.beat, quiet);
+                }
+        }
+
+        // Only the length changes as you type. Keep the artwork for one row, at the current scale.
+        void PaintRow(Graphics g, Rectangle first)
+        {
+            int width = Slots * first.Width;
+            if (keyRow == null || keyRow.Width != width || rowTheme != Themes.Current.Id || rowLight != Light)
+            {
+                if (keyRow != null)
+                    keyRow.Dispose();
+                rowLight = Light;
+                rowTheme = Themes.Current.Id;
+                keyRow = new Bitmap(width, first.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using (var strip = Graphics.FromImage(keyRow))
+                using (var art = new Marks(strip))
+                    for (int i = 0; i < Slots; i++)
+                        art.PracticeMark(i, first.Width, Light);
+            }
+            var span = new Rectangle(first.X, first.Y, Run.Position * first.Width, first.Height);
+            g.DrawImage(keyRow, span, 0, 0, span.Width, span.Height, GraphicsUnit.Pixel);
+        }
+
+        void Keystrokes(Graphics g, Color mark, Color muted, float unit)
+        {
+            var first = Cell(0);
+            bool plain = SystemInformation.HighContrast || first.Width < 8;
+            if (!plain && Run.Position > 0)
+                PaintRow(g, first);
+            float w = first.Width, y = Height * .5f;
+            using (var dim = new SolidBrush(Color.FromArgb(104, muted)))
+            using (var bright = new SolidBrush(mark))
+            {
+                for (int i = plain ? 0 : Run.Position; i < Slots; i++)
+                {
+                    var cell = Cell(i);
+                    float x = cell.X + .5f * w;
+                    if (i < Run.Position)
+                        g.FillEllipse(bright, x - .25f * w, y - .25f * w, .5f * w, .5f * w);
+                    else if (!Focused || i != Run.Position)
+                        g.FillEllipse(dim, x - .08f * w, y - .08f * w, .16f * w, .16f * w);
+                }
+                if (Focused)
+                {
+                    var caret = Cell(Run.Position);
+                    g.FillRectangle(bright, caret.X, caret.Y + 2, Math.Max(1, unit), caret.Height - 4);
+                }
+            }
+            letters.Paint(g, clock.Elapsed.TotalSeconds, Intensity == 0);
+        }
+
+        string Status(bool compact)
+        {
+            if (Paused)
+                return "Resume to try the effects";
+            if (!Run.Live)
+                return compact ? "Only timing is used" : "Each letter adds a spark. Watch for the Enter prompt.";
+            return Math.Round(Level * 100) + "%   ·   " +
+                   (Run.ReplayActive ? "Fast replay"
+                    : Run.Armed ? "Ready"
+                    : Run.Casting ? "Released" : "Building charge");
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             if (Width < 60 || Height < 40)
                 return;
-            var g = e.Graphics;
+            Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            Rectangle box = ClientRectangle;
-            float scale = g.DpiX / 96f;
-            using (var gradient = new LinearGradientBrush(box, Color.FromArgb(16, 14, 36),
-                                                          Color.FromArgb(44, 32, 75), 16f))
-                g.FillRectangle(gradient, box);
-            using (var gold = new SolidBrush(Color.FromArgb(250, 209, 136))) using (
-                var star = new SolidBrush(Color.FromArgb(141, 158, 220)))
+            var style = Themes.Current;
+            float dpi = g.DpiX / 96f;
+            bool compact = Height < 124 * dpi;
+            bool wide = Width >= 580 * dpi && Height >= 234 * dpi;
+            bool high = SystemInformation.HighContrast;
+            Color bg = high ? SystemColors.Window
+                       : Light ? Color.FromArgb(250, 249, 245) : Color.FromArgb(13, 16, 25);
+            Color fg = high ? SystemColors.WindowText
+                       : Light ? Color.FromArgb(36, 39, 53) : Color.FromArgb(235, 237, 247);
+            Color soft = high ? fg : Light ? Color.FromArgb(90, 91, 107) : Color.FromArgb(171, 179, 201);
+            Color mark = high ? fg : Light ? style.Ink : style.Accent;
+            g.Clear(Parent == null ? bg : Parent.BackColor);
+            using (var shape = StudioArt.Frame(ClientSize, 11 * dpi, .65f * dpi))
+            using (var fill = new SolidBrush(bg))
+            using (var edge = new Pen(Color.FromArgb(Focused || high ? 165 : 65, mark), dpi))
             {
-                for (int i = 0; i < 72; i++)
-                {
-                    float x = ((i * 571 + 27) % 977) * Width / 977f;
-                    float y = ((i * i * 391 + 726) % 937) * Height / 937f;
-                    if (Math.Abs(x - Width * .5) < Width * .31 && Math.Abs(y - Height * .5) < Height * .28)
-                        continue;
-                    float d = scale * (i % 6 == 0 ? 1.7f : .88f);
-                    g.FillEllipse(i % 6 == 0 ? gold : star, x, y, d, d);
-                }
+                g.FillPath(fill, shape);
+                var state = g.Save();
+                g.SetClip(shape, CombineMode.Intersect);
+                float at = Math.Min(Height / 245f, Math.Min(Width / 760f, dpi));
+                Frame(g, ClientRectangle, Math.Max(.45f, at) * (Intensity == 2 ? 1.25f : 1), Run,
+                      Intensity == 0);
+                Run.Capture();
+                g.Restore(state);
+                g.DrawPath(edge, shape);
             }
-            double u = (time - began) / Starlight.Span(power);
-            bool casting = u >= 0 && u < 1 && power > 0;
-            bool quiet = Intensity == 0;
-            float at = scale * (Intensity == 2 ? .62f : .50f);
-            if (charge >= .012 || casting)
-                for (int i = 0; i < 4; i++)
-                {
-                    if (casting)
-                        Starlight.ReleaseEdge(g, Aurora.ReleaseBand(box, i, at, power, quiet), i, at, u,
-                                              power, quiet, spent, .85);
-                    else
-                        Starlight.Paint(g, Aurora.Band(box, i, at), i, at, phase, charge, flash, quiet);
-                }
-            string message = Paused         ? "Wisp is paused"
-                             : casting      ? "Starfall"
-                             : charge > .04 ? "Press Enter to release"
-                             : Focused      ? "Type a few words"
-                                            : "Click here and type";
-            var style = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                        TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
-            var caption = box;
-            caption.Y -= (int)(9 * scale);
-            TextRenderer.DrawText(g, message, Font, caption, Color.FromArgb(252, 233, 205), style);
-            float size = 5 * scale;
-            for (int i = 0; i < 10; i++)
-            {
-                float x = Width * .5f + (i - 4.5f) * size * 2.32f;
-                float y = Height * .5f + 14 * scale;
-                using (var mark = new SolidBrush(i < Math.Round(charge * 10) ? Color.FromArgb(254, 218, 147)
-                                                                             : Color.FromArgb(114, 103, 153)))
-                    g.FillPolygon(mark, new[] { new PointF(x, y - size / 2), new PointF(x + size / 2, y),
-                                                new PointF(x, y + size / 2), new PointF(x - size / 2, y) });
-            }
-            using (var outline =
-                       new Pen(Focused ? Color.FromArgb(219, 183, 128) : Color.FromArgb(94, 83, 126), 1))
-                g.DrawRectangle(outline, 0, 0, Width - 1, Height - 1);
+
+            string message = Paused             ? "Wisp is paused"
+                             : Run.ReplayActive ? Run.Cue
+                             : Run.Casting      ? style.Release
+                             : Run.Armed        ? "Press Enter to release"
+                             : Level > .001     ? "Keep typing"
+                             : Focused          ? "Type a few words"
+                                                : "Click here and type";
+            var format = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                         TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+            int line = Font.Height + 4;
+            int mid = Height / 2;
+            int offset = compact ? (int)(line * .65) : Math.Min(Height / 4, (int)(line * 2.2));
+            Font heading = wide ? invitation : Font;
+            int top = mid - offset;
+            if (wide && !Run.Live && !Paused)
+                StudioArt.Compass(g, Width * .5f, top - 38 * dpi, 28 * dpi, mark, bg);
+            TextRenderer.DrawText(g, message, heading,
+                                  new Rectangle(12, top - heading.Height, Width - 24, 2 * heading.Height),
+                                  fg, format);
+            if (!compact)
+                Keystrokes(g, mark, soft, dpi);
+            TextRenderer.DrawText(g, Status(compact || Width < 370 * dpi), detail,
+                                  new Rectangle(10, mid + offset - line / 2, Width - 20, line), soft, format);
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                if (keyRow != null)
+                    keyRow.Dispose();
+                invitation.Dispose();
+                detail.Dispose();
                 timer.Dispose();
                 audio.Dispose();
             }

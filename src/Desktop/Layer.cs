@@ -71,12 +71,12 @@ namespace WispDesktop
             }
         }
 
-        void EnsureSurface(Rectangle area)
+        void EnsureSurface(Rectangle area, bool matchStride = false)
         {
             if (area.Width > width || area.Height > height)
             {
                 ReleaseSurface();
-                width = Math.Max(width, (area.Width + 127) & ~127);
+                width = Math.Max(width, matchStride ? area.Width : (area.Width + 127) & ~127);
                 height = Math.Max(height, (area.Height + 127) & ~127);
                 Native.Header info =
                     new Native.Header { size = 40, width = width, height = -height, planes = 1, bits = 32 };
@@ -110,12 +110,16 @@ namespace WispDesktop
 
         internal void Upload(Rectangle area, int[] pixels, int stride)
         {
-            // The common native-DPI path copies premultiplied rows directly into the
-            // DIB. Avoid clearing a transparent bitmap and compositing onto it again.
-            EnsureSurface(area);
+            // A tall, narrow edge can otherwise require thousands of separate row copies.
+            EnsureSurface(area, area.Height > 800 && area.Width == stride);
             canvas.Flush(FlushIntention.Sync);
             if (area.Width > stride || area.Height > pixels.Length / stride)
                 throw new ArgumentException("Frame too small.");
+            if (area.Width == width && stride == width)
+            {
+                Marshal.Copy(pixels, 0, bits, area.Width * area.Height);
+                return;
+            }
             for (int y = 0; y < area.Height; y++)
                 Marshal.Copy(pixels, y * stride, IntPtr.Add(bits, 4 * y * width), area.Width);
         }

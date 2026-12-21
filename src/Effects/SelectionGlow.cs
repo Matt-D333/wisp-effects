@@ -19,7 +19,32 @@ namespace WispDesktop
         Rectangle[] rows;
         Point origin, lastTip;
         double began, queryAt, lastRead, released = -1, lastFrame, lastChange;
-        bool backwards, pulled, retry, anchored;
+        bool backwards, pulled, retry, anchored, settled;
+        internal bool Keyboard { get; private set; }
+        internal bool Allowed;
+        IntPtr child;
+        int[] identity;
+        double pendingUntil;
+
+        internal void AwaitExtension(double now)
+        {
+            if (!Keyboard)
+                return;
+            locator.Cancel();
+            if (light != null)
+                light.Hide();
+            rows = null;
+            anchored = settled = false;
+            pendingUntil = now + .155;
+        }
+
+        Rectangle endpoint;
+        bool Persistent
+        {
+            get {
+                return child != IntPtr.Zero;
+            }
+        }
         int misses;
         internal bool Anchored
         {
@@ -109,7 +134,11 @@ namespace WispDesktop
             if (owner != IntPtr.Zero)
                 locator.Cancel();
             owner = IntPtr.Zero;
-            anchored = pulled = retry = false;
+            anchored = pulled = retry = settled = Keyboard = false;
+            child = IntPtr.Zero;
+            identity = null;
+            pendingUntil = 0;
+            endpoint = Rectangle.Empty;
             misses = 0;
             rows = null;
             released = -1;
@@ -118,16 +147,113 @@ namespace WispDesktop
                 light.Hide();
         }
 
-        internal void Step(IntPtr front, Point p, Rectangle screen, float dpi, bool down, bool fresh,
-                           bool dragging, bool subtle, double now)
+        internal void CancelKeyboard()
+        {
+            if (Keyboard)
+                Clear();
+        }
+
+        internal void Extend(IntPtr front, IntPtr control, Rectangle cell, bool reverse, double now)
+        {
+            if (!Allowed || control == IntPtr.Zero || front == IntPtr.Zero || cell.IsEmpty)
+            {
+                Clear();
+                return;
+            }
+            if (!Keyboard || front != owner || control != child)
+                Clear();
+            else
+                locator.Cancel();
+            owner = front;
+            pendingUntil = 0;
+            child = control;
+            endpoint = cell;
+            Keyboard = pulled = retry = true;
+            anchored = settled = false;
+            rows = null;
+            if (light != null)
+                light.Hide();
+            misses = 0;
+            lastTip = new Point(cell.X, cell.Y + cell.Height / 2);
+            backwards = reverse;
+            began = lastChange = released = queryAt = now;
+        }
+
+        internal void ValidateKeyboard(IntPtr front, IntPtr control, Rectangle cell, Rectangle screen,
+                                       float dpi, bool subtle, double now)
         {
             Blocked = false;
-            if (front != owner && owner != IntPtr.Zero)
+            if (!Keyboard)
+                return;
+            if (pendingUntil > 0 && Allowed && owner == front && control == child && now <= pendingUntil)
+                return;
+            if (pendingUntil > 0 || !Allowed || owner != front || control != child || cell != endpoint)
+            {
+                Clear();
+                return;
+            }
+            Step(front, lastTip, screen, dpi, false, false, true, subtle, now, control);
+        }
+
+        internal bool Awaiting
+        {
+            get {
+                return pendingUntil > 0;
+            }
+        }
+
+        internal static bool Matches(int[] original, int[] sample)
+        {
+            if (sample == null || sample.Length == 0 || sample.Length > 128)
+                return false;
+            if (original == null)
+                return true;
+            if (original.Length != sample.Length)
+                return false;
+            for (int i = 0; i < sample.Length; i++)
+                if (original[i] != sample[i])
+                    return false;
+            return true;
+        }
+
+        internal bool Accept(CaretLocator.Reading r, bool down, double now)
+        {
+            Blocked = r.blocked;
+            if (Blocked ||
+                (Persistent && r.rows != null && (r.child != child || !Matches(identity, r.identity))) ||
+                (anchored && !Same(rows, r.rows)))
+            {
+                Clear();
+                return false;
+            }
+            if (r.rows != null)
+            {
+                if (Persistent)
+                    identity = r.identity;
+                if (rows == null)
+                    lastFrame = 0;
+                rows = r.rows;
+                anchored = released >= 0;
+                backwards = r.backwards;
+                lastRead = now;
+                misses = 0;
+            }
+            else if (++misses > 1 || !down || Persistent)
+                rows = null;
+            return true;
+        }
+
+        internal void Step(IntPtr front, Point p, Rectangle screen, float dpi, bool down, bool fresh,
+                           bool dragging, bool subtle, double now, IntPtr control = default(IntPtr))
+        {
+            Blocked = false;
+            if ((front != owner || (Persistent && control != child)) && owner != IntPtr.Zero)
                 Clear();
             if (fresh && down && front != IntPtr.Zero)
             {
                 Clear();
                 owner = front;
+                child = Allowed ? control : IntPtr.Zero;
                 origin = lastTip = p;
                 began = lastChange = now;
             }
@@ -147,13 +273,18 @@ namespace WispDesktop
                 queryAt = now;
                 retry = true;
             }
-            if (released >= 0 && (now - released >= Hold + Fade || down))
+            if (released >= 0 && ((!Persistent && now - released >= Hold + Fade) || down))
             {
                 Clear();
                 return;
             }
             pulled |= dragging;
-            if (!pulled || now - began < .042)
+            if (Persistent && anchored && (now < lastRead || now - lastRead > .36))
+            {
+                Clear();
+                return;
+            }
+            if (!pulled || (!Keyboard && now - began < .042))
                 return;
             bool moved = p != lastTip;
             if (moved && down)
@@ -163,34 +294,16 @@ namespace WispDesktop
                 retry = true;
             }
             var r = locator.Take(front, now);
-            if (r != null)
-            {
-                Blocked = r.blocked;
-                if (Blocked || (anchored && !Same(rows, r.rows)))
-                {
-                    Clear();
-                    return;
-                }
-                if (r.rows != null)
-                {
-                    if (rows == null)
-                        lastFrame = 0;
-                    rows = r.rows;
-                    anchored = released >= 0;
-                    backwards = r.backwards;
-                    lastRead = now;
-                    misses = 0;
-                }
-                else if (++misses > 1 || !down)
-                    rows = null;
-            }
+            if (r != null && !Accept(r, down, now))
+                return;
             bool settling = down && now - lastChange < .22;
             if (!locator.Pending && now >= queryAt &&
                 (retry || settling || rows != null || (!down && misses < 2 && now - released < .24)))
             {
-                bool back =
-                    Math.Abs(origin.Y - lastTip.Y) < 9 * dpi ? lastTip.X < origin.X : lastTip.Y < origin.Y;
-                if (locator.Highlight(front, now, lastTip, screen, back))
+                bool back = Keyboard                                   ? backwards
+                            : Math.Abs(origin.Y - lastTip.Y) < 9 * dpi ? lastTip.X < origin.X
+                                                                       : lastTip.Y < origin.Y;
+                if (locator.Highlight(front, now, lastTip, screen, back, child, identity))
                 {
                     queryAt = now + (settling ? .055 : .17);
                     retry = false;
@@ -204,7 +317,7 @@ namespace WispDesktop
                     Clear();
                 return;
             }
-            if (now - lastFrame < (subtle ? .052 : .032))
+            if (settled || now - lastFrame < (subtle ? .052 : .032))
                 return;
             if (light == null)
                 light = new Layer("Wisp selection");
@@ -219,9 +332,27 @@ namespace WispDesktop
                 return;
             }
             double alpha = (subtle ? .57 : .97) * Math.Min(1, (now - began) / .10);
-            if (released >= 0)
+            double phase = now - began;
+            if (released >= 0 && Persistent)
+            {
+                phase = Math.Min(now - released, NavigationMotion.Settle);
+                settled = phase >= NavigationMotion.Settle;
+                alpha *= NavigationMotion.Glow(phase);
+            }
+            else if (released >= 0)
                 alpha *= Afterglow(now - released);
-            SelectionLight.Draw(light.Begin(area), rows, now - began, alpha, dpi, backwards);
+            SelectionLight.Draw(light.Begin(area), rows, phase, alpha, dpi, backwards);
+            if (Persistent)
+            {
+                IntPtr current;
+                if (Native.GetForegroundWindow() != owner || Grimoire.ProtectedInput(owner, out current) ||
+                    child != current)
+                {
+                    Blocked = true;
+                    Clear();
+                    return;
+                }
+            }
             light.Present(area);
             lastFrame = now;
         }
@@ -253,62 +384,40 @@ namespace WispDesktop
             g.DrawLine(pen, a, y, b, y);
         }
 
-        // A soft bracket follows the exposed side of each run. The star only
-        // visits the two endpoints, leaving the inside of the selection clear.
-        static void Edge(Graphics g, Pen p, SolidBrush spark, Rectangle r, float side, float s, double age,
-                         double opacity, bool endpoint)
+        internal static float AccentScale(int height, float scale)
+        {
+            // Allow five units for the tallest corner plus antialiasing inside the outer third of a line.
+            return Math.Min(scale, Math.Max(.15f, (height / 3 - .85f) / 5));
+        }
+
+        static void Edge(Graphics g, Pen pen, Rectangle r, float side, float s, double age,
+                         double opacity, bool corner)
         {
             float x = side < 0 ? r.Left : r.Right;
-            float y = r.Top + r.Height * .5f;
-            float reach = Math.Min(r.Height * .37f, 6 * s);
-            float gap = (endpoint ? 5f : 2f) * s;
-            for (int j = 0; j < 3; j++)
-            {
-                p.Color = Color.FromArgb(Shade(j == 0   ? 0x7643f6
-                                               : j == 1 ? 0xbbacf9
-                                                        : 0xffdc99,
-                                               opacity * (j == 0   ? 63
-                                                          : j == 1 ? 173
-                                                                   : 204)));
-                p.Width = (j == 0 ? 3.4f : j == 1 ? 1.07f : .58f) * s;
-                if (j < 2)
-                {
-                    g.DrawBezier(p, x, r.Top, x + side * gap, y - reach, x + side * gap, y + reach, x,
-                                 r.Bottom);
-                    continue;
-                }
-                if (!endpoint)
-                    break;
-                float d = side * (gap + 2 * s);
-                g.DrawBezier(p, x + side * s, r.Top, x + d, y - reach, x + d, y + reach, x + side * s,
-                             r.Bottom);
-            }
-            if (!endpoint)
+            float bow = x + side * .84f * s;
+            pen.Width = 1.82f * s;
+            pen.Color = Color.FromArgb(Shade(0x5622cd, 69 * opacity));
+            g.DrawLine(pen, x, r.Top, x, r.Bottom);
+            pen.Width = .65f * s;
+            pen.Color = Color.FromArgb(Shade(0xc0caff, 194 * opacity));
+            g.DrawBezier(pen, x, r.Top, bow, r.Top + r.Height * .27f, bow, r.Bottom - r.Height * .27f,
+                         x, r.Bottom);
+            if (!corner)
                 return;
-            double wave = .5 + .5 * Math.Sin(3.3 * age + side * 1.7);
-            float mid = x + side * 6.7f * s;
-            float width = (2.32f + (float)wave * .85f) * s;
-            for (int j = 3; j >= 1; j--)
-            {
-                float radius = width * j * .83f;
-                spark.Color = Color.FromArgb(Shade(0x9662ff, opacity * 46 / j));
-                g.FillEllipse(spark, mid - radius, y - radius, 2 * radius, 2 * radius);
-            }
-            p.Width = .8f * s;
-            p.Color = Color.FromArgb(Shade(0xffe8b7, opacity * 240));
-            g.DrawLine(p, mid - width, y, mid + width, y);
-            g.DrawLine(p, mid, y - width * 1.5f, mid, y + width * 1.5f);
-            spark.Color = Color.FromArgb(Shade(0xfffae6, opacity * 250));
-            g.FillEllipse(spark, mid - 1.12f * s, y - 1.12f * s, 2.24f * s, 2.24f * s);
-            for (int k = 0; k < 3; k++)
-            {
-                float a = (float)(age * .39 + k * .34);
-                a -= (float)Math.Floor(a);
-                float px = x + side * (8.5f + 3 * a) * s;
-                float py = y + (float)Math.Cos(k + 1.7 * age) * s + side * (2 * a - 1) * reach;
-                spark.Color = Color.FromArgb(Shade(0xc1f2ff, opacity * Math.Sin(a * Math.PI) * 214));
-                g.FillEllipse(spark, px, py, 1.17f * s, 1.17f * s);
-            }
+
+            float arm = Math.Min(r.Width * .43f, 13 * s);
+            float lift = (1.84f + .41f * (float)Math.Sin(age * 2.91)) * s;
+            float y = r.Top;
+            pen.Width = .73f * s;
+            pen.Color = Color.FromArgb(Shade(0x6545cf, opacity * 176));
+            g.DrawBezier(pen, x - side * arm, y, x - side * arm * .18f, y, x + side * 5 * s, y - 2 * lift,
+                         x, y + .67f * s);
+            pen.Color = Color.FromArgb(Shade(0xffdd97, opacity * 226));
+            g.DrawBezier(pen, x - side * arm, y, x - side * 2 * s, y - 2 * lift, x, y - lift, x, y + 2 * s);
+            float tip = x + side * 1.7f * s;
+            float h = y - lift;
+            Stroke(g, pen, tip - 1.82f * s, tip + 1.82f * s, h, .59f * s, 0xfff6da, 234 * opacity);
+            g.DrawLine(pen, tip, h - 1.27f * s, tip, h + 1.27f * s);
         }
 
         internal static void Draw(Graphics g, Rectangle[] boxes, double age, double amount, float scale,
@@ -327,6 +436,12 @@ namespace WispDesktop
                     g.ExcludeClip(
                         new Rectangle(area.X + 1, area.Y + inset, area.Width - 2, area.Height - 2 * inset));
             }
+            if (!Themes.Original)
+            {
+                using (var m = new Marks(g)) m.Select(boxes, age, amount, scale, reverse);
+                g.Restore(state);
+                return;
+            }
             using (var pen = new Pen(Color.White)) using (var spark = new SolidBrush(Color.White))
             {
                 pen.StartCap = pen.EndCap = LineCap.Round;
@@ -339,9 +454,9 @@ namespace WispDesktop
                     float lead = reverse ? r.Left : r.Right;
                     float end = reverse ? r.Right : r.Left;
                     float y = r.Bottom - .17f * scale;
-                    float s = Math.Max(.75f, Math.Min(scale, r.Height / 11f));
-                    Edge(g, pen, spark, r, sign, s, age, opacity, first);
-                    Edge(g, pen, spark, r, -sign, s, age, opacity, i == boxes.Length - 1);
+                    float s = AccentScale(r.Height, scale);
+                    Edge(g, pen, r, sign, s, age, opacity, false);
+                    Edge(g, pen, r, -sign, s, age, opacity, i == boxes.Length - 1);
                     Stroke(g, pen, end, lead, r.Top, 3.5f * s, 0x704fee, opacity * 49);
                     Stroke(g, pen, end, lead, y, 3.75f * s, 0x5622cc, opacity * 44);
                     Stroke(g, pen, end, lead, y, 1.08f * s, 0xa575ff, opacity * 181);

@@ -1,265 +1,129 @@
 <!doctype html>
 <html lang="en-GB">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
-    />
-    <title>Wisp · Magic preview</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --paper: #fff1db;
-        --lavender: #c4b9da;
-        --gold: #f4d49d;
-        --rule: #493b50;
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        min-height: 100vh;
-        background: radial-gradient(ellipse at 75% 0, #221c37, transparent 62%), #090813;
-        color: var(--paper);
-        font:
-          16px/1.6 "Segoe UI",
-          system-ui,
-          sans-serif;
-      }
-      main {
-        width: min(1100px, 93%);
-        margin: auto;
-        padding: 30px 0;
-      }
-      img {
-        display: block;
-        width: 100%;
-        height: auto;
-      }
-      header {
-        background: #100e21;
-        border: 1px solid #46354a;
-        border-radius: 16px;
-        overflow: hidden;
-      }
-      h1 {
-        position: absolute;
-        clip-path: inset(50%);
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-      }
-      .lead {
-        max-width: 740px;
-        color: var(--lavender);
-        margin: 0;
-      }
-      section {
-        padding: 28px 12px 20px;
-      }
-      .choices {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        margin: 22px 0;
-      }
-      a {
-        color: var(--gold);
-        text-underline-offset: 4px;
-      }
-      .choice {
-        position: relative;
-        padding: 24px 26px;
-        border: 1px solid var(--rule);
-        border-radius: 14px;
-        text-decoration: none;
-        display: block;
-        background: linear-gradient(135deg, #20192fa6, #110d1c);
-        transition:
-          background-color 0.15s,
-          border-color 0.15s;
-      }
-      .choice:hover,
-      .choice:focus-visible {
-        background-color: #33274b;
-        border-color: var(--gold);
-      }
-      a:focus-visible {
-        outline: 2px solid #fff;
-        outline-offset: 5px;
-      }
-      small {
-        text-transform: uppercase;
-        letter-spacing: 0.18em;
-        display: block;
-        font-weight: 600;
-        font-size: 11px;
-      }
-      h2,
-      h3 {
-        font-family: Georgia, serif;
-        font-weight: 400;
-        margin: 0;
-      }
-      h2 {
-        font-size: 30px;
-        margin-bottom: 5px;
-      }
-      h3 {
-        font-size: 32px;
-        line-height: 1.25;
-        color: var(--paper);
-        margin: 0.3em 0 0.4em;
-      }
-      .choice p {
-        margin: 0;
-        color: var(--lavender);
-        font-size: 15px;
-      }
-      .arrow {
-        position: absolute;
-        right: 24px;
-        top: 20px;
-        font-size: 24px;
-      }
-      aside {
-        color: var(--lavender);
-        border-top: 1px solid var(--rule);
-        padding-top: 19px;
-        font-size: 14px;
-      }
-      aside strong {
-        color: var(--paper);
-      }
-      details {
-        border-top: 1px solid var(--rule);
-        padding: 12px 0;
-        max-width: 800px;
-        color: var(--lavender);
-        font-size: 15px;
-      }
-      summary {
-        cursor: pointer;
-        color: var(--gold);
-        font-weight: 600;
-      }
-      summary:focus-visible {
-        outline: 2px solid var(--paper);
-        outline-offset: 4px;
-      }
-      details p {
-        margin: 10px 0;
-      }
-      aside {
-        margin-bottom: 20px;
-      }
-      footer {
-        margin-top: 16px;
-        color: #ab9bc4;
-        font-size: 13px;
-      }
-      @media (max-width: 700px) {
-        main {
-          padding: 14px 0;
-        }
-        .choices {
-          grid-template-columns: 1fr;
-          gap: 12px;
-        }
-        h2 {
-          font-size: 25px;
-        }
-        h3 {
-          font-size: 26px;
-        }
-        section {
-          padding: 20px 5px;
-        }
-        p {
-          font-size: 15px;
-        }
-        .choice {
-          padding: 20px;
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .choice {
-          transition: none;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <header>
-        <h1>Wisp · Magic</h1>
-        <img alt="Wisp. Make typing feel like magic." width="1500" height="504" src="Wisp.png" />
-      </header>
-      <section>
-        <h2>Try the artwork first</h2>
-        <p class="lead">
-          These previews open in your browser. They work offline, leave your pointer alone and never start the
-          desktop app.
-        </p>
-        <div class="choices">
-          <a class="choice" href="Spellbook.html"
-            ><small>Magic &nbsp;·&nbsp; 13 previews</small><span aria-hidden="true" class="arrow">↗</span>
-            <h3>The Spellbook</h3>
-            <p>
-              Type a few words and try Backspace. Switch on sound for a soft accent. Explore scroll
-              lightning, selection shimmer and the other replays.
-            </p></a
-          >
-          <a class="choice" href="Moonsteel.html"
-            ><small>Optional &nbsp;·&nbsp; 17 pointers</small><span aria-hidden="true" class="arrow">↗</span>
-            <h3>Moonsteel</h3>
-            <p>
-              Inspect Aster, the new wand, in motion. Switch between dark and light paper, and compare the
-              artwork with its 48-pixel preview.
-            </p></a
-          >
-        </div>
-        <aside>
-          <strong>Review copy · 1.20.2</strong> &nbsp; The desktop build is unsigned. You can review the artwork
-          without running it. Keep Windows protections on. Animated previews include brief flashes.<br />
-        </aside>
-        <details>
-          <summary>What does the desktop app observe?</summary>
-          <p>
-            Wisp reacts to mouse and touchpad motion, keyboard activity, shortcuts and the foreground app.
-            Where supported, it asks Windows for caret and selection positions. It saves no typing history,
-            reads no clipboard contents and has no network client.
-          </p>
-          <p>
-            Selected app exceptions and switches are saved beside the program. Pause or quit from the tray
-            star. <a href="Privacy.txt">Read the full privacy notes</a>
-          </p>
-        </details>
-        <details>
-          <summary>What’s next for Wisp?</summary>
-          <p>
-            <strong>Magic</strong> is the only active style in this preview. The desktop controls and browser
-            demo have separate settings. Both start with sound off.
-          </p>
-          <p>
-            <strong>Fiery Warlord</strong> would bring a bronze forge, rising embers and a hammer strike on
-            Enter. <strong>Matrix Glitch</strong> would use invented green glyphs and a quick digital
-            fracture. <strong>Blossom</strong> would grow small buds that scatter as petals.
-            <a href="Next.txt">Read the roadmap</a>
-          </p>
-        </details>
-        <details>
-          <summary>About this preview</summary>
-          <p>
-            Wisp by @Matt-D333. You may modify and redistribute this project under the GNU GPL version 3 only.
-            Provided without warranty. <a href="Credit.txt">Read the licence notice</a>
-          </p>
-        </details>
-        <footer>Wisp by @Matt-D333 &nbsp;·&nbsp; 2026 &nbsp;·&nbsp; GPLv3 only</footer>
-      </section>
-    </main>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'">
+  <title>Try Wisp · Windows preview</title>
+  <style>
+    :root { color-scheme: dark; --gold: #ffda96; --line: #373344; --text: #eeeafc }
+    * { box-sizing: border-box }
+    body {
+      margin: 0; color: var(--text); font: 16px/1.52 "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(ellipse at 40% 4%, #201935, transparent 72%), #0a0915;
+    }
+    main { width: min(1010px, 93%); margin: 26px auto 0; padding-bottom: 28px }
+    .hero { width: 100%; height: auto; display: block; border-radius: 17px; border: 1px solid #494059 }
+    h1,h2 { margin: 0; font: 500 34px/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.7px }
+    h2 { font-size: 26px }
+    p { margin: 6px 0 0; color: #c7c1d9 }
+    a { color: var(--gold); text-underline-offset: 4px }
+    a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
+    header, .extra, footer { display: flex; align-items: center; justify-content: space-between; gap: 24px }
+    header { margin: 30px 0 18px }
+    header p { max-width: 680px }
+    .button {
+      display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 19px;
+      border-radius: 11px; font-weight: 600; text-decoration: none; white-space: nowrap;
+      background: linear-gradient(130deg,#ffebbc,#efbb76); color: #251734; border: 1px solid #f0ce9c;
+    }
+    .button:hover { background: #ffe6b1 }
+    .themes { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px }
+    .themes a {
+      display: flex; align-items: flex-end; position: relative; overflow: hidden; min-height: 102px;
+      border-radius: 13px; border: 1px solid #514661; text-decoration: none; color: #fff;
+      font: 21px/1.12 Georgia, "Times New Roman", serif; letter-spacing: -.4px;
+    }
+    .themes img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 83% 50% }
+    .themes span {
+      width: 100%; position: relative; padding: 30px 13px 12px; text-shadow: 0 1px 5px #000;
+      background: linear-gradient(transparent,#090816a3 49%,#090812e6);
+    }
+    .themes a:hover { border-color: var(--gold) }
+    .extra { margin: 19px 0; padding: 17px 0; border-block: 1px solid var(--line) }
+    .extra h2 { color: #f5efff }
+    .extra a { font-size: 16px; font-weight: 500; white-space: nowrap }
+    .extra p, details { font-size: 15px }
+    details { border-bottom: 1px solid var(--line) }
+    summary { cursor: pointer; padding: 13px 0; font-weight: 500 }
+    summary::marker, summary:hover { color: var(--gold) }
+    details p { max-width: 77ch; margin-bottom: 15px }
+    footer { flex-wrap: wrap; font-size: 13px; margin-top: 22px; color: #b5aecb; gap: 10px }
+    footer a { color: inherit }
+    footer a + a { margin-left: 18px }
+    @media (max-width: 850px) {
+      .themes { grid-template-columns: repeat(6,1fr) }
+      .themes a { grid-column: span 2 }
+      .themes a:nth-child(n+4) { grid-column: span 3 }
+      h1 { font-size: 31px }
+    }
+    @media (max-width: 650px) {
+      main { margin-top: 12px; width: calc(100% - 28px) }
+      .hero { border-radius: 10px }
+      header, .extra { flex-direction: column; align-items: stretch; gap: 16px }
+      header { margin: 22px 0 16px }
+      h1 { font-size: 28px }
+      .themes { gap: 7px }
+      .themes a { min-height: 88px; border-radius: 10px; font-size: 17px }
+      .themes span { padding: 25px 8px 8px }
+      p { font-size: 15px }
+    }
+    @media (max-width: 350px) {
+      .themes { grid-template-columns: 1fr 1fr }
+      .themes a, .themes a:nth-child(n+4) { grid-column: auto }
+      .themes a:last-child { grid-column: span 2 }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <img class="hero" src="Wisp.png" alt="Wisp. Make typing feel like magic." width="1500" height="504">
+  <header>
+    <div>
+      <h1>Start with a few words</h1>
+      <p>Type a short line, then hold Backspace to watch it dissolve. The demo works offline and opens with sound off.</p>
+    </div>
+    <a class="choice button" href="Spellbook.html">Try typing <span aria-hidden="true">→</span></a>
+  </header>
+  <nav aria-label="Try a theme" class="themes">
+    <a href="Spellbook.html#write/magic"><img src="magic-card.jpg" alt=""><span>Magic</span></a>
+    <a href="Spellbook.html#write/warlord"><img src="warlord-card.jpg" alt=""><span>Fiery Warlord</span></a>
+    <a href="Spellbook.html#write/glitch"><img src="glitch-card.jpg" alt=""><span>Matrix Glitch</span></a>
+    <a href="Spellbook.html#write/blossom"><img src="blossom-card.jpg" alt=""><span>Blossom</span></a>
+    <a href="Spellbook.html#write/kaleidoscope"><img src="kaleidoscope-card.jpg" alt=""><span>Kaleidoscope</span></a>
+  </nav>
+  <div class="extra">
+    <div>
+      <h2>Find your pointer</h2>
+      <p>Try a wand, blade, reticle, quill or prism on a practice grid. Your Windows pointer stays as it is.</p>
+    </div>
+    <a class="choice" href="Moonsteel.html">Try the pointers <span aria-hidden="true">→</span></a>
+  </div>
+  <details>
+    <summary>What else can I try in the browser?</summary>
+    <p>In <strong>Charge &amp; release</strong>, type to light up the edges. Press Enter to let the light go.
+    The <strong>Spellbook</strong> has 13 replays for each theme, including click, scroll and selection effects.
+    Some effects flash. Escape stops the animation and leaves your text in place.</p>
+  </details>
+  <details>
+    <summary>How do I use Wisp on Windows?</summary>
+    <p>The previews above run in a browser. For desktop effects on Windows 11 x64, extract the separate
+    Windows ZIP to a fresh folder. Quit any older copy from the tray before opening <strong>Wisp.exe</strong>.
+    This preview is unsigned. If Windows blocks it, keep protections on and use the browser demo.</p>
+    <p>Try the studio first. Choose <strong>Start Wisp…</strong> and confirm when you want desktop effects.
+    Click the star near the clock to pause. Right-click for settings or to quit.</p>
+  </details>
+  <details>
+    <summary>What does Wisp see?</summary>
+    <p>The browser demo reacts to text in the practice box. Please use made-up words. It keeps no typing history.</p>
+    <p>Desktop mode checks keyboard activity, shortcut states, pointer and touchpad activity, the foreground app,
+    and available caret and selection positions. Apps can hide sensitive input without telling Windows.
+    Quit Wisp before sensitive work. <a href="Privacy.txt">Read the privacy notes</a></p>
+  </details>
+  <footer>
+    <span>Wisp 2.0.0 preview &nbsp;·&nbsp; @Matt-D333</span>
+    <span><a href="Next.txt">What’s next</a><a href="Credit.txt">Credits</a><a href="LICENSE">GPLv3</a></span>
+  </footer>
+</main>
+</body>
 </html>

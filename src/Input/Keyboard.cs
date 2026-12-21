@@ -72,7 +72,7 @@ namespace WispDesktop
         [DllImport("user32.dll")]
         static extern bool RegisterRawInputDevices(ref Device device, uint n, uint cb);
         readonly InputRegistration registration;
-        readonly Func<int, short> Read;
+        internal readonly Func<int, short> Read;
         internal bool Listening
         {
             get {
@@ -86,7 +86,65 @@ namespace WispDesktop
             }
         }
         int pulses, afterEnter;
-        internal bool glints;
+        internal bool glints, follow;
+        NavigationStep travel, heldDirection;
+        bool inhibit;
+
+        // Use the same navigation-state bits that suppress typing. Don't
+        // decode WM_INPUT or infer a character from a keyboard layout.
+        void ObserveDirection()
+        {
+            int code = 0;
+            for (int k = 33; k <= 40; k++)
+            {
+                if (Read(k) >= 0)
+                    continue;
+                if (code != 0)
+                {
+                    inhibit = true;
+                    travel = new NavigationStep();
+                    break;
+                }
+                code = k;
+            }
+            if (code == 0)
+            {
+                heldDirection = new NavigationStep();
+                inhibit = false;
+                return;
+            }
+            if (Read(18) < 0 || Read(91) < 0 || Read(92) < 0 || Read(8) < 0 || Read(9) < 0 || Read(13) < 0 ||
+                Read(27) < 0 || Read(46) < 0)
+            {
+                inhibit = true;
+                travel = new NavigationStep();
+            }
+            if (inhibit)
+                return;
+            var direction = new NavigationStep(code, Read(17) < 0, Read(16) < 0);
+            // A modifier release is itself a pulse. Never re-interpret an
+            // unsupported shortcut as an unmodified page turn on key-up.
+            if (heldDirection.Valid && !heldDirection.Same(direction))
+            {
+                inhibit = true;
+                return;
+            }
+            if (!direction.Valid)
+            {
+                inhibit = true;
+                travel = new NavigationStep();
+                return;
+            }
+            heldDirection = travel = direction;
+        }
+
+        internal NavigationStep TakeStep()
+        {
+            var result = travel;
+            travel = new NavigationStep();
+            return result;
+        }
+
         bool pendingInk, blockedInk, upperHeld, activity, navigating;
 
         // Ignore Shift transitions without decoding the keyboard packet. Pulses
@@ -157,6 +215,8 @@ namespace WispDesktop
 
         internal void Discard()
         {
+            heldDirection = travel = new NavigationStep();
+            inhibit = true;
             pulses = afterEnter = 0;
             activity = navigating = pendingInk = blockedInk = false;
             key.Poll(false);
@@ -184,6 +244,18 @@ namespace WispDesktop
             key.Sample(Read(13) < 0, true, armed);
             upperHeld = Read(16) < 0;
             blockedInk = OtherAction();
+            InhibitDirection();
+        }
+
+        internal void InhibitDirection()
+        {
+            heldDirection = travel = new NavigationStep();
+            if (follow && Listening)
+            {
+                inhibit = false;
+                for (int k = 33; k <= 40; k++)
+                    inhibit |= Read(k) < 0;
+            }
         }
 
         internal bool Listen(bool enabled)
@@ -218,9 +290,12 @@ namespace WispDesktop
             bool modifier = ModifierEdge(Read(16) < 0, ref upperHeld);
             // Ignore both edges and repeats even with every letter effect disabled.
             navigating |= Read(9) < 0;
+            if (follow)
+                ObserveDirection();
             bool action = key.Held || OtherAction();
             if (!modifier && !blockedInk && !action && !wasHeld && !erasing)
             {
+                travel = new NavigationStep();
                 Pulse();
                 pendingInk |= glints;
             }
@@ -272,7 +347,7 @@ namespace WispDesktop
                 return (held & Erase) != 0;
             }
         }
-        int held, queued;
+        int held, queued, suppressed;
         bool switchPending;
         internal bool Switching
         {
@@ -281,15 +356,30 @@ namespace WispDesktop
             }
         }
 
-        internal void Clear()
+        internal void Clear(bool sampled = false)
         {
+            // After a listening gap the first poll is a baseline. An ordinary focus
+            // wait already has a sample, so a fresh press can still join the next batch.
+            suppressed = sampled ? suppressed | held : ~0;
             held = queued = 0;
             switchPending = false;
         }
 
-        static bool Pressed(int code)
+        readonly Func<int, short> read;
+
+        internal Chords(Func<int, short> read = null)
         {
-            return Native.GetAsyncKeyState(code) < 0;
+            this.read = read ?? Native.GetAsyncKeyState;
+        }
+
+        bool Pressed(int code)
+        {
+            return read(code) < 0;
+        }
+
+        internal bool TabDown
+        {
+            get { return Pressed(9); }
         }
 
         internal void Poll(int enabled)
@@ -300,30 +390,40 @@ namespace WispDesktop
                 return;
             }
             bool ctrl = Pressed(17), alt = Pressed(18);
+            bool system = (ctrl || alt || (enabled & Erase) != 0) && (Pressed(91) || Pressed(92));
+            const int shortcuts = Copy | Paste | Undo | Save;
+            int observed = 0;
+            if (!system && ctrl && !alt && !Pressed(16))
+                observed |= shortcuts;
+            if (!system && alt && !ctrl)
+                observed |= Switch;
+            if (!system && !alt)
+                observed |= Erase;
+            observed &= enabled;
+
             int keys = 0;
-            if ((ctrl || alt) && !Pressed(91) && !Pressed(92))
-            {
-                if (ctrl && !alt && !Pressed(16))
-                {
-                    if ((enabled & Copy) != 0 && Pressed(67))
-                        keys |= Copy;
-                    if ((enabled & Paste) != 0 && Pressed(86))
-                        keys |= Paste;
-                    if ((enabled & Undo) != 0 && Pressed(90))
-                        keys |= Undo;
-                    if ((enabled & Save) != 0 && Pressed(83))
-                        keys |= Save;
-                }
-                else if (alt && !ctrl && (enabled & Switch) != 0 && Pressed(9))
-                    keys = Switch;
-            }
-            if ((enabled & Erase) != 0 && !alt && !Pressed(91) && !Pressed(92) && Pressed(8))
+            if ((observed & Copy) != 0 && Pressed(67))
+                keys |= Copy;
+            if ((observed & Paste) != 0 && Pressed(86))
+                keys |= Paste;
+            if ((observed & Undo) != 0 && Pressed(90))
+                keys |= Undo;
+            if ((observed & Save) != 0 && Pressed(83))
+                keys |= Save;
+            if ((observed & Switch) != 0 && TabDown)
+                keys |= Switch;
+            if ((observed & Erase) != 0 && (Pressed(8) || Pressed(46)))
                 keys |= Erase;
-            Sample(keys, alt, switchPending && Pressed(27));
+
+            // An intervening modifier or disabled effect can hide a key without releasing it.
+            int possible = (ctrl ? shortcuts : 0) | (alt ? Switch : 0) | Erase;
+            Sample(keys, alt, switchPending && Pressed(27), possible & ~observed);
         }
 
-        internal void Sample(int keys, bool alt, bool cancel)
+        internal void Sample(int keys, bool alt, bool cancel, int masked = 0)
         {
+            suppressed = (suppressed & keys) | ((suppressed | held) & masked);
+            keys &= ~suppressed;
             int edge = keys & ~held;
             held = keys;
             queued |= edge & ~Switch;

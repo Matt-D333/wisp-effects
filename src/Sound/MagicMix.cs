@@ -64,8 +64,22 @@ namespace WispDesktop
         // Desktop, practice and replay mixers never modify the PCM. Share
         // the same lazy allocation across them and release all play state
         // independently on a mute or switch.
-        static readonly Lazy<short[]> samples = new Lazy<short[]>(ReadBank);
-        readonly short[] pcm = samples.Value;
+        static readonly Lazy<short[]>[] banks = Array.ConvertAll(
+            Themes.All, theme => new Lazy<short[]>(() => ReadBank(theme.Id)));
+
+        readonly short[] pcm;
+        readonly VoiceBalance balance;
+        internal readonly ThemeId Style;
+
+        internal MagicMix() : this(Themes.Current.Id) {}
+
+        internal MagicMix(ThemeId id)
+        {
+            Style = id;
+            pcm = banks[(int)id].Value;
+            balance = Themes.All[(int)id].Mix;
+        }
+
         readonly double[] bed = new double[3];
         readonly double[] goal = new double[3];
         readonly Voice[] voice = new Voice[11];
@@ -75,16 +89,17 @@ namespace WispDesktop
 
         struct Voice
         {
-            internal int sample, part;
+            internal int part, until;
             internal double at, speed, gain, pan;
         }
 
-        static short[] ReadBank()
+        static short[] ReadBank(ThemeId id)
         {
-            using (var s = typeof(MagicMix).Assembly.GetManifestResourceStream("Wisp.Magic"))
+            int seconds = id == ThemeId.Magic ? BankSeconds : 24;
+            using (var s = typeof(MagicMix).Assembly.GetManifestResourceStream("Wisp." + id))
             {
-                if (s == null || s.Length != 44 + Rate * BankSeconds * 4)
-                    throw new InvalidDataException("Missing Magic samples");
+                if (s == null || s.Length != 44 + Rate * seconds * 4)
+                    throw new InvalidDataException("Missing " + id + " samples");
                 using (var r = new BinaryReader(s))
                 {
                     if (r.ReadUInt32() != 0x46464952 || r.ReadUInt32() != s.Length - 8 ||
@@ -93,8 +108,8 @@ namespace WispDesktop
                         r.ReadUInt32() != Rate || r.ReadUInt32() != Rate * 4 || r.ReadUInt16() != 4 ||
                         r.ReadUInt16() != 16 || r.ReadUInt32() != 0x61746164 ||
                         r.ReadUInt32() != s.Length - 44)
-                        throw new InvalidDataException("Bad Magic sample layout");
-                    var bank = new short[Rate * BankSeconds * 2];
+                        throw new InvalidDataException("Bad " + id + " sample layout");
+                    var bank = new short[Rate * seconds * 2];
                     var data = new byte[16384];
                     int copied = 0;
                     while (copied < bank.Length * 2)
@@ -146,8 +161,28 @@ namespace WispDesktop
 
         void Start(int slot, int sample, double gain, double speed, double pan, int part = 0)
         {
-            voice[slot] = new Voice { sample = sample, part = part,   at = starts[sample],
-                                      gain = gain,     speed = speed, pan = pan };
+            int start = starts[sample], end = starts[sample + 1];
+            if (balance != null)
+            {
+                // One 18-second instrument per new theme, with three dynamic
+                // articulations. Optional cues occupy the final six seconds.
+                bool accent = sample >= 36;
+                int skip = accent ? 36 : sample / 12 * 18;
+                start -= Rate * skip;
+                end -= Rate * skip;
+                gain *= slot < 5    ? balance.Tap
+                        : slot < 7  ? balance.Erase
+                        : slot == 7 ? balance.Rush
+                        : slot == 8 ? balance.Body
+                                    : balance.Accents;
+                if (!accent && sample < 24)
+                {
+                    gain *= slot >= 7 ? .47 : .99;
+                    speed *= sample < 12 ? 1.04 : .89;
+                }
+            }
+            voice[slot] =
+                new Voice { part = part, at = start, until = end - 1, gain = gain, speed = speed, pan = pan };
         }
 
         // At most five short key tails, two deletion tails and one layered
@@ -218,13 +253,15 @@ namespace WispDesktop
             if ((mask & Air) == 0)
                 level = 0;
             double ambient = (mask & Mist) != 0 ? .68 : 1;
+            if (balance != null)
+                ambient *= balance.Bed * ((mask & Halo) != 0 ? 1.07 : 1);
             goal[0] = ambient * .103 * Smooth((level - .095) / .56);
             goal[1] = ambient * .085 * Smooth((level - .34) / .59);
             goal[2] = ambient * .067 * Smooth((level - .68) / .32);
             for (int i = 0; i < voice.Length; i++)
                 if ((mask & (i < 5 ? Keys : i < 7 ? Erase : i < 9 ? Cast : voice[i].part)) == 0)
                     voice[i].gain = 0;
-            int offset = Offset(mask);
+            int offset = balance == null ? Offset(mask) : 0;
             double amount = Math.Min(1, Math.Max(0, volume));
             for (int frame = 0; frame < block.Length; frame += 2)
             {
@@ -248,7 +285,7 @@ namespace WispDesktop
                     l += (pcm[j] + f * (pcm[j + 2] - pcm[j])) * v.gain * (1 - v.pan);
                     r += (pcm[j + 1] + f * (pcm[j + 3] - pcm[j + 1])) * v.gain * (1 + v.pan);
                     v.at += v.speed;
-                    if (v.at >= starts[v.sample + 1] - 1)
+                    if (v.at >= v.until)
                         v.gain = 0;
                     voice[i] = v;
                 }

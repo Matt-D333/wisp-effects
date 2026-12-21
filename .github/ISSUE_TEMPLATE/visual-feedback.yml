@@ -1,22 +1,47 @@
-name: Visual or sound feedback or idea
-description: Tell us how an interaction feels or suggest an improvement.
+name: Share feedback or suggest an idea
+description: Tell us how an interaction feels or what you’d like to see.
 body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Use examples with made-up text and leave out personal information.
   - type: input
     id: feature
     attributes:
-      label: Which effect, sound or pointer?
-      placeholder: Starfall, scroll lightning, text cursor…
+      label: Which moment would you change?
+      placeholder: Backspace, scrolling, switching themes…
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
       label: What would make it feel better?
-      description: Describe the moment, what you expected to see or hear and what got in your way. No private screenshots needed.
+      placeholder: I like the glint when I type. I’d love to turn down the release on Enter without dimming those glints.
     validations:
       required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did you try Wisp?
+      options:
+        - Windows desktop
+        - First launch, Settings or the tray menu
+        - Browser demo (online)
+        - Spellbook.html (offline)
+        - Optional pointers
+        - Somewhere else
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Which themes did you try?
+      multiple: true
+      options:
+        - Magic
+        - Fiery Warlord
+        - Matrix Glitch
+        - Blossom
+        - Kaleidoscope
   - type: input
     id: details
     attributes:
-      label: Display and motion settings, if known
-      placeholder: Light background, 125% scaling, Whisper, sound at 20%
+      label: Display, motion or sound settings, if useful
+      placeholder: Light background, 125% scaling, Whisper, Mist at 20%

@@ -19,6 +19,56 @@ namespace WispDesktop
         [DllImport("user32.dll")]
         static extern uint GetGuiResources(IntPtr proc, uint type);
 
+        internal static void VerifyErasing()
+        {
+            foreach (int key in new[] { 8, 46 })
+            {
+                bool down = false;
+                Func<int, short> keys = code => (short)(down && key == code ? -32768 : 0);
+                using (var menu = new ContextMenuStrip())
+                using (var book = new Grimoire(menu, new Preferences(null, null), null, keys))
+                using (var rhythm = new Rhythm(on => true, keys))
+                {
+                    var input = new InputFrame();
+                    rhythm.Listen(true);
+                    book.Collect(ref input);
+                    down = true;
+                    rhythm.Activity();
+                    book.Collect(ref input);
+                    if (input.commands != Chords.Erase || !input.deleting || rhythm.Take() != 0 ||
+                        rhythm.TakeInk() || input.PointerOnly().ErasePulse)
+                        throw new InvalidOperationException("Erase key leaked into typing or desktop effects");
+
+                    var cell = new Rectangle(42, 52, 11, 20);
+                    var focus = (IntPtr)7;
+                    book.TrackDust(focus, 0, input.ErasePulse, input.deleting, true, false);
+                    book.backoff = 1; // Use only the supplied cell, never a real editor.
+                    book.Emit(cell, .020);
+                    book.Collect(ref input);
+                    book.Emit(cell, .042);
+                    if (book.LatestLetter != cell || book.lastEmission != .020 || input.ErasePulse)
+                        throw new InvalidOperationException("A stationary caret replayed one deletion");
+
+                    rhythm.TakeActivity();
+                    rhythm.Activity();
+                    input.activity = rhythm.TakeActivity();
+                    book.Collect(ref input);
+                    book.TrackDust(focus, .070, input.ErasePulse, input.deleting, true, false);
+                    book.Emit(cell, .080);
+                    if (book.lastEmission != .080 || book.LatestLetter != cell || rhythm.Take() != 0)
+                        throw new InvalidOperationException("A repeated deletion at the same cell was lost");
+                    book.erase.Checked = false;
+                    book.ApplySwitches(ref input);
+                    if (input.ErasePulse || input.deleting)
+                        throw new InvalidOperationException("A disabled erasure survived the settings change");
+                    down = false;
+                    rhythm.Activity();
+                    if (rhythm.Take() != 0 || rhythm.TakeInk())
+                        throw new InvalidOperationException("Releasing an eraser added typing energy");
+                }
+            }
+        }
+
         internal static int TestPacing(string path)
         {
             using (var menu = new ContextMenuStrip()) using (
@@ -150,6 +200,7 @@ namespace WispDesktop
                         return 356;
                 }
                 testBook.Stop();
+                testBook.chords.Sample(0, false, false);
                 testBook.chords.Sample(Chords.Switch, true, false);
                 if (!testBook.chords.Switching)
                     return 251;
@@ -168,7 +219,7 @@ namespace WispDesktop
                 var virtualPanel =
                     new PanelMetric { bounds = new Rectangle(-9000, -8900, 1280, 900),
                                       work = new Rectangle(-9000, -8900, 1280, 900), scale = 1.5f };
-                var host = (ToolStripMenuItem)menu.Items[menu.Items.Count - 1];
+                var host = book.Previews;
                 // Verify the exact update path from the typing and Backspace signals.
                 // Never poll a physical keyboard or point the test at a real app.
                 IntPtr testFocus = new IntPtr(7);
@@ -248,6 +299,7 @@ namespace WispDesktop
                 if (c.Take() != key)
                     return 173;
                 c.Clear();
+                c.Sample(0, false, false);
             }
             c.Sample(16, true, false);
             c.Sample(0, true, false);

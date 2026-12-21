@@ -108,15 +108,16 @@ public static class InspectMoonsteel
     {
         string[] names = { "Arrow",   "Help",    "AppStarting", "Wait",   "Crosshair", "IBeam",
                            "NWPen",   "No",      "SizeNS",      "SizeWE", "SizeNWSE",  "SizeNESW",
-                           "SizeAll", "UpArrow", "Hand",        "Pin",    "Person" };
+                           "SizeAll", "UpArrow", "Hand",        "Pin",     "Person",
+                           "Magic",   "Warlord", "Glitch",      "Blossom", "Kaleidoscope" };
         int count = 0, moved = 0;
         var text = new System.Text.StringBuilder();
-        using (var sheet = new Bitmap(850, 720, PixelFormat.Format32bppPArgb))
+        using (var sheet = new Bitmap(850, 860, PixelFormat.Format32bppPArgb))
         {
             using (var g = Graphics.FromImage(sheet))
             {
                 g.Clear(Color.FromArgb(16, 13, 31));
-                g.FillRectangle(Brushes.FloralWhite, 425, 0, 425, 720);
+                g.FillRectangle(Brushes.FloralWhite, 425, 0, 425, 860);
             }
             for (int role = 0; role < names.Length; role++)
             {
@@ -136,6 +137,12 @@ public static class InspectMoonsteel
                     {
                         var info = Info(cursor);
                         sizes += " " + info;
+                        if (role >= 17)
+                        {
+                            int tip = tag == "Glitch" ? size / 2 : 0;
+                            if (info != size + "x" + size + " @" + tip + "," + tip)
+                                throw new Exception(tag + " misplaced pointer tip " + info);
+                        }
                         if (!info.StartsWith(size + "x" + size))
                             throw new Exception(tag + " requested " + size + " got " + info);
                         int yy = row * 151 + (size == 64 ? 0 : 75), xx = col * 84 + 4 + (size == 32 ? 48 : 0);
@@ -154,8 +161,8 @@ public static class InspectMoonsteel
                             if (role == 0 && size == 48)
                                 for (int j = 0; j < 8; j++)
                                 {
-                                    Draw(cursor, frames * j / 8, sheet, 8 + j * 52, 638, 48);
-                                    Draw(cursor, frames * j / 8, sheet, 433 + j * 52, 638, 48);
+                                    Draw(cursor, frames * j / 8, sheet, 8 + j * 52, 789, 48);
+                                    Draw(cursor, frames * j / 8, sheet, 433 + j * 52, 789, 48);
                                 }
                         }
                         count++;

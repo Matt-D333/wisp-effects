@@ -7,9 +7,18 @@ using System.Threading;
 
 namespace WispDesktop
 {
+    // The test sink accepts mixed buffers in memory without opening a device.
+    internal interface ISoundSink : IDisposable
+    {
+        bool Open(AutoResetEvent ready);
+        bool Available { get; }
+        bool Drained { get; }
+        bool Write(short[] pcm);
+    }
+
     // Three ten-millisecond buffers. All preparation, mixing and device I/O
     // run on one worker. The UI thread only publishes levels and accents.
-    internal sealed class WaveOutput : IDisposable
+    internal sealed class WaveOutput : ISoundSink
     {
         [StructLayout(LayoutKind.Sequential, Pack = 2)]
         struct Format
@@ -57,7 +66,7 @@ namespace WispDesktop
         IntPtr device;
         int at;
 
-        internal bool Open(AutoResetEvent ready)
+        public bool Open(AutoResetEvent ready)
         {
             var format =
                 new Format { type = 1,      channels = 2, rate = MagicMix.Rate, average = 4 * MagicMix.Rate,
@@ -87,14 +96,14 @@ namespace WispDesktop
             return !sent[i] || (Marshal.ReadInt32(headers[i], flagOffset) & 1) != 0;
         }
 
-        internal bool Available
+        public bool Available
         {
             get {
                 return Done(at);
             }
         }
 
-        internal bool Drained
+        public bool Drained
         {
             get {
                 for (int i = 0; i < Slots; i++)
@@ -104,7 +113,7 @@ namespace WispDesktop
             }
         }
 
-        internal bool Write(short[] pcm)
+        public bool Write(short[] pcm)
         {
             if (pcm.Length != MagicMix.Block * 2 || !Available)
                 return false;

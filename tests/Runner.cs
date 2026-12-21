@@ -11,28 +11,13 @@ namespace WispDesktop
 {
     internal static partial class Checks
     {
-        sealed class Preview : Introduction
-        {
-            protected override bool ShowWithoutActivation
-            {
-                get {
-                    return true;
-                }
-            }
-        }
-
         static int Settings(string folder)
         {
             string file = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".txt");
             try
             {
-                if (Welcome.Recognised(file) || Welcome.Accept(file, DialogResult.Cancel, 1, false) ||
-                    File.Exists(file))
+                if (Welcome.Recognised(file))
                     return 501;
-                if (!Welcome.Accept(file, DialogResult.OK, 0, false) || !Welcome.Recognised(file) ||
-                    File.ReadAllLines(file)[1] != "Intensity=0" ||
-                    File.ReadAllLines(file)[2] != "Enable sound=0")
-                    return 502;
                 Welcome.Write(file, new[] { "Typing glints=0" });
                 var contents = File.ReadAllText(file);
                 if (!contents.Contains("Typing glints=0") || contents.Contains("Intensity"))
@@ -70,33 +55,34 @@ namespace WispDesktop
                 if (File.Exists(file))
                     File.Delete(file);
             }
-            using (var window = new Preview())
-            {
-                window.StartPosition = FormStartPosition.Manual;
-                window.ShowInTaskbar = false;
-                window.Location = new Point(-18000, -18000);
-                window.Show();
-                window.PerformLayout();
-                if (window.Subtle || window.CancelButton == null)
-                    return 510;
-                using (var shot = new Bitmap(window.Width, window.Height))
-                {
-                    window.DrawToBitmap(shot, new Rectangle(Point.Empty, shot.Size));
-                    shot.Save(Path.Combine(folder, "Welcome.png"), ImageFormat.Png);
-                }
-                window.Close();
-            }
             return 0;
         }
 
         // Hosted runners need no foreground window or live pointing device.
         static int Synthetic(string folder)
         {
+            TrayApp.VerifyUpgrade(folder);
+            StudioChecks.Run(folder);
+            NavigationChecks.Run(folder);
+            ThemeSoundChecks.Run(folder);
+            ThemeFrames.Run(folder);
             int code = Aurora.VerifyHandoff();
             if (code != 0)
                 return code;
-            if ((code = CheckEdgeFrames(folder)) != 0)
-                return code;
+            try
+            {
+                foreach (var style in Themes.All)
+                {
+                    Themes.Use(style.Id);
+                    code = CheckEdgeFrames(folder);
+                    if (code != 0)
+                        throw new InvalidOperationException(style.Name + " / DIB edges / " + code);
+                }
+            }
+            finally
+            {
+                Themes.Use(ThemeId.Magic);
+            }
             if ((code = CheckMotion(folder)) != 0)
                 return code;
             if ((code = CheckLetters(folder)) != 0)
@@ -116,6 +102,9 @@ namespace WispDesktop
 
         internal static int Regressions(string folder)
         {
+            FocusRules.VerifyOwnerLoss();
+            TaskInlay.VerifySurveyLifetime();
+            Grimoire.VerifyErasing();
             Aurora.VerifyOrdering();
             int result = Aurora.VerifyTravel();
             if (result == 0)
@@ -123,7 +112,29 @@ namespace WispDesktop
             if (result == 0)
                 AutomationTests.Run(folder);
             if (result == 0)
-                result = TrayApp.VerifyPrivacy(folder);
+            {
+                try
+                {
+                    foreach (var style in Themes.All)
+                    {
+                        Themes.Use(style.Id);
+                        result = TrayApp.VerifyPrivacy(folder);
+                        if (result != 0)
+                            throw new InvalidOperationException(style.Name + " / privacy / " + result);
+                    }
+                    TrayApp.VerifyThemeChanges();
+                    TrayApp.VerifyHeldShortcuts();
+                    TrayApp.VerifyMaskedKeys();
+                    TrayApp.VerifyDelayedShortcuts();
+                    TrayApp.VerifyPointerFocus();
+                    TrayApp.VerifyWindowReuse();
+                    TrayApp.VerifyNavigation();
+                }
+                finally
+                {
+                    Themes.Use(ThemeId.Magic);
+                }
+            }
             return result;
         }
 

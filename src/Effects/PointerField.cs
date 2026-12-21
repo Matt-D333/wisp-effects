@@ -43,8 +43,7 @@ namespace WispDesktop
         internal readonly DragSilk silk = new DragSilk();
         internal bool Active
         {
-            get
-            {
+            get {
                 return next > 0 || ci > 0 || silk.Active;
             }
         }
@@ -293,7 +292,8 @@ namespace WispDesktop
 
         internal void Paint(Graphics g, double now)
         {
-            Wake(g, now);
+            if (Themes.Original)
+                Wake(g, now);
             for (int j = 0; j < circles.Length; j++)
             {
                 var c = circles[j];
@@ -302,7 +302,7 @@ namespace WispDesktop
                 Magic.Cast(g, c.x, c.y, c.s, (float)((now - c.born) / Magic.ClickLife), c.subtle, c.choice,
                            c.Opacity(now));
             }
-            for (int j = 0; j < motes.Length; j++)
+            using (var marks = Themes.Original ? null : new Marks(g)) for (int j = 0; j < motes.Length; j++)
             {
                 var p = motes[j];
                 if (p.life <= 0)
@@ -310,11 +310,17 @@ namespace WispDesktop
                 double age = now - p.born;
                 if (age < 0 || age >= p.life)
                     continue;
-                var im = fx.Spark(p.kind, p.s, (float)(age / p.life));
+                double progress = age / p.life;
                 if (p.reverse)
                     age = p.recall * (1 - age / p.life);
                 int x = (int)Math.Round(p.x + p.vx * age),
                     y = (int)Math.Round(p.y + p.vy * age + 10 * p.s * age * age);
+                if (marks != null)
+                {
+                    marks.Wake(x, y, p.ax, p.ay, p.s, p.kind, p.reverse ? 1 - progress : progress, p.quiet);
+                    continue;
+                }
+                var im = fx.Spark(p.kind, p.s, (float)progress);
                 g.DrawImageUnscaled(im, x - im.Width / 2, y - im.Height / 2);
             }
             silk.Paint(g, now);

@@ -21,7 +21,8 @@ namespace WispDesktop
 
         internal sealed class Reading
         {
-            internal IntPtr owner;
+            internal IntPtr owner, child;
+            internal int[] identity, expected;
             internal Rectangle cell;
             internal bool blocked, ink, highlight, backwards;
             internal Rectangle[] rows;
@@ -33,13 +34,16 @@ namespace WispDesktop
 
         int ticket, busy;
         Reading ready;
+        readonly Action<Reading> locate;
+
+        internal CaretLocator(Action<Reading> inspect = null)
+        {
+            locate = inspect ?? Locate;
+        }
 
         internal void Cancel()
         {
-            unchecked
-            {
-                ticket++;
-            }
+            Interlocked.Increment(ref ticket);
             Interlocked.Exchange(ref ready, null);
         }
 
@@ -50,23 +54,33 @@ namespace WispDesktop
             }
         }
 
-        internal bool Request(IntPtr front, double now, bool ink = false)
+        internal bool Request(IntPtr front, double now, bool ink = false, IntPtr child = default(IntPtr))
         {
-            return Begin(new Reading { owner = front, ink = ink, ticket = ticket, when = now });
+            return Begin(new Reading {
+                owner = front, child = child, ink = ink, ticket = ticket, when = now
+            });
         }
 
-        internal bool Highlight(IntPtr front, double now, Point tip, Rectangle panel, bool backwards)
+        internal bool Highlight(IntPtr front, double now, Point tip, Rectangle panel, bool backwards,
+                                IntPtr child = default(IntPtr), int[] expected = null)
         {
             return Begin(new Reading { owner = front, when = now, ticket = ticket, highlight = true,
-                                       panel = panel, tip = tip, backwards = backwards });
+                                       panel = panel, tip = tip, backwards = backwards, child = child,
+                                       expected = expected });
         }
 
         bool Begin(Reading work)
         {
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0)
                 return false;
-            if (ThreadPool.QueueUserWorkItem(Probe, work))
-                return true;
+            try
+            {
+                if (ThreadPool.QueueUserWorkItem(Probe, work))
+                    return true;
+            }
+            catch (InvalidOperationException)
+            {
+            }
             Interlocked.Exchange(ref busy, 0);
             return false;
         }
@@ -77,7 +91,7 @@ namespace WispDesktop
             IntPtr before = SetThreadDpiAwarenessContext(new IntPtr(-4));
             try
             {
-                Locate(work);
+                locate(work);
             }
             catch (Exception)
             {
@@ -101,6 +115,15 @@ namespace WispDesktop
                        : r;
         }
 
+        static Rectangle FieldBounds(System.Windows.Rect r)
+        {
+            if (r.IsEmpty || !(r.Width > 0 && r.Height > 0 && r.Top >= -250000 && r.Left >= -250000 &&
+                               r.Right <= 250000 && r.Bottom <= 250000))
+                return Rectangle.Empty;
+            return Rectangle.FromLTRB((int)Math.Floor(r.Left), (int)Math.Floor(r.Top),
+                                      (int)Math.Ceiling(r.Right), (int)Math.Ceiling(r.Bottom));
+        }
+
         static Rectangle Single(System.Windows.Automation.Text.TextPatternRange r, bool trailing)
         {
             var all = r.GetBoundingRectangles();
@@ -120,10 +143,33 @@ namespace WispDesktop
                    FieldGuard.Classify(current) == FieldGuard.Verdict.Safe;
         }
 
-        internal static void Locate(Reading dst)
+        internal bool Current(Reading dst)
+        {
+            return dst.ticket == Volatile.Read(ref ticket);
+        }
+
+        // No request may inspect a different field after being queued.
+        // The ticket can change at any time while UI Automation is blocked.
+        bool SameField(Reading dst, AutomationElement element)
+        {
+            if (!Current(dst) || Native.GetForegroundWindow() != dst.owner)
+                return false;
+            IntPtr current;
+            if (Grimoire.ProtectedInput(dst.owner, out current) ||
+                (dst.child != IntPtr.Zero && current != dst.child) ||
+                !AllowsGeometry(element, AutomationElement.FocusedElement) ||
+                (dst.expected != null && !SelectionGlow.Matches(dst.expected, element.GetRuntimeId())))
+            {
+                dst.blocked = true;
+                return false;
+            }
+            return Current(dst) && Native.GetForegroundWindow() == dst.owner;
+        }
+
+        void Locate(Reading dst)
         {
             var front = dst.owner;
-            if (front == IntPtr.Zero || Native.GetForegroundWindow() != front)
+            if (!Current(dst) || front == IntPtr.Zero || Native.GetForegroundWindow() != front)
                 return;
             uint pid;
             if (GetWindowThreadProcessId(front, out pid) == 0)
@@ -134,12 +180,14 @@ namespace WispDesktop
                 dst.blocked = true;
                 return;
             }
-            if (focus.Current.ProcessId != (int)pid)
+            if (focus.Current.ProcessId != (int)pid || !SameField(dst, focus))
                 return;
             object pattern;
             if (!focus.TryGetCurrentPattern(System.Windows.Automation.TextPattern.Pattern, out pattern))
                 return;
             var tp = (System.Windows.Automation.TextPattern)pattern;
+            if (!SameField(dst, focus))
+                return;
             var selection = tp.GetSelection();
             if (selection == null || selection.Length != 1)
                 return;
@@ -149,7 +197,7 @@ namespace WispDesktop
             var unit = System.Windows.Automation.Text.TextUnit.Character;
             if (dst.highlight)
             {
-                if (r.CompareEndpoints(begin, r, end) == 0)
+                if (r.CompareEndpoints(begin, r, end) == 0 || !SameField(dst, focus))
                     return;
                 var bounds = r.GetBoundingRectangles();
                 Native.Rect outer;
@@ -157,18 +205,32 @@ namespace WispDesktop
                     !Native.GetWindowRect(front, out outer))
                     return;
                 var same = AutomationElement.FocusedElement;
-                if (!AllowsGeometry(focus, same))
+                if (!AllowsGeometry(focus, same) || !SameField(dst, focus))
                 {
                     dst.blocked = true;
                     return;
                 }
                 var clip = Rectangle.Intersect(
                     dst.panel, Rectangle.FromLTRB(outer.left, outer.top, outer.right, outer.bottom));
+                if (dst.child != IntPtr.Zero)
+                {
+                    // Persistent outlines require the original focused control and
+                    // a real screen rectangle on every settled sample.
+                    clip = Rectangle.Intersect(clip, FieldBounds(same.Current.BoundingRectangle));
+                    if (clip.Width < 1 || clip.Height < 1)
+                        return;
+                    dst.identity = same.GetRuntimeId();
+                    if (!SelectionGlow.Matches(dst.expected, dst.identity) || !SameField(dst, same))
+                    {
+                        dst.blocked = true;
+                        return;
+                    }
+                }
                 dst.rows = SelectionGlow.Near(bounds, dst.tip, clip);
                 return;
             }
             // Manipulate only a local range, never the editor's selection.
-            if (r.CompareEndpoints(begin, r, end) != 0)
+            if (r.CompareEndpoints(begin, r, end) != 0 || !SameField(dst, focus))
                 return;
             Rectangle b = Rectangle.Empty;
             if (dst.ink)
@@ -199,7 +261,7 @@ namespace WispDesktop
             // Some terminal providers set the keyboard-focus flag inconsistently.
             // Re-resolve the same focused object instead of trusting a stale range.
             var live = AutomationElement.FocusedElement;
-            if (!AllowsGeometry(focus, live))
+            if (!AllowsGeometry(focus, live) || !SameField(dst, focus))
             {
                 dst.blocked = true;
                 return;
@@ -217,6 +279,15 @@ namespace WispDesktop
             IntPtr panel = Native.MonitorFromPoint(mid, 0);
             if (panel == IntPtr.Zero)
                 return;
+            if (dst.child != IntPtr.Zero)
+            {
+                dst.panel = FieldBounds(frame);
+                if (dst.panel.IsEmpty)
+                    return;
+                dst.identity = live.GetRuntimeId();
+                if (!SameField(dst, live))
+                    return;
+            }
             dst.cell = LetterDust.Cell(mid, b.Height, b.Width, Native.Scale(panel));
         }
     }

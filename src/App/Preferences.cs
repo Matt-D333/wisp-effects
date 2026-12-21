@@ -17,6 +17,8 @@ namespace WispDesktop
         readonly Dictionary<string, string> settings = new Dictionary<string, string>();
         readonly Dictionary<string, string> options = new Dictionary<string, string>();
 
+        internal bool Loaded { get; private set; }
+
         internal Preferences(NotifyIcon trayIcon, string path)
         {
             tray = trayIcon;
@@ -29,7 +31,10 @@ namespace WispDesktop
             {
                 if (new FileInfo(config).Length > 131072)
                     return;
-                foreach (string line in File.ReadLines(config))
+                var lines = File.ReadAllLines(config);
+                if (lines.Length == 0 || lines[0] != Welcome.Marker)
+                    return;
+                foreach (string line in lines)
                 {
                     int eq = line.LastIndexOf('=');
                     if (eq <= 0)
@@ -37,6 +42,8 @@ namespace WispDesktop
                     string key = line.Substring(0, eq), value = line.Substring(eq + 1);
                     if (key.StartsWith("app.", StringComparison.Ordinal) && key.Length > 4 &&
                         (value == "allow" || value == "pause"))
+                        settings[key] = value;
+                    else if (key == "Theme")
                         settings[key] = value;
                     else if (key == "Fullscreen policy" && (value == "0" || value == "1" || value == "2"))
                         settings[key] = value;
@@ -56,14 +63,29 @@ namespace WispDesktop
                     else if (value == "0" || value == "1")
                         options[key] = value;
                 }
+                Loaded = true;
             }
             catch (IOException)
             {
-                Note("Could not read preferences. Using defaults.");
             }
             catch (UnauthorizedAccessException)
             {
-                Note("Could not read preferences. Using defaults.");
+            }
+        }
+
+        internal ThemeId Theme
+        {
+            get {
+                string name;
+                if (settings.TryGetValue("Theme", out name))
+                    foreach (var theme in Themes.All)
+                        if (name == theme.Id.ToString())
+                            return theme.Id;
+                return ThemeId.Magic;
+            }
+            set {
+                settings["Theme"] = value.ToString();
+                Save();
             }
         }
 
@@ -170,16 +192,24 @@ namespace WispDesktop
             return item;
         }
 
+        IEnumerable<string> Lines()
+        {
+            foreach (var pair in settings)
+                yield return pair.Key + "=" + pair.Value;
+        }
+
+        internal void Create(string path)
+        {
+            Welcome.Write(path, Lines(), true);
+        }
+
         void Save()
         {
             if (config == null || batch)
                 return;
             try
             {
-                var lines = new List<string>();
-                foreach (var pair in settings)
-                    lines.Add(pair.Key + "=" + pair.Value);
-                Welcome.Write(config, lines);
+                Welcome.Write(config, Lines());
             }
             catch (Exception)
             {

@@ -56,7 +56,7 @@ namespace WispDesktop
             if (approved != count || releases != (count >= 9 ? 1 : 0))
                 throw new InvalidOperationException(
                     string.Format("Starfall {0} pulses, interval {1}, Enter gap {2}, delay {3} at tick {4} " +
-                                  "gave {5} pulses, {6} releases",
+                                      "gave {5} pulses, {6} releases",
                                   count, interval, enterGap, lastDelay, slowPulse, approved, releases));
         }
 
@@ -108,7 +108,7 @@ namespace WispDesktop
                     throw new InvalidOperationException("Next paragraph lost its first pulse");
             }
             Console.WriteLine("Starfall ordering passed the original late reply, {0} timing cases and the " +
-                              "paragraph boundary.",
+                                  "paragraph boundary.",
                               cases);
         }
 
@@ -170,13 +170,22 @@ namespace WispDesktop
                 }
             using (var p = new Practice())
             {
+                // Compare at identical instants. An idle envelope keeps moving
+                // between pulses, even with no change in the pulse count.
+                var idle = new Charge();
                 for (int i = 0; i < 6; i++)
+                {
                     p.MoveLight(true, false, false);
-                double was = p.Level;
+                    idle.Advance(p.Run.Time, 1);
+                }
                 for (int i = 0; i < 18; i++)
+                {
                     p.MoveLight(false, true, false);
-                if (p.Level != was)
-                    return 625;
+                    idle.Advance(p.Run.Time, 0);
+                    if (p.Level != idle.power || p.Run.Meter.beat != idle.beat)
+                        throw new InvalidOperationException(
+                            "Practice Backspace deviated from ordinary cooling");
+                }
                 p.MoveLight(false, false, true);
                 if (p.Level != 0)
                     return 626;

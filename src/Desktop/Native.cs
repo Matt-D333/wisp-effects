@@ -67,6 +67,10 @@ namespace WispDesktop
         [DllImport("user32.dll")]
         internal static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")]
+        static extern IntPtr GetShellWindow();
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+        [DllImport("user32.dll")]
         internal static extern IntPtr MonitorFromPoint(Point p, int flags);
         [DllImport("user32.dll")]
         internal static extern IntPtr MonitorFromWindow(IntPtr w, int flags);
@@ -110,6 +114,14 @@ namespace WispDesktop
             uint x, y;
             return GetDpiForMonitor(monitor, 0, out x, out y) == 0 ? Math.Max(1f, Math.Min(2.25f, x / 96f))
                                                                    : 1f;
+        }
+
+        internal static bool DesktopIcons(IntPtr owner, IntPtr control)
+        {
+            if (owner == IntPtr.Zero || control == IntPtr.Zero || owner != GetShellWindow())
+                return false;
+            var view = FindWindowEx(owner, IntPtr.Zero, "SHELLDLL_DefView", null);
+            return view != IntPtr.Zero && FindWindowEx(view, IntPtr.Zero, "SysListView32", null) == control;
         }
 
         internal static bool Fullscreen(IntPtr focus, IntPtr monitor)

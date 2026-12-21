@@ -38,6 +38,7 @@ namespace WispDesktop
             internal bool used;
             internal Target drawn;
             internal bool dim;
+            internal double nextSignal;
 
             internal View(int index)
             {
@@ -139,16 +140,22 @@ namespace WispDesktop
             t.gaps = Spaces(a.Width, a.Height, t.scale, slots);
         }
 
+        sealed class Survey
+        {
+            internal double expires;
+            internal volatile List<Target> result;
+        }
+
         readonly List<View> views = new List<View>();
-        volatile List<Target> ready;
+        Survey pending;
         List<Target> bars;
-        int scanning;
         double due, checkedAt, expires;
         IntPtr last;
         bool active;
 
-        void Scan(object state)
+        static void Scan(object state)
         {
+            var survey = (Survey)state;
             IntPtr prev = SetThreadDpiAwarenessContext(new IntPtr(-4));
             try
             {
@@ -164,17 +171,28 @@ namespace WispDesktop
                         t.gaps = new Rectangle[0];
                     }
                 }
-                ready = found;
+                survey.result = found;
             }
             catch (Exception)
             {
-                ready = new List<Target>();
+                survey.result = new List<Target>();
             }
             finally
             {
                 SetThreadDpiAwarenessContext(prev);
-                Interlocked.Exchange(ref scanning, 0);
             }
+        }
+
+        void TakeSurvey(double now)
+        {
+            if (pending == null || pending.result == null)
+                return;
+            if (now < pending.expires)
+            {
+                bars = pending.result;
+                expires = pending.expires;
+            }
+            pending = null;
         }
 
         static bool Same(Target a, Target b)
@@ -224,7 +242,9 @@ namespace WispDesktop
                     checkedAt = due = 0;
                     bars = null;
                 }
-                ready = null;
+                // A shell query can outlive pause. Let it finish without reusing its gaps.
+                if (pending != null)
+                    pending.expires = 0;
                 return;
             }
             if (now < checkedAt)
@@ -237,16 +257,13 @@ namespace WispDesktop
                 last = front;
                 due = Math.Min(due, now + .18);
             }
-            if (ready != null)
-            {
-                bars = ready;
-                ready = null;
-                expires = now + 5;
-            }
-            if (now >= due && Interlocked.CompareExchange(ref scanning, 1, 0) == 0)
+            TakeSurvey(now);
+            if (pending == null && now >= due)
             {
                 due = now + 1.75;
-                ThreadPool.QueueUserWorkItem(Scan);
+                pending = new Survey { expires = now + 5 };
+                if (!ThreadPool.QueueUserWorkItem(Scan, pending))
+                    pending = null;
             }
             foreach (var view in views)
                 view.used = false;
@@ -268,9 +285,11 @@ namespace WispDesktop
                         views.Add(new View(views.Count));
                     var v = views[j];
                     v.used = true;
-                    if (!v.layer.Displayed || !Same(v.drawn, t) || v.dim != subtle)
+                    if (!v.layer.Displayed || !Same(v.drawn, t) || v.dim != subtle ||
+                        (Themes.Current.Id == ThemeId.Glitch && !subtle && now >= v.nextSignal))
                     {
-                        Inlay.Draw(v.layer.Begin(t.area), t.area, t.scale, t.gaps, subtle);
+                        Inlay.Draw(v.layer.Begin(t.area), t.area, t.scale, t.gaps, subtle, subtle ? 0 : now);
+                        v.nextSignal = now + .46;
                         v.layer.Present(t.area);
                         v.drawn = t;
                         v.dim = subtle;

@@ -17,6 +17,7 @@ namespace WispDesktop
         Rectangle screen;
         float scale;
         bool showing;
+        double shownPhase, shownLevel, shownBeat;
         double began = -1, force, carry, accentAtRelease;
 
         internal double Level { get; private set; }
@@ -50,9 +51,11 @@ namespace WispDesktop
                 double spent = charge.Spend(t);
                 if (spent > 0)
                 {
-                    carry = phase;
-                    accentAtRelease = beat;
-                    force = spent;
+                    bool visible = !Themes.Original && showing && shownLevel >= .012;
+                    carry = visible ? shownPhase : phase;
+                    accentAtRelease = visible ? shownBeat : beat;
+                    force = visible ? shownLevel : spent;
+                    shownLevel = 0;
                     began = t;
                     nextFrame = 0;
                 }
@@ -110,7 +113,10 @@ namespace WispDesktop
             if (subtle || power <= .35)
                 return area;
             double f = Math.Min(1, (power - .35) / .65);
-            int extent = Math.Min((int)Math.Ceiling((62 + 132 * f * f * (3 - 2 * f)) * dpi),
+            // Only upload the region this material can occupy. Magic keeps its
+            // original 194-unit burst. The new effects stay closer to the edge.
+            int extension = Themes.Current.ReleaseReach - 62;
+            int extent = Math.Min((int)Math.Ceiling((62 + extension * f * f * (3 - 2 * f)) * dpi),
                                   Math.Min(screen.Width, screen.Height) / 4);
             if (edge == 0)
                 return new Rectangle(area.Left, area.Top, area.Width, extent);
@@ -126,6 +132,7 @@ namespace WispDesktop
                     if (edge != null)
                         edge.Hide();
             showing = false;
+            shownLevel = 0;
         }
 
         internal void Stop()
@@ -253,6 +260,9 @@ namespace WispDesktop
             nextFrame = t + (subtle ? .038 : intensity > .73 ? .014 : .027);
             showing = true;
             ribbons.Frame(edges, screen, Projection(subtle), clock, intensity, accent, subtle, -1, 0, 0, 0);
+            shownPhase = clock;
+            shownLevel = intensity;
+            shownBeat = accent;
         }
 
         public void Dispose()

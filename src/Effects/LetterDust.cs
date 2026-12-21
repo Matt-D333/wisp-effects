@@ -27,8 +27,7 @@ namespace WispDesktop
         int next;
         internal bool Active
         {
-            get
-            {
+            get {
                 return next != 0;
             }
         }
@@ -159,8 +158,8 @@ namespace WispDesktop
                 return;
             var saved = g.Save();
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var nib = new Pen(Color.White, 1))
-            using (var speck = new SolidBrush(Color.White))
+            using (var marks = Themes.Original ? null : new Marks(g)) using (
+                var nib = new Pen(Color.White, 1)) using (var speck = new SolidBrush(Color.White))
             {
                 nib.StartCap = nib.EndCap = LineCap.Round;
                 for (int ageIndex = Capacity - 1; ageIndex >= 0; ageIndex--)
@@ -172,6 +171,11 @@ namespace WispDesktop
                     float h = p.h, w = p.w;
                     float s = Math.Max(.56f, h / 22);
                     double brightness = (quiet ? .54 : 1) * (ageIndex == 0 ? 1 : .79);
+                    if (marks != null)
+                    {
+                        marks.Letter(p.at, p.w, p.h, p.salt, p.ink, t, brightness, quiet);
+                        continue;
+                    }
                     if (p.ink)
                     {
                         Inscribe(g, nib, speck, p, t, brightness, quiet);

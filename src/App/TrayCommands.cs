@@ -10,7 +10,7 @@ namespace WispDesktop
     {
         readonly MagicOptions options;
         SpellbookPanel controls;
-        bool inspecting;
+        bool inspecting, comparing;
         DateTime pauseUntil;
         ToolStripMenuItem timed, exclude;
         string lastApp = "";
@@ -22,29 +22,83 @@ namespace WispDesktop
             }
         }
 
+        void ThemeLabels()
+        {
+            var style = Themes.Current;
+            typing.Text = "Typing edges";
+            starfall.Text = "Enter  ·  " + style.Release;
+            letters.Text = "Letter glints";
+            thread.Text = Folio.EffectLabel("Drag", style.Titles[7]);
+            shimmer.Text = Folio.EffectLabel("Select", style.Titles[8]);
+            trail.Text = "Pointer trail";
+            rings.Text = Folio.EffectLabel("Click", style.Titles[6]);
+            shuffle.Text = "Vary clicks";
+            shuffle.ToolTipText = "Vary the shape of successive clicks.";
+            gild.Text = Folio.EffectLabel("Taskbar", style.Titles[11]);
+            typing.ToolTipText = starfall.ToolTipText = style.Notes[0];
+            letters.ToolTipText = style.Notes[1];
+            thread.ToolTipText = style.Notes[7];
+            shimmer.ToolTipText = style.Notes[8];
+            rings.ToolTipText = style.Notes[6];
+            gild.ToolTipText = style.Notes[11];
+            book.Describe(style);
+        }
+
+        ToolStripMenuItem Palette()
+        {
+            var themes = new ToolStripMenuItem("Theme");
+            foreach (var style in Themes.All)
+            {
+                var id = style.Id;
+                themes.DropDownItems.Add(
+                    new ToolStripMenuItem(style.Name, null, delegate { options.SetTheme(id); }));
+            }
+            Action refresh = delegate
+            {
+                themes.Text = "Theme    " + Themes.Current.Name;
+                ThemeLabels();
+                for (int i = 0; i < themes.DropDownItems.Count; i++)
+                    ((ToolStripMenuItem)themes.DropDownItems[i]).Checked = i == (int)Themes.Current.Id;
+            };
+            options.Switching += delegate
+            {
+                LeaveWindow(clock.Elapsed.TotalSeconds, true);
+                rhythm.Discard();
+                if (controls != null)
+                    controls.Hush();
+            };
+            options.Selected += refresh;
+            refresh();
+            return themes;
+        }
+
         void ArrangeMenu(ToolStripMenuItem replay, ToolStripMenuItem monitor)
         {
             var effects = new ToolStripMenuItem("Typing and pointer");
             effects.DropDown = new ToolStripDropDownMenu { ShowImageMargin = false, ShowCheckMargin = true };
             foreach (var effect in Effects)
                 effects.DropDownItems.Add(effect);
-            var shelf = new ToolStripMenuItem("Try a spell");
-            shelf.DropDownItems.Add("Preview Starfall", null, delegate { launchRelease = true; });
-            shelf.DropDownItems.Add("Preview typing aurora", null, delegate { launchTyping = true; });
-            shelf.DropDownItems.Add("Show sample", null, delegate { sample = true; });
+            effects.DropDownItems.Add(reading);
+            var shelf = book.Previews;
+            shelf.DropDownItems.Add(new ToolStripSeparator());
+            shelf.DropDownItems.Add("Enter release", null, delegate { launchRelease = true; });
+            shelf.DropDownItems.Add("Typing edges", null, delegate { launchTyping = true; });
+            shelf.DropDownItems.Add("Pointer burst", null, delegate { sample = true; });
+            var studio = new ToolStripMenuItem("Theme studio…", null, delegate { ShowStudio(); });
             var controlsLink =
-                new ToolStripMenuItem("Spellbook controls", null, delegate { ShowControls(); });
+                new ToolStripMenuItem("Settings…", null, delegate { ShowControls(); });
             timed = new ToolStripMenuItem("Pause for");
             timed.DropDownItems.Add("15 minutes", null, delegate { PauseFor(15, DateTime.UtcNow); });
             timed.DropDownItems.Add("1 hour", null, delegate { PauseFor(60, DateTime.UtcNow); });
             timed.DropDownItems.Add("Until I resume", null, delegate { PauseFor(0, DateTime.UtcNow); });
             exclude = new ToolStripMenuItem();
             menu.Items.Clear();
-            menu.Items.AddRange(new ToolStripItem[] { controlsLink, replay, new ToolStripSeparator(), pause,
-                                                      timed, options.intensity, options.sounds,
-                                                      new ToolStripSeparator(), effects, book.Menu, monitor,
-                                                      shelf, new ToolStripSeparator(), focusRules.Menu,
-                                                      exclude, new ToolStripSeparator() });
+            menu.Items.AddRange(new ToolStripItem[] {
+                controlsLink, studio, replay, new ToolStripSeparator(),
+                pause, timed, exclude, new ToolStripSeparator(),
+                Palette(), options.intensity, options.sounds, effects, book.Menu,
+                monitor, shelf, focusRules.Menu, new ToolStripSeparator()
+            });
             menu.Items.Add("About Wisp", null, delegate { Welcome.ShowAbout(); });
             menu.Items.Add("Quit Wisp", null, delegate { ExitThread(); });
             exclude.Click += delegate
@@ -55,10 +109,15 @@ namespace WispDesktop
                     Clear();
                 }
             };
-            menu.Opening += delegate
+            menu.Opening += delegate(object sender, System.ComponentModel.CancelEventArgs e)
             {
+                if (comparing)
+                {
+                    e.Cancel = true;
+                    return;
+                }
                 bool live = !pause.Checked && !quiet && !inspecting && !protectedField;
-                shelf.Enabled = book.one.Enabled = book.tourItem.Enabled = live;
+                shelf.Enabled = live;
                 options.audition.Enabled = live && options.Mask != 0 && options.Volume > 0;
                 lastApp = focusRules.Target;
                 exclude.Enabled = lastApp.Length > 0;
@@ -96,6 +155,7 @@ namespace WispDesktop
             {
                 options.Stop();
                 options.Defaults();
+                reading.Checked = false;
                 pinned.Checked = atTop.Checked = false;
                 foreach (var item in Effects)
                     item.Checked = true;
@@ -123,7 +183,7 @@ namespace WispDesktop
                 inlay.Step(clock.Elapsed.TotalSeconds, false, false);
                 vitals.Hide();
                 book.Stop();
-                book.DropPreviews();
+                book.DiscardPending();
                 aurora.Stop();
                 Clear();
             }
@@ -132,10 +192,28 @@ namespace WispDesktop
             Listen();
         }
 
+        void ShowStudio()
+        {
+            if (controls != null)
+                controls.Close();
+            comparing = true;
+            Inspect(true);
+            try
+            {
+                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog()));
+            }
+            finally
+            {
+                comparing = false;
+                if (!cleaned)
+                    Inspect(false);
+            }
+        }
+
         SpellbookPanel MakeControls()
         {
             return new SpellbookPanel(options, Effects, book.Effects, pause, focusRules, OpenBook,
-                                      RestoreDefaults);
+                                      RestoreDefaults, reading);
         }
 
         void ShowControls(bool spells = false)

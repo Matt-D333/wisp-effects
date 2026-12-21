@@ -1,45 +1,52 @@
-WISP  /  MAGIC     ·     1.20.2     ·     Wisp by @Matt-D333
-Windows 11 on a 64-bit Intel or AMD processor
+WISP   ·   2.0.0 preview   ·   Windows 11 x64   ·   @Matt-D333
 
-Try it in your browser
-  Open Spellbook.html. Type a few words and try Backspace.
-  It works offline without opening Wisp.exe. The previews include bright
-  moving light. Escape stops the replay. Sound starts off.
+Start in your browser
+  Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
+  Pick a different theme to see the same words in a new light.
+  Try Charge & release, or explore all 65 replays in Spellbook.
+  It works offline. Sound starts off. Some effects flash.
+  Press Escape to stop an effect, or Clear to erase the text.
 
-Use it on your desktop
-  1. Right-click the ZIP and choose Extract All. Keep the files together.
-  2. Open Wisp.exe and try the practice box. Choose Whisper for less
-     motion, Arcane for everyday use or Unleashed for a bigger release.
-  3. Choose Start Wisp. Open Notepad, type a paragraph and press Enter.
+Try the Windows app
+  This preview is unsigned. If Windows warns or blocks it, keep
+  protections on and use the browser version instead.
 
-Find the star near the clock, sometimes under the hidden icons arrow.
-  Click once       Pause or resume
-  Right-click      Spellbook controls, timed pause, app rules or Quit Wisp
+  1. Quit any running copy of Wisp. Extract All to a fresh folder
+     you can write to. Keep the extracted files together.
+  2. Open Wisp.exe. Pick a theme, try Fast replay or type in Practice.
+     Close the studio here to leave desktop effects off.
+  3. Choose Start Wisp and confirm to enable desktop effects.
+     Type a paragraph in a blank document, then press Enter.
 
-Right-click the star and open Spellbook controls to change the desktop.
-  Magic       Adjust intensity or use Whisper on battery.
-  Spells      Browse and replay 13 spells in this window.
-  Sound       Start low with Mist. Veil and Halo give a louder cast.
-              Mouse and shortcut sounds have separate switches, both off.
-  Effects     Switch individual effects on or off.
-  Workspace   Add an app exception or reset preferences.
+  Wisp observes system-wide input timing, shortcut states, pointer
+  activity, the foreground app and available caret and selection
+  positions. Effects can reveal activity. Quit before sensitive work.
+  See PRIVACY.md for details, including limits in terminals and games.
 
-A quick correction or switch between ordinary apps keeps your fading light.
-Pause clears it. Your pause is saved with the rest of your preferences.
+Look for the star near the clock
+  It may be under the hidden icons arrow. Click to pause or resume.
+  Right-click to open the menu.
 
-The browser demo has separate settings. It never changes your desktop.
-For a single listen, choose Sound, then Hear a sample once in the tray.
+  Settings         Change intensity, sound, effects and app exceptions.
+  Theme studio     Compare themes. Choose Use this theme to switch.
+  Spellbook        Replay an effect in the settings window.
+  Pause for        Stop until you resume, or set a timer.
+  Quit Wisp        Close the app completely.
 
-Before you start
-  This preview is unsigned. If Windows raises a warning, stop and check
-  the source. Keep protections enabled. No installer or admin access needed.
-  Wisp reacts to system-wide input rhythm, shortcut states, mouse and
-  touchpad activity, caret and selection positions and the active app.
-  Read PRIVACY.md for limits. Quit before sensitive work or if a game
-  is missed. Wisp never installs a cursor or creates a startup entry.
+  Desktop sound starts off. To follow the caret in supported editors,
+  try Settings > Effects > Silent text navigation.
 
-To remove Wisp
-  Choose Quit Wisp. Remove any startup shortcut you made, then delete
-  the extracted folder. It includes your local Wisp.preferences.txt.
+Keep your setup
+  After setup this copy opens in the tray. Preferences live beside
+  Wisp.exe in Wisp.preferences.txt. To carry them over to an update,
+  quit first and copy your own preferences into the new folder before
+  opening it. This skips the welcome screen and restores desktop mode
+  with any saved pauses and app rules. Share only the original ZIP.
 
-The matching source is supplied separately. See LICENSE and NOTICE.
+Remove Wisp
+  Quit from the tray and delete the extracted folder. Remove any
+  startup shortcut you created. Wisp never adds one or changes your
+  Windows pointers. If you tried optional pointers, restore your
+  previous scheme before deleting those files.
+
+Matching source is supplied separately. See LICENSE and NOTICE.

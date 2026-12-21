@@ -7,23 +7,19 @@ The WAV is a sample bank. See docs/SOUND.md for the layout and gain structure.
 
 from __future__ import annotations
 
-import argparse
 import math
 import random
 import struct
 import sys
 import wave
 from array import array
-from base64 import b64decode, b64encode
 from hashlib import sha256
 from io import BytesIO
 from math import cos, exp, sin, sqrt, tau
 from pathlib import Path
 
 RATE = 24000
-BANK = Path(__file__).resolve().parent.parent / "docs" / "media" / "magic.js"
-PREFIX = '// Generated with art/sound.py --render. GPL-3.0-only, @Matt-D333.\nconst magicBank = "'
-SUFFIX = '";\n'
+BANK = Path(__file__).resolve().parents[1] / ".build/assets/Magic.wav"
 SECONDS = 60
 
 
@@ -463,15 +459,10 @@ def encode(raw):
     with wave.open(data, "wb") as stream:
         stream.setparams((2, 2, RATE, 0, "NONE", "uncompressed"))
         stream.writeframes(raw)
-    return PREFIX + b64encode(data.getvalue()).decode("ascii") + SUFFIX
+    return data.getvalue()
 
 
-def read_bank(path=BANK):
-    # Only a data literal is accepted. Build tools never execute browser code.
-    source = path.read_text(encoding="ascii")
-    if not (source.startswith(PREFIX) and source.endswith(SUFFIX)):
-        raise ValueError("Unexpected sample wrapper")
-    blob = b64decode(source[len(PREFIX) : -len(SUFFIX)], validate=True)
+def verify(blob):
     if len(blob) != RATE * SECONDS * 4 + 44:
         raise ValueError("Unexpected Magic sample bank size")
     with wave.open(BytesIO(blob), "rb") as wav:
@@ -489,13 +480,11 @@ def read_bank(path=BANK):
             n = round(start * RATE) * 4
             if max(abs(x) for x in struct.unpack_from("<hh", data, n)) > 30000:
                 raise ValueError("Unexpected attack")
-    return blob
 
 
 if __name__ == "__main__":
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--render", action="store_true")
-    args = cli.parse_args()
-    if args.render:
-        BANK.write_text(encode(render()), encoding="ascii", newline="\n")
-    print("Magic stereo bank", sha256(read_bank()).hexdigest())
+    bank = encode(render())
+    verify(bank)
+    BANK.parent.mkdir(exist_ok=True, parents=True)
+    BANK.write_bytes(bank)
+    print("Magic stereo bank", sha256(bank).hexdigest())

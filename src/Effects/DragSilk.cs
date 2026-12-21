@@ -22,15 +22,13 @@ namespace WispDesktop
         bool held, flying, quiet;
         internal bool Active
         {
-            get
-            {
+            get {
                 return flying || up >= 0;
             }
         }
         internal bool Pulling
         {
-            get
-            {
+            get {
                 return flying;
             }
         }
@@ -190,8 +188,8 @@ namespace WispDesktop
             float s = unit * (quiet ? .84f : 1);
             var mode = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var pen = new Pen(Color.White))
-            using (var bead = new SolidBrush(Color.White))
+            using (var marks = Themes.Original ? null : new Marks(g)) using (
+                var pen = new Pen(Color.White)) using (var bead = new SolidBrush(Color.White))
             {
                 pen.StartCap = pen.EndCap = LineCap.Round;
                 // Stable phase is based on distance travelled so bends stay put when the
@@ -215,6 +213,14 @@ namespace WispDesktop
                         var at = Offset(pos[j], dx * f, dy * f);
                         var a = Offset(at, nx * s * spread, ny * s * spread);
                         var b = Offset(at, -nx * s * curl, -ny * s * curl);
+                        if (marks != null)
+                        {
+                            if (heat > .004)
+                                marks.Ribbon(prev, at, s, d, age, heat,
+                                             m == steps && length > 9 && i % 3 == 1, up >= 0);
+                            prev = at;
+                            continue;
+                        }
                         if (heat > .004)
                         {
                             float taper = s * (float)(.42 + .58 * heat);

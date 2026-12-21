@@ -13,7 +13,58 @@ namespace WispDesktop
         internal const int Side = 672;
         internal static readonly int[] Length = { 181, 176, 225, 138, 172, 164, 96,
                                                   331, 112, 57,  61,  91,  56 };
-        internal static readonly int[] Still = { 15, 90, 161, 66, 107, 58, 30, 115, 19, 36, 34, 27, 31 };
+        // A negative click frame is the six-variant contact sheet.
+        internal static readonly int[] Still = { -1, 61, 149, 66, 61, 64, 30, 115, 11, 18, 22, 17, 23 };
+
+        static Rectangle Frame(int width, int height, int x = 0, int y = 0)
+        {
+            return new Rectangle((Side - width) / 2 + x, (Side - height) / 2 + y, width, height);
+        }
+
+        // One camera for the Windows preview, browser movie and poster.
+        // Keep its centre fixed throughout the clip, including during fades.
+        internal static Rectangle View(int scene)
+        {
+            ThemeId id = Themes.Current.Id;
+            switch (scene)
+            {
+            case 0: return Frame(512, 376, 0, -8);
+            case 1: return Frame(476, 384, 0, -14);
+            case 2: return Frame(508, 376);
+            case 3: return Frame(528, 308, 0, 10);
+            case 4: return Frame(552, 372, 0, -66);
+            case 5: return Frame(568, 308, -10);
+            case 6: return Frame(Side, 160);
+            case 7: return Frame(436, 204, -42);
+            case 8: return Frame(600, 420, 8, -20);
+            case 9:
+                if (id == ThemeId.Warlord || id == ThemeId.Glitch)
+                    return Frame(340, 248, -10);
+                if (id == ThemeId.Blossom)
+                    return Frame(252, 256, 12, 8);
+                return Frame(468, 456, 6, -12);
+            case 10:
+                if (id == ThemeId.Warlord)
+                    return Frame(356, 276, 0, -22);
+                if (id == ThemeId.Glitch)
+                    return Frame(288, 256);
+                if (id == ThemeId.Blossom)
+                    return Frame(224, 240);
+                return Frame(456, 456, 0, -10);
+            case 11: return Themes.Original ? Frame(380, 464) : Frame(348, 636);
+            case 12: return Themes.Original ? Frame(580, 628, -24) : Frame(508, 380, -8);
+            default: throw new ArgumentOutOfRangeException("scene");
+            }
+        }
+
+        internal static RectangleF Fit(int scene, int width, int height)
+        {
+            Rectangle view = View(scene);
+            float scale = Math.Min(width / (float)view.Width, height / (float)view.Height);
+            return new RectangleF((width - view.Width * scale) * .5f - view.X * scale,
+                                  (height - view.Height * scale) * .5f - view.Y * scale,
+                                  Side * scale, Side * scale);
+        }
 
         static double Ease(double x)
         {
@@ -27,7 +78,7 @@ namespace WispDesktop
             return new Point((int)x, (int)y);
         }
 
-        internal static void Draw(int i, int n, Graphics g, VitalHud hud, Field field)
+        internal static void Draw(int i, int n, Graphics g, VitalHud hud, Field field, bool quiet = false)
         {
             double t = n / 60.0;
             g.ResetTransform();
@@ -37,7 +88,7 @@ namespace WispDesktop
             g.TranslateTransform(Side / 2, Side / 2);
             if (i >= 8)
             {
-                Inspect(i, t, g);
+                Inspect(i, t, g, quiet);
             }
             else if (i == 6)
             {
@@ -45,11 +96,15 @@ namespace WispDesktop
                 double u = t < .43   ? t / Starlight.RiftTime
                            : t < .83 ? (t - .43) / Starlight.RiftTime
                                      : (t - .83) / .72;
-                Starlight.Rift(g, new Rectangle(-317, -46, 634, 92), 2.8f, u, false);
+                Starlight.Rift(g, new Rectangle(-317, -46, 634, 92), 2.8f, u, quiet);
             }
             else if (i == 4)
             {
-                string word = "Aurora";
+                string word = Themes.Current.Id == ThemeId.Kaleidoscope ? "Prisms"
+                              : Themes.Current.Id == ThemeId.Warlord   ? "Cinder"
+                              : Themes.Current.Id == ThemeId.Glitch  ? "Signal"
+                              : Themes.Current.Id == ThemeId.Blossom ? "Petals"
+                                                                     : "Aurora";
                 var dust = new LetterDust();
                 int visible = 0;
                 const int W = 48, H = 98, X = -144, Y = 12;
@@ -73,9 +128,13 @@ namespace WispDesktop
                     }
                 }
                 using (var face = new Font("Consolas", 86, FontStyle.Regular, GraphicsUnit.Pixel)) using (
-                    var sf = new StringFormat {
-                        Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center
-                    }) using (var cursor = new SolidBrush(Color.FromArgb(145, 192, 150, 255)))
+                    var sf =
+                        new StringFormat {
+                            Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center
+                        }) using (var cursor =
+                                      new SolidBrush(Themes.Original
+                                                         ? Color.FromArgb(145, 192, 150, 255)
+                                                         : Color.FromArgb(157, Themes.Current.Accent)))
                 {
                     for (int j = 0; j < visible; j++)
                         g.DrawString(word[j].ToString(), face, Brushes.AntiqueWhite,
@@ -83,7 +142,7 @@ namespace WispDesktop
                     if (n < 148)
                         g.FillRectangle(cursor, X + W * visible, Y - 40, 3, 80);
                 }
-                dust.Paint(g, t, false);
+                dust.Paint(g, t, quiet);
             }
             else if (i == 7)
             {
@@ -95,10 +154,13 @@ namespace WispDesktop
                     var ink = new SolidBrush(Color.FromArgb(
                         (int)(fade * 239), 243, 228,
                         206))) using (var tint =
-                                          new SolidBrush(Color.FromArgb((int)(fade * 148), 78, 62, 153)))
+                                          new SolidBrush(
+                                              Themes.Original
+                                                  ? Color.FromArgb((int)(fade * 148), 78, 62, 153)
+                                                  : Color.FromArgb((int)(fade * 53), Themes.Current.Accent)))
                 {
-                    string line1 = "Between two stars";
-                    string line2 = "a little light is left.";
+                    string line1 = Themes.Original ? "Between two stars" : "A moment in time";
+                    string line2 = Themes.Original ? "a little light is left." : "held on the page.";
                     int w1 = (int)Math.Ceiling(g.MeasureString(line1, type).Width);
                     int w2 = (int)Math.Ceiling(g.MeasureString(line2, type).Width);
                     int w = (int)((w1 + w2) * progress);
@@ -112,7 +174,7 @@ namespace WispDesktop
                     {
                         var lines = w > w1 ? new[] { next, first } : new[] { first };
                         double a = .97 * Ease(progress * 10) * SelectionGlow.Afterglow(t - 1.69);
-                        SelectionLight.Draw(g, lines, t, a, 3.2f, false);
+                        SelectionLight.Draw(g, lines, t, a, 3.2f, quiet);
                     }
                 }
             }
@@ -121,9 +183,9 @@ namespace WispDesktop
                 double f = Ease((t - .15) / 1.73);
                 var p = new Point((int)(-221 + 442 * f), (int)(94 * Math.Sin(2.5 * Math.PI * f + .5)));
                 if (n == 9)
-                    field.Click(p, 2.1f, t, false, false);
+                    field.Click(p, 2.1f, t, quiet, false);
                 if (n >= 9)
-                    field.silk.Step(p, 3.2f, t, t < 1.96, n == 9, false);
+                    field.silk.Step(p, 3.2f, t, t < 1.96, n == 9, quiet);
                 field.Paint(g, t);
             }
             else if (i == 0)
@@ -134,7 +196,7 @@ namespace WispDesktop
                     for (int k = 0; k < 6; k++)
                     {
                         float x = -164 + 164 * (k % 3), y = k < 3 ? -87 : 87;
-                        Magic.Cast(g, x, y, 2.63f, .34f, false, k);
+                        Magic.Cast(g, x, y, 2.63f, .34f, quiet, k);
                     }
                 }
                 else
@@ -142,7 +204,7 @@ namespace WispDesktop
                     int pick = Math.Min(5, n / 30);
                     double life = (n % 30) / (60 * Magic.ClickLife);
                     if (life <= 1)
-                        Magic.Cast(g, 0, 0, 4.15f, (float)life, false, pick);
+                        Magic.Cast(g, 0, 0, 4.15f, (float)life, quiet, pick);
                 }
             }
             else if (i == 1)
@@ -152,7 +214,7 @@ namespace WispDesktop
                     double since = (n - (n >= 91 ? 91 : 12)) / 60.0;
                     var a = At(Ease((since - 1 / 60.0) / 1.16));
                     var b = At(Ease(since / 1.16));
-                    field.Stroke(a, b, 2.2f, t, 1 / 60.0, false);
+                    field.Stroke(a, b, 2.2f, t, 1 / 60.0, quiet);
                 }
                 field.Paint(g, t);
                 var tmp = g.Save();
@@ -187,19 +249,23 @@ namespace WispDesktop
             else if (i == 2)
             {
                 Rectangle frame = new Rectangle(-237, -170, 474, 340);
-                double u = (t - 2.51) / Starlight.Span(1);
+                // In the new materials, frame 150 is the last fully-lit
+                // frame. Hold that exact drawing at release frame 151.
+                double onset = Themes.Original ? 2.51 : 151.0 / 60;
+                double u = (t - onset) / Starlight.Span(1);
                 if (u >= 1)
                     return;
                 for (int edge = 0; edge < 4; edge++)
                 {
                     Rectangle band = u < 0 ? Aurora.Band(frame, edge, .81f)
-                                           : Aurora.ReleaseBand(frame, edge, .81f, 1, false);
+                                           : Aurora.ReleaseBand(frame, edge, .81f, 1, quiet);
                     var old = g.Save();
                     g.SetClip(band);
                     if (u < 0)
-                        Starlight.Paint(g, band, edge, .81f, 1.32 * t, Ease(t / 1.82), .78, false);
+                        Starlight.Paint(g, band, edge, .81f, 1.32 * t, Ease(t / 1.82), .78, quiet);
                     if (u >= 0)
-                        Starlight.ReleaseEdge(g, band, edge, .81f, u, 1, false, 2.51 * 1.32, .78);
+                        Starlight.ReleaseEdge(g, band, edge, .81f, u, 1, quiet,
+                                              (Themes.Original ? 2.51 : 2.50) * 1.32, .78);
                     g.Restore(old);
                 }
             }
@@ -219,14 +285,16 @@ namespace WispDesktop
                                                          : Color.FromArgb(228, 226, 249)))
                         g.FillRectangle(b, bar);
                     var gap = new Rectangle(j == 0 ? 6 : 14, 0, 464, 98);
-                    Inlay.Draw(g, bar, 2.05f, new[] { gap }, false);
+                    Inlay.Draw(g, bar, 2.05f, new[] { gap }, quiet, t);
                     g.Restore(state);
                 }
             }
         }
 
-        static void Inspect(int id, double t, Graphics g)
+        static void Inspect(int id, double t, Graphics g, bool quiet)
         {
+            if (quiet)
+                g.ScaleTransform(.78f, .78f);
             // Shared clip frames, rendered directly into the local preview.
             // These demonstrations never call the clipboard or synthesize input.
             if (id == 8)
@@ -246,9 +314,7 @@ namespace WispDesktop
             }
             else if (id == 12)
             {
-                Lumen.Paint(g, Rite.Gate, t / Lumen.Duration(Rite.Gate), -52, 0, 2.45f);
-                g.ScaleTransform(-1, 1);
-                Lumen.Paint(g, Rite.Gate, t / Lumen.Duration(Rite.Gate), -52, 0, 2.45f);
+                Lumen.Paint(g, Rite.Gate, t / Lumen.Duration(Rite.Gate), 0, 0, 3.65f);
             }
             else
             {

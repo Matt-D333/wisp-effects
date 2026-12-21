@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
-    <title>Moonsteel · Wisp</title>
+    <title>Wisp · Theme pointers and Moonsteel</title>
     <style>
       :root {
         color-scheme: dark;
@@ -287,6 +287,91 @@
           display: none;
         }
       }
+      .choose {
+        border: 1px solid var(--line);
+        display: inline-flex;
+        background: var(--base);
+        padding: 3px;
+        border-radius: 12px;
+      }
+      .choose button {
+        padding: 8px 18px;
+        font-size: 13px;
+        color: var(--weak);
+      }
+      .choose button[aria-pressed="true"] {
+        background: var(--sel);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .choose button:hover { color: var(--gold); }
+      #set.themes {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+      .themes .slot {
+        padding: 16px 5px;
+        gap: 9px;
+        border-color: var(--line);
+        border-radius: 14px;
+      }
+      .themes .slot[aria-pressed="true"] {
+        background: radial-gradient(ellipse at top, var(--aura), transparent), var(--sel);
+        border-color: var(--trim);
+      }
+      #pad {
+        align-items: center;
+        justify-content: center;
+        display: none;
+        min-height: 100px;
+        margin-bottom: 24px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background:
+          radial-gradient(circle, var(--line) 0.9px, transparent 1px) 50% 50% / 13px 13px, var(--night);
+        color: var(--weak);
+        gap: 6%;
+        font-size: 13px;
+        user-select: none;
+      }
+      #pad p {
+        text-align: center;
+        padding: 4px 14px;
+        background-color: var(--night);
+      }
+      #pad b {
+        color: var(--ink);
+        display: block;
+        font-weight: 500;
+        font-size: 15px;
+      }
+      #pad svg {
+        color: var(--gold);
+        flex-shrink: 0;
+      }
+      @media (any-hover: hover) and (any-pointer: fine) and (min-width: 570px) {
+        #pad { display: flex; }
+      }
+      @media (max-width: 740px) {
+        header { flex-wrap: wrap; }
+        .choose {
+          order: 1;
+          width: 100%;
+        }
+        .choose button { flex: 1; padding-inline: 2px; }
+      }
+      @media (max-width: 600px) {
+        #set.themes {
+          gap: 7px;
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+        .themes .slot {
+          grid-column: span 2;
+          padding: 7px 0;
+          gap: 0;
+        }
+        .themes .slot:nth-child(4) { grid-column: 2 / span 2; }
+      }
     </style>
   </head>
   <body>
@@ -298,8 +383,12 @@
             <path d="M37 6A17 17 0 1 0 37 33A19 19 0 0 1 37 6" opacity=".8" /></svg
           >Wisp</span
         >
+        <div class="choose" role="group" aria-label="Pointer collection">
+          <button id="themes">Theme pointers</button>
+          <button id="roles">Moonsteel set</button>
+        </div>
         <nav aria-label="Preview">
-          <button id="tone">Light paper</button><button id="motion">Pause</button>
+          <button id="tone">Light paper</button><button id="motion" hidden>Pause</button>
         </nav>
       </header>
       <section class="plate" aria-label="Selected pointer">
@@ -321,24 +410,38 @@
           <canvas id="large" width="500" height="500" aria-hidden="true"></canvas>
         </figure>
         <div class="copy" aria-live="polite">
-          <div id="chapter" class="num">Moonsteel</div>
+          <div id="chapter" class="num">Theme pointers</div>
           <h1 id="label">Aster</h1>
           <p id="caption">
-            An ivory wand with a fixed needle tip. A spark travels up the silver thread from the amethyst.
+            Opening the local collection…
           </p>
           <div class="meta">
             <canvas width="48" height="48" id="small" aria-hidden="true"></canvas><span id="native"></span>
           </div>
         </div>
       </section>
-      <div id="set" class="slots" role="group" aria-label="The seventeen pointers"></div>
+      <div id="set" class="slots" role="group" aria-label="Choose a pointer"></div>
+      <div id="pad">
+        <svg viewBox="0 0 60 60" width="44" height="44" fill="none" stroke="currentColor" aria-hidden="true">
+          <g id="sight">
+            <circle cx="30" cy="30" r="19" opacity=".42" />
+            <circle cx="30" cy="30" r="1.3" fill="currentColor" />
+            <path d="M30 1V20M30 40V59M1 30H20M40 30H59" />
+          </g>
+        </svg>
+        <p><b>Try the pointer here</b>Hover over this grid for a still preview.</p>
+        <svg viewBox="0 0 60 60" width="44" height="44" fill="none" stroke="currentColor" aria-hidden="true">
+          <use href="#sight" />
+        </svg>
+      </div>
       <footer>
         <p>
-          Preview only. To install, save your current scheme in <b>Mouse Properties → Pointers</b>, browse to
-          the extracted files and save as <b>Moonsteel</b>. To undo, reselect the saved scheme. The small
-          preview shows the Windows file. <br />Wisp by @Matt-D333 · GPLv3 only · See LICENSE and NOTICE.
+          This preview leaves Windows unchanged. For a themed pointer choose <b>Normal Select</b>
+          in Mouse Properties. The full Moonsteel set includes 17 roles.
+          <b>READ ME.txt</b> explains how to switch and how to restore a saved scheme.
+          <br />Wisp by @Matt-D333 · GPLv3 only · See LICENSE and NOTICE.
         </p>
-        <span class="hint">← → &nbsp; Browse &nbsp; · &nbsp; Space &nbsp; Pause</span>
+        <span class="hint">← → &nbsp; Browse pointers</span>
       </footer>
       <noscript>Use a browser with local JavaScript enabled to play this offline preview.</noscript>
     </main>
@@ -376,11 +479,19 @@
         ["Location", "Waystone", "A gold setting around a violet shard marks the spot."],
         ["Person", "Seer", "A pair of silver eyes underneath a hood of midnight blue."],
       ];
+      const choices = {
+        Magic: ["Magic", "Aster", "A still version of the animated Moonsteel wand. Aim with the needle tip."],
+        Warlord: ["Fiery Warlord", "Ember blade", "A seam of molten gold runs through dark steel. Aim with the tip."],
+        Glitch: ["Matrix Glitch", "Phosphor sight", "Four broken arcs frame the exact centre. Aim with the bright dot."],
+        Blossom: ["Blossom", "Petal quill", "A single cherry petal balanced on sage leaves. Aim with the gold nib."],
+        Kaleidoscope: ["Kaleidoscope", "Prism nib", "Amber and violet reflections fold inside a glass pen. Aim with the fine tip."],
+      };
       const get = (id) => document.getElementById(id),
         all = get("set");
       const buttons = [],
         cache = [];
       let active = 0,
+        variants = true,
         stopped = matchMedia("(prefers-reduced-motion: reduce)").matches,
         elapsed = 0,
         then = 0,
@@ -434,70 +545,80 @@
         if (then && now) elapsed += Math.min(60, now - then);
         then = now;
         const tick = Math.floor(elapsed * 0.03);
-        for (let i = 0; i < cache.length; i++) {
-          const t = cache[i],
-            k = tick % t.count;
+        for (const [i, t] of cache.entries()) {
+          if (t.variant !== variants) continue;
+          const k = tick % t.count;
           if (!force && k === t.k) continue;
           t.k = k;
           paint(buttons[i].firstChild, t.actual, k, 48);
-          if (active === i) {
-            const detail = t.detail[k];
-            if (detail && detail.complete && detail.naturalWidth) {
-              paint(
-                get("large"),
-                detail,
-                0,
-                384,
-                t.crop.map((z) => z * 6),
-              );
-            } else paint(get("large"), t.strip, k, 64, t.crop);
-            paint(get("small"), t.actual, k, 48);
-          }
+          if (active !== i) continue;
+          const detail = t.detail[k];
+          if (detail && detail.complete && detail.naturalWidth) {
+            const scale = detail.naturalWidth / 64;
+            paint(get("large"), detail, 0, detail.naturalWidth, t.crop.map((z) => z * scale));
+          } else paint(get("large"), t.strip, k, 64, t.crop);
+          paint(get("small"), t.actual, k, 48);
         }
-        if (!stopped && !document.hidden) frame = requestAnimationFrame(draw);
+        if (!variants && !stopped && !document.hidden) frame = requestAnimationFrame(draw);
       }
       function start() {
         cancelAnimationFrame(frame);
         then = 0;
+        get("motion").hidden = variants;
         get("motion").textContent = stopped ? "Play" : "Pause";
         draw(0, true);
       }
-      function show(i, focus) {
-        active = (i + catalogue.length) % catalogue.length;
-        const [role, name, caption] = catalogue[active],
-          item = cache[active];
+      function show(i, focus = false) {
+        active = i;
+        const item = cache[i];
+        const [role, name, caption] = item.labels;
         get("label").textContent = name;
         get("caption").textContent = caption;
-        get("chapter").textContent = "Moonsteel  ·  " + String(active + 1).padStart(2, "0") + " / 17";
-        get("native").textContent =
-          role + "  ·  " + (item.count === 1 ? "Still" : (item.count / 30).toFixed(1) + " s loop");
+        get("chapter").textContent = variants ? role + "  ·  Normal select" : "Moonsteel  ·  " + role;
+        get("native").textContent = item.file + "  ·  " +
+          (item.count === 1 ? "Still" : (item.count / 30).toFixed(1) + " s loop");
+        get("pad").style.cursor = 'url("' + item.preview + '") ' + item.hot.join(" ") + ", auto";
         buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === active)));
         if (focus) buttons[active].focus({ preventScroll: true });
+        if (item.detail.length === 1 && item.count > 1)
+          item.detail.push(...images[i].detail.slice(1).map(img));
         start();
+      }
+      function chooseSet(usingThemes) {
+        variants = usingThemes;
+        get("themes").setAttribute("aria-pressed", String(variants));
+        get("roles").setAttribute("aria-pressed", String(!variants));
+        all.classList.toggle("themes", variants);
+        all.replaceChildren(...buttons.filter((_, i) => cache[i].variant === variants));
+        show(cache.findIndex((t) => t.variant === variants));
       }
       async function openGallery() {
         for (const [i, data] of images.entries()) {
           const t = {
-            count: data.count,
+            ...data,
+            labels: data.variant ? choices[data.role] : catalogue[i],
             actual: img(data.actual),
             strip: img(data.crop),
-            detail: data.detail.map(img),
+            detail: [img(data.detail[0])],
           };
-          await Promise.all([t.actual.decode(), t.strip.decode(), t.detail[0].decode()]);
-          t.crop = bounds(t.strip, t.count);
           cache.push(t);
           const b = document.createElement("button"),
             c = document.createElement("canvas"),
             s = document.createElement("span");
           c.width = c.height = 48;
           c.setAttribute("aria-hidden", "true");
-          s.textContent = catalogue[i][0];
+          s.textContent = t.labels[0];
           b.append(c, s);
           b.className = "slot";
-          b.onclick = () => show(i, false);
-          all.append(b);
+          b.onclick = () => show(i);
           buttons.push(b);
         }
+        await Promise.all(cache.map(async (t) => {
+          await Promise.all([t.actual.decode(), t.strip.decode(), t.detail[0].decode()]);
+          t.crop = bounds(t.strip, t.count);
+        }));
+        get("themes").onclick = () => chooseSet(true);
+        get("roles").onclick = () => chooseSet(false);
         get("tone").onclick = () => {
           get("tone").textContent = document.documentElement.classList.toggle("day")
             ? "Dark velvet"
@@ -512,14 +633,17 @@
           if (e.ctrlKey || e.metaKey || e.altKey) return;
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
-            show(active + (e.key === "ArrowRight" ? 1 : -1), true);
+            const steps = [...all.children];
+            const index = steps.indexOf(buttons[active]);
+            const next = (index + (e.key === "ArrowRight" ? 1 : -1) + steps.length) % steps.length;
+            show(buttons.indexOf(steps[next]), true);
           }
-          if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+          if (!variants && e.code === "Space" && e.target.tagName !== "BUTTON") {
             e.preventDefault();
             get("motion").click();
           }
         });
-        show(0, false);
+        chooseSet(true);
       }
       openGallery().catch(() => {
         get("caption").textContent =

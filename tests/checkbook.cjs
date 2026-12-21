@@ -1,342 +1,965 @@
-// Wisp by @Matt-D333
-// SPDX-License-Identifier: GPL-3.0-only
-// Preserve the attribution in NOTICE under GPLv3 section 7(b).
-const { chromium } = require(process.env.WISP_PLAYWRIGHT || "playwright");
+// Wisp by @Matt-D333. SPDX-License-Identifier: GPL-3.0-only
+// All inputs are synthetic and confined to a disposable headless context.
 const assert = require("node:assert/strict");
-const { pathToFileURL } = require("node:url");
+const fs = require("node:fs");
 const path = require("node:path");
+const {pathToFileURL, fileURLToPath} = require("node:url");
+const {chromium, firefox} = require(process.env.WISP_PLAYWRIGHT || "playwright");
+const root = path.resolve(__dirname, "..");
+const work = path.join(root, ".build", "checks");
+const themes = [ "magic", "warlord", "glitch", "blossom", "kaleidoscope" ];
+const entries = {
+  source : "docs/index.html",
+  portable : ".build/assets/Spellbook.html"
+};
+const output = {
+  offline : true,
+  checks : []
+};
+const pass = (group, detail = {}) => {
+  output.checks.push({group, ...detail});
+  console.log("PASS", group, JSON.stringify(detail));
+};
 
-(async () => {
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath: process.env.WISP_CHROMIUM || undefined,
-    args: ["--mute-audio", "--disable-background-networking", "--disable-dev-shm-usage"],
+function instrument() {
+  // Count graph nodes and scheduled starts. No samples or text are collected.
+  const a = {
+    starts : [],
+    totalStarts : 0,
+    contexts : new Set(),
+    alive : new Set(),
+    bad : [],
+    decoded : [],
+    maxAlive : 0
+  };
+  window.audioCheck = a;
+  const proto = AudioBufferSourceNode.prototype;
+  const start = proto.start, disconnect = proto.disconnect;
+  proto.start = function(...args) {
+    a.contexts.add(this.context);
+    const event = {
+      theme : document.documentElement.dataset.style,
+      offset : args[1],
+      loop : this.loop,
+      length : Math.round(this.buffer.duration),
+      t : performance.now()
+    };
+    a.starts.push(event);
+    a.totalStarts++;
+    a.alive.add(this);
+    a.maxAlive = Math.max(a.maxAlive, a.alive.size);
+    this.addEventListener("ended", () => a.alive.delete(this));
+    return start.apply(this, args);
+  };
+  proto.disconnect = function(...args) {
+    a.alive.delete(this);
+    return disconnect.apply(this, args);
+  };
+  const decode = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = async function(...args) {
+    const b = await decode.apply(this, args);
+    if (window.lateAudio) await new Promise(r => setTimeout(r, window.lateAudio));
+    let peak = 0;
+    for (let i = 0; i < b.numberOfChannels; i++) {
+      const data = b.getChannelData(i);
+      for (let j = 0; j < data.length; j += 25) peak = Math.max(peak, Math.abs(data[j]));
+    }
+    if (b.numberOfChannels !== 2 || peak < .0001 || !Number.isFinite(peak)) a.bad.push(peak);
+    a.decoded.push(Math.round(b.duration));
+    return b;
+  };
+}
+
+function observe() {
+  const test = window.test = {events: [], frames: [], marks: [], disk: [], errors: []};
+  document.addEventListener("visibilitychange", () => test.events.push(document.visibilityState));
+  window.addEventListener("blur", () => test.events.push("blur"));
+  window.addEventListener("focus", () => test.events.push("focus"));
+  window.addEventListener("error", e => test.errors.push(e.message || "error"));
+  const record = what => () => {
+    test.disk.push(what);
+    throw Error("Unexpected storage");
+  };
+  for (const name of ["localStorage", "sessionStorage", "indexedDB", "caches"]) {
+    Object.defineProperty(window, name, {configurable : true, get : record(name)});
+  }
+  window.fetch = record("fetch");
+  navigator.sendBeacon = record("beacon");
+  window.XMLHttpRequest = record("XMLHttpRequest");
+  window.WebSocket = record("WebSocket");
+  // Geometry and timing, never the textarea's content.
+  window.addEventListener("DOMContentLoaded", () => {
+    if (!window.Wisp) return;
+    const letter = Wisp.ink.letter, draw = Wisp.rim.draw;
+    Wisp.ink.letter = (c, id, p, ...rest) => {
+      if (test.marks.length < 400) test.marks.push([ id, p.back, p.x, p.y, p.born ]);
+      return letter(c, id, p, ...rest);
+    };
+    Wisp.rim.draw = (c, w, h, id, state, ...rest) => {
+      if (test.frames.length < 1300) test.frames.push({id, ...state});
+      return draw(c, w, h, id, state, ...rest);
+    };
+  });
+  window.paint = id => {
+    const el = document.getElementById(id);
+    const pixels = el.getContext("2d").getImageData(0, 0, el.width, el.height).data;
+    for (let i = 3; i < pixels.length; i += 4)
+      if (pixels[i]) return true;
+    return false;
+  };
+}
+
+async function open(browser, kind, options = {}) {
+  const ctx = await browser.newContext({
+    offline : true,
+    serviceWorkers : "block",
+    colorScheme : "dark",
+    reducedMotion : "no-preference",
+    viewport : {width : 1280, height : 814},
+    ...options
+  });
+  ctx.setDefaultTimeout(5200);
+  await ctx.addInitScript(instrument);
+  await ctx.addInitScript(observe);
+  const p = await ctx.newPage();
+  const url = pathToFileURL(path.resolve(root, entries[kind]));
+  const problems = [], traffic = [];
+  p.on("pageerror", e => problems.push(e.message.slice(0, 220)));
+  p.on("console", m => {
+    if (m.type() === "error") problems.push(m.text().slice(0, 220));
+  });
+  p.on("request", request => {
+    const value = request.url();
+    if (/^(data|blob):/.test(value)) return;
+    if (!value.startsWith("file:")) {
+      problems.push("External request");
+      return;
+    }
+    const name = path.relative(path.dirname(fileURLToPath(url)), fileURLToPath(value));
+    traffic.push(name);
+    if (name.startsWith("..")) problems.push("Read outside web directory");
+  });
+  p.on("requestfailed", r => {
+    if (!/ABORTED|NS_BINDING_ABORTED|CANCELLED/.test(r.failure()?.errorText || ""))
+      problems.push("Request failed " + String(r.failure()?.errorText));
+  });
+  await p.goto(url.href);
+  await p.waitForFunction(() => !!window.Wisp?.sound);
+  assert.equal(await p.evaluate(() => navigator.onLine), false);
+  const click = s => p.locator(s).click();
+  const press = k => p.keyboard.press(k);
+  const choose = theme => click("#themes [data-theme=" + theme + "]");
+  const mode = id => click("nav [data-page=" + id + "]");
+  const ready = async () => p.waitForFunction(
+      () => document.getElementById("film").currentTime > 0 && !document.getElementById("film").hidden);
+  async function finish() {
+    const actual = await p.evaluate(
+        () => [test.errors, test.disk, audioCheck.bad, document.querySelector("#notice").textContent]);
+    const storage = await ctx.storageState();
+    if (kind === "portable")
+      assert(traffic.every(s => s === "Spellbook.html"), "Portable read a companion file");
+    await ctx.close();
+    assert.deepEqual(actual, [ [], [], [], "" ]);
+    assert.deepEqual(problems, []);
+    assert.deepEqual(storage, {cookies : [], origins : []});
+  }
+  return {ctx, p, click, press, choose, mode, finish, ready, traffic, problems};
+}
+
+async function links(browser, kind) {
+  const {p, choose, click, mode, finish, traffic} = await open(browser, kind);
+  const entry = p.url();
+  const card = p.locator('meta[property="og:image"]');
+  if (kind === "source") {
+    const url = new URL(await card.getAttribute("content"));
+    assert.equal(url.href, "https://matt-d333.github.io/wisp-effects/showcase/Wisp-card.jpg");
+    assert(fs.existsSync(path.join(root, "docs/showcase/Wisp-card.jpg")));
+    assert(!traffic.includes("showcase/Wisp-card.jpg"), "The writing screen loaded a link preview");
+  } else {
+    assert.equal(await card.count(), 0);
+  }
+  const historySize = await p.evaluate(() => history.length);
+  const address = async view => {
+    assert.equal(p.url(), entry + "#" + view);
+    assert.equal(await p.evaluate(() => history.length), historySize);
+  };
+  await p.locator("#writing").fill("Sample line");
+  await choose("blossom");
+  await address("write/blossom");
+  await mode("charge");
+  await address("charge/blossom");
+  await mode("book");
+  await click("#scenes button:nth-child(5)");
+  await address("book/blossom/seal");
+  await choose("kaleidoscope");
+  await address("book/kaleidoscope/seal");
+  await click("#next");
+  await address("book/kaleidoscope/rift");
+  await click("#previous");
+  await click("#sound");
+  await p.locator("#skip").focus();
+  await p.keyboard.press("Enter");
+  assert.equal(await p.evaluate(() => document.activeElement.id), "play");
+  await address("book/kaleidoscope/seal");
+  await p.reload();
+  await p.waitForFunction(() => document.getElementById("frame")?.dataset.scene === "seal");
+  assert.equal(await p.locator("html").getAttribute("data-style"), "kaleidoscope");
+  assert.equal(await p.locator("#sound").getAttribute("aria-pressed"), "false");
+  assert(await p.locator("#film").evaluate(v => v.paused));
+  assert.equal(await p.locator("#writing").inputValue(), "");
+  await mode("write");
+  await address("write/kaleidoscope");
+  await p.goto(entry + "#book/kaleidoscope/seal");
+  await p.waitForFunction(() => document.documentElement.dataset.page === "book");
+  await p.evaluate(() => {
+    const replace = history.replaceState.bind(history);
+    test.redirects = [];
+    history.replaceState = (state, title, url) => {
+      test.redirects.push(url);
+      replace(state, title, url);
+    };
+  });
+  await p.goto(entry + "#write/magic");
+  await p.waitForSelector("#writing:visible");
+  assert.equal(await p.locator("html").getAttribute("data-style"), "magic");
+  await p.goto(entry + "#book/blossom/seal");
+  await p.waitForFunction(() => document.getElementById("frame")?.dataset.scene === "seal" &&
+                                document.documentElement.dataset.style === "blossom");
+  assert.deepEqual(await p.evaluate(() => test.redirects), [], "A shared link exposed an intermediate view");
+  await p.evaluate(() => {
+    history.replaceState = () => { throw new DOMException("Unavailable", "SecurityError"); };
+  });
+  await choose("glitch");
+  await mode("write");
+  await p.locator("#writing").fill("Still works");
+  assert.equal(await p.locator("#writing").inputValue(), "Still works");
+  await finish();
+  pass(kind + " · links follow the scene and exclude text and sound settings");
+}
+
+async function writing(browser, kind) {
+  const {p, click, press, choose, mode, finish, traffic} = await open(browser, kind);
+  const editor = p.locator("#writing");
+  assert.equal(await editor.inputValue(), "");
+  assert.equal(await p.evaluate(() => document.activeElement.id), "writing");
+  assert.equal(await p.getAttribute("#sound", "aria-pressed"), "false");
+  assert.equal(await p.locator("#gain").inputValue(), "35");
+  assert.equal(await p.getAttribute("[data-mix=mist]", "aria-pressed"), "true");
+  assert(!await p.isChecked("#pointerAudio") && !await p.isChecked("#shortcutAudio"));
+  assert.match(await p.textContent(".credit"), /@Matt-D333/);
+  assert.equal(await p.locator("#windows").count(), kind === "portable" ? 0 : 1);
+  assert(!traffic.some(x => x.includes("media/")));
+  assert.equal(await p.evaluate(() => audioCheck.decoded.length), 0);
+  await p.keyboard.type("A plain paragraph and a correction");
+  await press("Enter");
+  await press("Shift+Enter");
+  await press("Backspace");
+  assert.equal(await editor.inputValue(), "A plain paragraph and a correction\n");
+  await p.waitForFunction(() => test.marks.some(([ _, back ]) => !back));
+  assert.deepEqual(
+      await p.evaluate(
+          () =>
+              [test.frames.length, paint("rim"), document.querySelector("#mirror").textContent,
+               document.querySelector("#meter").getAttribute("aria-valuenow"), audioCheck.starts.length]),
+      [ 0, false, "", "0", 0 ]);
+  await press("Escape");
+  await editor.evaluate(el => el.setSelectionRange(2, 7));
+  for (const id of themes) {
+    await choose(id);
+    assert.deepEqual(
+        await editor.evaluate(el => [el.selectionStart, el.selectionEnd, document.activeElement === el]),
+        [ 2, 7, true ]);
+    await p.waitForFunction(id => {
+      const land = document.querySelector("#land");
+      return land.dataset.owner === id && land.naturalWidth > 0 && !land.hidden;
+    }, id);
+  }
+  await p.keyboard.type("short");
+  assert.equal(await editor.inputValue(), "A short paragraph and a correction\n");
+  await press("Escape");
+  for (const id of themes) {
+    await choose(id);
+    await p.evaluate(() => {test.marks.length = 0});
+    await press("x");
+    await p.waitForFunction(id => test.marks.some(x => x[0] === id && !x[1]) && paint("ink"), id);
+    await press("Backspace");
+    await p.waitForFunction(id => test.marks.some(x => x[0] === id && x[1]) && paint("ink"), id);
+    const delta = await p.evaluate(() => {
+      const a = test.marks.find(x => !x[1]), b = test.marks.find(x => x[1]);
+      return Math.hypot(a[2] - b[2], a[3] - b[3]);
+    });
+    assert(delta < 1.01, "Creation/deletion alignment: " + id);
+    await p.evaluate(() => {test.marks.length = 0});
+    await press("x");
+    await press("ArrowLeft");
+    await press("Delete");
+    await p.waitForFunction(id => test.marks.some(x => x[0] === id && x[1]), id);
+    const forward = await p.evaluate(() => {
+      const a = test.marks.find(x => !x[1]), b = test.marks.find(x => x[1]);
+      return Math.hypot(a[2] - b[2], a[3] - b[3]);
+    });
+    assert(forward < 1.01, "Forward deletion alignment: " + id);
+    await press("Escape");
+    assert.deepEqual(await p.evaluate(() => [paint("ink"), paint("rim")]), [ false, false ]);
+  }
+  const value = await editor.inputValue();
+  await p.evaluate(() => {
+    const buttons = [...document.querySelectorAll("#themes button") ];
+    for (let i = 0; i < 80; i++) buttons[(i * 3) % buttons.length].click();
+    buttons[2].click();
+  });
+  await p.waitForFunction(() => document.querySelector("#land").dataset.owner === "glitch");
+  assert.equal(await editor.inputValue(), value);
+  assert(!traffic.some(x => x.includes("media/")));
+  await click("#clear");
+  await p.keyboard.insertText("🌠 A tiny lantern. ".repeat(176));
+  await p.waitForFunction(() => document.querySelector("#writing").scrollTop > 80);
+  const old = await editor.evaluate(el => el.scrollTop);
+  await choose("blossom");
+  assert(Math.abs(await editor.evaluate(el => el.scrollTop) - old) < 2, "Switch changed scroll position");
+  await press("Backspace");
+  await p.waitForFunction(() => paint("ink"));
+  await click("#clear");
+  await editor.focus();
+  await press("Enter");
+  await p.keyboard.insertText("A");
+  await p.waitForFunction(() => paint("ink"));
+  await p.waitForTimeout(380);
+  assert(!await p.evaluate(() => paint("ink")));
+  assert.equal(await editor.inputValue(), "\nA");
+  await mode("book");
+  assert(traffic.every(x => !x.endsWith(".webm") && !/^play\/media\/.*js/.test(x)));
+  await mode("write");
+  assert.equal(await editor.inputValue(), "\nA");
+  for (const [view, width, sample] of [
+         ["write", 390, "Repeated colours travel between the edges. ".repeat(40) + "🌀"],
+         ["charge", 411, "Tide and ash. ".repeat(9) + "aaaaaW"]
+       ]) {
+    await p.setViewportSize({width, height : 810});
+    await mode(view);
+    await editor.fill("");
+    await p.keyboard.insertText(sample);
+    const error = await editor.evaluate(el => {
+      const mirror = document.querySelector("#mirror");
+      const scrollbar = el.offsetWidth - el.clientWidth;
+      return Math.abs(el.getBoundingClientRect().width - scrollbar - mirror.getBoundingClientRect().width);
+    });
+    assert(error < .02, "Glints must wrap at the editor’s fractional width in " + view);
+  }
+  await p.reload();
+  assert.equal(await editor.inputValue(), "");
+  assert.equal(await p.getAttribute("#sound", "aria-pressed"), "false");
+  await finish();
+  pass(kind + " · ordinary typing, selection, scroll, reset, 80 rapid changes, no media preload");
+}
+
+async function charge(browser, kind) {
+  const {p, mode, press, choose, click, finish} = await open(browser, kind);
+  const editor = p.locator("#writing");
+  await mode("charge");
+  for (const id of themes) {
+    await choose(id);
+    await editor.focus();
+    await p.evaluate(() => {
+      test.frames.length = 0;
+    });
+    await p.keyboard.type("A new dawn");
+    await p.waitForFunction(() => test.frames.at(-1)?.q === 1 && paint("rim"));
+    await press("Backspace");
+    assert.equal(await p.getAttribute("#meter", "aria-valuenow"), "100");
+    await press("Shift+Enter");
+    const text = await editor.inputValue();
+    assert(text.endsWith("\n"));
+    await press("Enter");
+    assert.equal(await editor.inputValue(), text);
+    await p.waitForFunction(() => test.frames.some(x => x.u > 0));
+    const edge = await p.evaluate(() => {
+      const j = test.frames.findIndex(x => x.u > 0);
+      return [ test.frames[j - 1], test.frames[j] ];
+    });
+    for (const key of ["id", "q", "beat", "phase"])
+      assert.equal(edge[0][key], edge[1][key], "Changed edge " + id + "/" + key);
+    assert.equal(edge[1].id, id);
+    await p.waitForFunction(() => !paint("rim") && !paint("ink"));
+    await click("#gather");
+    await p.waitForFunction(() => paint("rim"));
+    await press("Enter");
+    await p.waitForTimeout(90);
+    await choose(themes[(themes.indexOf(id) + 1) % themes.length]);
+    assert.deepEqual(
+        await p.evaluate(
+            () =>
+                [paint("rim"), paint("ink"),
+                 document.querySelector("#meter").getAttribute("aria-valuenow")]),
+        [ false, false, "0" ]);
+  }
+  await click("#clear");
+  await click("#gather");
+  const result = await editor.evaluate(el => {
+    // Some IMEs issue a final input event after compositionend and some do not.
+    const init = {cancelable: true, bubbles: true};
+    el.dispatchEvent(new CompositionEvent("compositionstart", init));
+    el.dispatchEvent(new KeyboardEvent("keydown", {...init, key: "Enter", isComposing: true}));
+    const line = new InputEvent("beforeinput", {...init, inputType: "insertLineBreak"});
+    el.dispatchEvent(line);
+    const key = new KeyboardEvent("keydown", {...init, key: "Enter"});
+    el.dispatchEvent(key);
+    el.dispatchEvent(new CompositionEvent("compositionend", {...init, data: ""}));
+    return [line.defaultPrevented, key.defaultPrevented, document.getElementById("cast").disabled];
+  });
+  assert.deepEqual(result, [false, false, false], "Composition Enter should confirm input");
+  await press("Escape");
+  for (const finalEvent of [null, "insertText", "insertFromComposition", ""]) {
+    await editor.evaluate((el, finalEvent) => {
+      test.marks.length = 0;
+      const data = "梅";
+      el.dispatchEvent(new CompositionEvent("compositionstart"));
+      el.setRangeText(data, el.value.length, el.value.length, "end");
+      el.dispatchEvent(new InputEvent("input", {data, inputType:"insertCompositionText", isComposing:true}));
+      el.dispatchEvent(new CompositionEvent("compositionend",{data}));
+      if (finalEvent !== null) el.dispatchEvent(new InputEvent("input", {data, inputType: finalEvent}));
+    }, finalEvent);
+    await p.waitForFunction(() => test.marks.length > 0);
+    const level = +await p.getAttribute("#meter", "aria-valuenow");
+    assert(level > 0 && level < 14, "Single confirmed composition should contribute one pulse");
+    await press("Escape");
+  }
+  await click("#clear");
+  await p.keyboard.type("A");
+  await p.waitForFunction(() => paint("rim"));
+  const val = Number(await p.getAttribute("#meter", "aria-valuenow"));
+  assert(val > 0 && val < 20);
+  await press("Backspace");
+  await p.waitForTimeout(65);
+  assert(Number(await p.getAttribute("#meter", "aria-valuenow")) <= val, "Delete added charge");
+  await p.waitForFunction(
+      () => !paint("rim") && document.querySelector("#meter").getAttribute("aria-valuenow") === "0");
+  await click("#tune");
+  await click("#quick");
+  await click("#settings .end .close");
+  await editor.focus();
+  await p.keyboard.type("starligh");
+  assert(await p.locator("#cast").isDisabled());
+  await p.keyboard.type("t");
+  await p.waitForFunction(() => !document.getElementById("cast").disabled);
+  assert(Number(await p.getAttribute("#meter", "aria-valuenow")) < 50, "Desktop pace unexpectedly quick");
+  const mobileEnter = await editor.evaluate(el => {
+    const e = new InputEvent("beforeinput", {inputType : "insertLineBreak", cancelable : true});
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  assert(mobileEnter);
+  await press("Escape");
+  await mode("write");
+  await editor.focus();
+  const plain = await editor.evaluate(el => {
+    const e = new InputEvent("beforeinput", {inputType : "insertLineBreak", cancelable : true});
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  assert(!plain);
+  await finish();
+  pass(
+      kind +
+      " · five matched releases, charge decay, quick and native pacing, IME and mobile event simulations");
+}
+
+
+async function audio(browser, kind) {
+  const {p, click, mode, press, choose, finish} = await open(browser, kind);
+  const audible = () => p.evaluate(() => audioCheck.alive.size);
+  const silence = () => p.waitForFunction(
+      () =>
+          audioCheck.alive.size === 0 && [...audioCheck.contexts ].every(ctx => ctx.state === "suspended"));
+  await p.evaluate(() => window.lateAudio = 280);
+  await click("#sound");
+  await mode("charge");
+  await click("#gather");
+  await choose("warlord");
+  await click("#sound");
+  await p.waitForTimeout(550);
+  assert.equal(await audible(), 0, "Old audio revived after mute");
+  await p.evaluate(() => window.lateAudio = 0);
+  await mode("write");
+  await click("#sound");
+  await p.waitForFunction(() => audioCheck.decoded.length >= 3);
+  for (const id of themes) {
+    await choose(id);
+    await p.locator("#writing").focus();
+    await p.evaluate(() => {
+      audioCheck.starts.length = 0;
+    });
+    await p.waitForTimeout(90);
+    await p.keyboard.type("Ok", {delay : 150});
+    await press("Backspace");
+    await p.waitForFunction(() => audioCheck.starts.some(a => a.offset >= 1.25 && !a.loop));
+    const recorded = await p.evaluate(() => audioCheck.starts);
+    assert(recorded.some(a => a.length === 2 && a.offset < 1.25));
+    assert(recorded.every(a => a.theme === id));
+    await mode("charge");
+    await click("#gather");
+    await p.waitForFunction(() => audioCheck.starts.filter(a => a.loop).length >= 3);
+    await press("Enter");
+    await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 16 && a.offset === 14));
+    await press("Escape");
+    await silence();
+    await mode("write");
+  }
+  await click("#tune");
+  await click("#pointerAudio");
+  await click("#shortcutAudio");
+  await click("#settings .end .close");
+  await mode("book");
+  await p.evaluate(() => audioCheck.starts.length = 0);
+  await click("#play");
+  await p.waitForFunction(
+      () => audioCheck.starts.some(a => a.length === 2 && !a.loop) &&
+          audioCheck.starts.some(a => a.length === 16 && a.loop));
+  await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 16 && a.offset === 14 && !a.loop));
+  await press("Escape");
+  await silence();
+  await click("#scenes button:nth-child(3)");
+  await click("#play");
+  await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 6 && a.offset === 3));
+  assert(await p.evaluate(() => audioCheck.starts.some(a => a.length === 6 && a.offset === 2.4)));
+  await click("#sound");
+  await silence();
+  const n = await p.evaluate(() => audioCheck.starts.length);
+  await p.waitForTimeout(180);
+  assert.equal(await p.evaluate(() => audioCheck.starts.length), n);
+  await press("Escape");
+  await mode("write");
+  await choose("magic");
+  await click("#tune");
+  await click("#listen");
+  for (const mix of ["veil", "halo", "mist"]) {
+    await click("[data-mix=" + mix + "]");
+    await p.waitForTimeout(160);
+  }
+  await p.locator("#gain").focus();
+  await press("Home");
+  await click("#settings .end .close");
+  await p.locator("#writing").focus();
+  await p.keyboard.type("No audio");
+  assert.equal(await p.evaluate(() => audioCheck.starts.length), n);
+  await click("#tune");
+  await p.locator("#gain").focus();
+  await press("End");
+  await click("#settings .end .close");
+  await p.locator("#writing").focus();
+  await p.keyboard.type("Yes");
+  await p.waitForFunction(n => audioCheck.starts.length > n, n);
+  await p.evaluate(() => {
+    const b = document.getElementById("sound");
+    for (let i = 0; i < 18; i++) b.click();
+    if (b.getAttribute("aria-pressed") === "true") b.click();
+  });
+  await silence();
+  await click("#tune");
+  await click("[data-mix=halo]");
+  await click("#listen");
+  await click("#settings .end .close");
+  await p.locator("#writing").focus();
+  await p.waitForTimeout(160);
+  await p.evaluate(() => {
+    audioCheck.starts.length = 0;
+  });
+  await press("t");
+  await p.waitForFunction(() => audioCheck.starts.length === 1);
+  await silence();
+  await p.waitForTimeout(320);
+  await press("u");
+  await p.waitForFunction(() => audioCheck.starts.length === 2);
+  await press("Escape");
+  await silence();
+  const evidence = await p.evaluate(() => ({
+                                      decodes : audioCheck.decoded.length,
+                                      starts : audioCheck.totalStarts,
+                                      peakVoices : audioCheck.maxAlive
+                                    }));
+  assert(evidence.peakVoices <= 14, "Voice limit");
+  await finish();
+  pass(kind + " · optional Web Audio, profiles, Enter layers, zero volume, mute, late loads", evidence);
+}
+
+async function controls(browser, kind) {
+  const {p, press, finish} = await open(browser, kind, {reducedMotion : "reduce", colorScheme : "light"});
+  const focus = s => p.locator(s).focus();
+  const active = () => p.evaluate(() => document.activeElement.id);
+  await p.keyboard.type("plain");
+  await press("Backspace");
+  assert(await p.evaluate(
+      () => document.documentElement.classList.contains("light") &&
+          document.documentElement.classList.contains("quiet") && test.marks.length === 0 &&
+          !paint("ink")));
+  await focus("[data-theme=magic]");
+  await press("ArrowRight");
+  await press("ArrowRight");
+  assert.equal(await p.getAttribute("html", "data-style"), "glitch");
+  await press("End");
+  assert.equal(await p.getAttribute("html", "data-style"), themes.at(-1));
+  await press("Home");
+  await focus("#light");
+  await press("Space");
+  assert(!await p.evaluate(() => document.documentElement.classList.contains("light")));
+  await focus("#tune");
+  await press("Enter");
+  await focus("[data-level='0']");
+  await press("ArrowRight");
+  assert.equal(await p.getAttribute("[data-level='1']", "aria-pressed"), "true");
+  assert(await p.locator("#reduce").isDisabled());
+  await press("Escape");
+  assert(!await p.locator("#settings").isVisible());
+  await focus("#guide");
+  await press("Space");
+  await press("Escape");
+  await focus("nav [data-page=write]");
+  await press("ArrowRight");
+  assert.equal(await p.getAttribute("html", "data-page"), "charge");
+  // The close event arrives after the browser has already restored focus.
+  assert.equal(await p.evaluate(async () => {
+    const opener = document.getElementById("guide"), about = document.getElementById("about");
+    opener.focus();
+    opener.click();
+    const closed = new Promise(r => about.addEventListener("close", r, {once : true}));
+    about.close();
+    document.getElementById("gather").focus();
+    await closed;
+    return document.activeElement.id;
+  }), "gather", "Closing the guide must not steal the next keystroke");
+  await press("Enter");
+  await p.waitForFunction(() => paint("rim"));
+  assert.equal(await active(), "writing");
+  assert(
+      await p.evaluate(() => {
+        const el = document.getElementById("rim");
+        return !el.getContext("2d").getImageData(14, 14, el.width - 28, el.height - 28).data.some(Boolean);
+      }),
+      "Reduced motion should leave a static narrow rim");
+  await press("Escape");
+  assert.equal(await p.inputValue("#writing"), "plai");
+  await focus("nav [data-page=book]");
+  await press("Space");
+  await focus("#scenes button:first-child");
+  await press("ArrowDown");
+  await press("End");
+  assert.equal(await p.textContent("#number"), "13 / 13");
+  assert(await p.evaluate(() => !document.querySelector("video").hasAttribute("src")));
+  await focus("#play");
+  await press("Space");
+  await p.waitForFunction(() => !document.querySelector("video").paused);
+  await press("Escape");
+  assert(await p.evaluate(() => document.querySelector("video").paused));
+  await focus("nav [data-page=write]");
+  await press("Enter");
+  await focus("#writing");
+  await press("Tab");
+  assert.equal(await active(), "discover");
+  await press("Shift+Tab");
+  assert.equal(await active(), "writing");
+  await p.emulateMedia({reducedMotion : "no-preference"});
+  await p.waitForFunction(() => !document.documentElement.classList.contains("quiet"));
+  await p.keyboard.press("a");
+  await p.waitForFunction(() => paint("ink"));
+  await p.emulateMedia({reducedMotion : "reduce"});
+  await p.waitForFunction(() => !paint("ink") && document.documentElement.classList.contains("quiet"));
+  await finish();
+  pass(kind + " · keyboard-only path, dialogs, light page, reduced motion and runtime change");
+}
+
+async function layout(browser, kind) {
+  const {p, finish} = await open(browser, kind, {viewport : {width : 390, height : 844}, hasTouch : true});
+  const widths = [
+    300, 320, 344, 360, 375, 390, 414,  420,  480,  540,  639, 660,
+    661, 740, 790, 791, 820, 912, 1000, 1001, 1280, 1440, 1920
+  ];
+  for (const mode of ["write", "charge", "book"]) {
+    await p.locator("nav [data-page=" + mode + "]").tap();
+    for (const width of widths) {
+      await p.setViewportSize({width, height : width <= 390 ? 640 : width > 1200 ? 844 : 740});
+      const result = await p.evaluate(() => {
+        const bad = [];
+        for (const el of document.querySelectorAll(
+                 "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice")) {
+          if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) bad.push(el.id || el.nodeName);
+        }
+        const field = document.getElementById("writing");
+        if (field.clientWidth && (field.clientWidth < 200 || field.clientHeight < 100))
+          bad.push("tiny field");
+        for (const span of document.querySelectorAll("#themes span")) {
+          const box = span.getBoundingClientRect(), card = span.parentNode.getBoundingClientRect();
+          if (box.height > card.height - 4 || box.width > card.width * .70) bad.push("theme names");
+        }
+        return bad;
+      });
+      assert.deepEqual(result, [], mode + " overflows at " + width + "px: " + result.join(","));
+    }
+  }
+  await p.setViewportSize({width : 320, height : 568});
+  await p.locator("#tune").tap();
+  assert(await p.locator("#settings").evaluate(el => el.scrollWidth <= el.clientWidth));
+  await p.locator("#settings .end .close").tap();
+  await p.locator("nav [data-page=write]").tap();
+  await p.locator("[data-theme=warlord]").tap();
+  await p.locator("#writing").tap();
+  await p.keyboard.insertText("A touch");
+  await p.waitForFunction(() => paint("ink"));
+  await p.locator("[data-theme=blossom]").tap();
+  assert.equal(await p.inputValue("#writing"), "A touch");
+  await finish();
+  pass(kind + " · touch and layout", {widths : widths.length, pages : 3});
+}
+
+async function edges(browser, kind) {
+  const {p, finish} = await open(browser, kind);
+  const mismatches = await p.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d", {willReadFrequently : true});
+    const w = 327, h = 365;
+    c.canvas.width = Math.round(w * 1.6);
+    c.canvas.height = Math.round(h * 1.6);
+    c.scale(c.canvas.width / w, c.canvas.height / h);
+    const read = () => c.getImageData(0, 0, c.canvas.width, c.canvas.height).data;
+    const failures = [];
+    for (const id of Object.keys(Wisp.catalog)) {
+      const draw = (light, q, u, phase) => {
+        c.clearRect(-4, -4, w + 8, h + 8);
+        Wisp.rim.draw(c, w, h, id, {q, u, phase, beat : .9}, light, 1, false);
+      };
+      for (const u of [0, .06, .1, .18, .47, .88]) {
+        // Resizing forces fresh edge buffers. A shrinking wave must match even
+        // if a much larger wave occupied the same buffers one frame earlier.
+        for (const side of [0, 1])
+          Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
+        draw(false, 1, u, 4.23);
+        const fresh = read();
+        draw(true, 1, .49, 3.03);
+        draw(false, 1, u, 4.23);
+        const reused = read();
+        if (fresh.some((b, i) => b !== reused[i])) failures.push([id, u]);
+      }
+    }
+    return failures;
+  });
+  assert.deepEqual(mismatches, [], "Pixels retained from a previous charge");
+  await finish();
+  pass(kind + " · clean edges after resizing, colour changes and repeated releases");
+}
+
+async function gallery(browser, kind) {
+  const {p, click, choose, mode, ready, press, traffic, finish} = await open(browser, kind);
+  // Track unique posters, consumption and metadata on actual browser decoders.
+  const select = i => p.evaluate(i => document.querySelectorAll("#scenes button")[i].click(), i);
+  const play = () => p.evaluate(() => document.getElementById("play").click());
+  const flags = () => p.evaluate(
+      () =>
+          [...["tour", "loop"].map(id => document.getElementById(id).getAttribute("aria-pressed")),
+           document.getElementById("film").hasAttribute("src"), document.getElementById("still").hidden]);
+  const clean = [ "false", "false", false, false ];
+  await mode("book");
+  assert(!traffic.some(s => s.endsWith(".webm")), "Opening the gallery downloaded a movie");
+  let frames = 0, clips = 0;
+  for (const id of themes) {
+    await choose(id);
+    assert.equal(await p.locator("#scenes button").count(), 13);
+    for (let i = 0; i < 13; i++) {
+      await select(i);
+      const scene = await p.evaluate(async i => {
+        const poster = document.getElementById("still");
+        await poster.decode();
+        const entry = Wisp.catalog[document.documentElement.dataset.style].scenes[i];
+        return [
+          poster.naturalWidth, poster.naturalHeight,
+          document.getElementById("frame").dataset.scene === entry.key,
+          document.getElementById("scene").textContent === entry.name, entry.frames, entry.width, entry.height
+        ];
+      }, i);
+      assert(scene.slice(5).every(x => x > 128 && x <= 672 && x % 2 === 0));
+      assert.deepEqual(scene.slice(0, 4), [ scene[5], scene[6], true, true ], id + " poster " + i);
+      assert.deepEqual(await flags(), clean);
+      await play();
+      await ready();
+      const data = await p.evaluate(() => {
+        const f = document.getElementById("film");
+        return [
+          f.videoWidth, f.videoHeight, Math.round(f.duration * 60), f.muted, !f.paused,
+          document.getElementById("mediaError").hidden
+        ];
+      });
+      assert.deepEqual(data, [ scene[5], scene[6], scene[4], true, true, true ], id + " movie " + i);
+      clips++;
+      frames += scene[4];
+      if (i === 1) {
+        await play();
+        const pos = await p.evaluate(() => document.getElementById("film").currentTime);
+        await p.waitForTimeout(75);
+        assert.equal(await p.evaluate(() => document.getElementById("film").currentTime), pos);
+        await play();
+        await p.waitForFunction(pos => document.getElementById("film").currentTime > pos, pos);
+      }
+    }
+  }
+  await press("Escape");
+  assert.deepEqual(await flags(), clean);
+  if (kind !== "portable") {
+    for (const ext of [".webp", ".webm"]) {
+      const seen = new Set(traffic.filter(x => x.includes("media") && x.endsWith(ext)));
+      assert.equal(seen.size, themes.length * 13, ext + " count");
+    }
+  }
+  assert.equal(await p.evaluate(() => audioCheck.decoded.length), 0);
+  // Accelerate a single tour on the media element. Do not alter app clocks.
+  await p.evaluate(() => {
+    window.movies = [];
+    // One media element can emit multiple playing events while buffering.
+    const seen = new WeakSet();
+    document.addEventListener("playing", e => {
+      if (e.target.id === "film" && !seen.has(e.target)) {
+        seen.add(e.target);
+        movies.push(document.getElementById("frame").dataset.scene);
+        e.target.playbackRate = 3;
+      }
+    }, true);
+  });
+  await click("#tour");
+  await p.waitForFunction(
+      () => movies.length >= 13 && document.getElementById("tour").getAttribute("aria-pressed") === "false",
+      null, {timeout : 24000});
+  assert.deepEqual(
+      await p.evaluate(() => movies), await p.evaluate(() => Wisp.catalog.kaleidoscope.scenes.map(s => s.key)));
+  await click("#loop");
+  await p.waitForFunction(() => movies.length >= 15);
+  await choose("magic");
+  assert.deepEqual(await flags(), clean);
+  await p.evaluate(() => {
+    for (let i = 0; i < 12; i++) {
+      document.getElementById("tour").click();
+      const buttons = document.querySelectorAll("#themes button");
+      buttons[(i + 1) % buttons.length].click();
+    }
+  });
+  await press("Escape");
+  await p.waitForTimeout(180);
+  assert.deepEqual(await flags(), clean);
+  assert.equal(await p.getAttribute("#mediaError", "hidden"), "");
+  await mode("write");
+  assert(!await p.evaluate(() => document.getElementById("still").hasAttribute("src")));
+  await finish();
+  pass(kind + " · native posters and movies, pause, resume, loop, tour and interruption", {clips, frames});
+}
+
+async function tabs(browser, kind) {
+  // A full headless Chromium is needed to create two tabs in one window.
+  // Neither has access to a desktop or a network. Headless sometimes keeps
+  // document.visibilityState at visible, so also test that event explicitly.
+  const chrome = browser.browserType() === chromium;  // CDP is Chromium-specific.
+  const real = chrome ? await chromium.launch({
+    channel : "chromium",
+    headless : true,
+    env : {...process.env, DISPLAY : "", WAYLAND_DISPLAY : ""},
+    args : [ "--mute-audio", "--disable-background-networking", "--disable-dev-shm-usage" ],
+    ignoreDefaultArgs : [
+      "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling",
+      "--disable-renderer-backgrounding"
+    ]
+  }) :
+                        browser;
+  try {
+    const {p, ctx, mode, click, ready, finish} = await open(real, kind);
+    if (chrome) {
+      const s = await ctx.newCDPSession(p);
+      const cdp = await real.newBrowserCDPSession();
+      const {targetInfo} = await s.send("Target.getTargetInfo");
+      const target = await cdp.send("Target.createTarget", {
+        url : "about:blank",
+        browserContextId : targetInfo.browserContextId,
+        newWindow : false,
+        background : false
+      });
+      const ids = await Promise.all(
+          [ targetInfo, target ].map(({targetId}) => cdp.send("Browser.getWindowForTarget", {targetId})));
+      assert.equal(ids[0].windowId, ids[1].windowId);
+      await s.send("Emulation.setFocusEmulationEnabled", {enabled : false});
+      await p.waitForTimeout(150);
+      const other = ctx.pages().find(page => page !== p);
+      await p.bringToFront();
+      await p.waitForFunction(() => document.hasFocus());
+      await p.locator("#writing").focus();
+      await p.keyboard.type("kept");
+      await click("#sound");
+      await mode("charge");
+      await click("#gather");
+      await p.waitForFunction(() => audioCheck.alive.size >= 3 && paint("rim"));
+      const away = async () => {
+        const blurCount = await p.evaluate(() => test.events.filter(v => v === "blur").length);
+        await other.bringToFront();
+        await p.waitForTimeout(150);
+        assert(await p.evaluate(
+            n => !document.hasFocus() && test.events.filter(v => v === "blur").length > n &&
+                audioCheck.alive.size === 0 && !paint("rim") && !paint("ink") &&
+                !document.getElementById("film").hasAttribute("src") &&
+                document.getElementById("meter").getAttribute("aria-valuenow") === "0",
+            blurCount));
+        await p.bringToFront();
+        await p.waitForFunction(() => document.hasFocus());
+        assert.equal(await p.inputValue("#writing"), "kept");
+        assert(!await p.evaluate(() => paint("rim") || audioCheck.alive.size));
+      };
+      await away();
+      await mode("book");
+      await click("#tour");
+      await ready();
+      await away();
+      assert.equal(await p.getAttribute("#tour", "aria-pressed"), "false");
+    }
+    await mode("charge");
+    await click("#gather");
+    await p.waitForFunction(() => paint("rim"));
+    await p.evaluate(() => {
+      Object.defineProperty(document, "hidden", {configurable : true, value : true});
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    assert(!await p.evaluate(() => paint("rim") || audioCheck.alive.size));
+    await p.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const events = await p.evaluate(() => test.events);
+    await finish();
+    pass(kind + " · focus loss and simulated hidden state", {tabSwitches : chrome ? 2 : 0, events});
+  } finally {
+    if (chrome) await real.close();
+  }
+}
+async function main() {
+  fs.mkdirSync(work, {recursive : true});
+  const groups = process.argv.slice(2);
+  const engine = process.env.BROWSER === "firefox" ? firefox : chromium;
+  const env = {...process.env, DISPLAY : "", WAYLAND_DISPLAY : ""};
+  const browser = await engine.launch({
+    headless : true,
+    env,
+    executablePath : engine === chromium ? process.env.WISP_CHROMIUM : undefined,
+    ...(engine === firefox ?
+            {firefoxUserPrefs : {"media.volume_scale" : "0.0"}} :
+            {args : [ "--mute-audio", "--disable-background-networking", "--disable-dev-shm-usage" ]})
   });
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const errors = [],
-      traffic = [];
-    page.on("pageerror", (e) => errors.push(e.message.slice(0, 250)));
-    page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text().slice(0, 150));
-    });
-    page.on("request", (r) => {
-      if (!/^(file|data):/.test(r.url())) traffic.push(r.url().slice(0, 100));
-    });
-    await page.route("**/*", (r) => (/^(file|data):/.test(r.request().url()) ? r.continue() : r.abort()));
-    await page.addInitScript(() => {
-      // Count WebAudio output nodes only. Audio is never sent to a speaker.
-      window.voices = [];
-      window.roots = [];
-      const source = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        window.voices.push(args[1]);
-        if (!window.roots.includes(this.context)) window.roots.push(this.context);
-        return source.apply(this, args);
-      };
-    });
-    const go = async (file) => {
-      await page.goto(pathToFileURL(file).href);
-      await page.waitForSelector("#name");
-      assert.equal(await page.locator("#list button").count(), 13);
-      assert.equal(await page.locator("#name").innerText(), "Letter magic");
-      assert.equal(await page.locator(".folio").innerText(), "Field notes · 1.20.2");
-      assert.match(await page.locator(".credit").innerText(), /@Matt-D333/);
-      assert.equal(await page.getAttribute("#sound", "aria-pressed"), "false");
-      assert.equal(await page.locator("#gain").inputValue(), "35");
-      assert.equal(await page.getAttribute("#mist", "aria-pressed"), "true");
-      assert.equal(await page.locator("#pointerAudio").isChecked(), false);
-      assert.equal(await page.locator("#shortcutAudio").isChecked(), false);
-      const editor = page.getByRole("textbox", { name: "Try typing here" });
-      assert.equal(await editor.inputValue(), "");
-      assert(await editor.evaluate((el) => el === document.activeElement));
-      for (const id of ["#cast", "#pips", "#phrase", "#hint"]) assert(await page.locator(id).isHidden());
-      assert(await page.locator("#gather").isDisabled());
-      await page.keyboard.type("a practice phrase");
-      assert.equal(await editor.inputValue(), "a practice phrase");
-      assert.equal(await page.evaluate(() => stored), 0);
-      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
-      await page.waitForTimeout(150);
-      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-      await page.waitForTimeout(80);
-      assert.equal(await page.locator("#pips .lit").count(), 0);
-      assert.equal(await page.evaluate(() => window.voices.length), 0);
-      assert.doesNotMatch(await page.locator("body").innerText(), /a practice phrase/i);
-      assert.equal(await page.locator("#mirror").textContent(), "");
-      await page.keyboard.press("Escape");
-      assert.equal(await editor.inputValue(), "a practice phrase");
-      await editor.evaluate((el) => el.setSelectionRange(2, 10));
-      await page.keyboard.type("little");
-      assert.equal(await editor.inputValue(), "a little phrase");
-      await page.keyboard.press("Backspace");
-      assert.equal(await editor.inputValue(), "a littl phrase");
-      await page.keyboard.press("Shift+Enter");
-      assert.equal(await editor.inputValue(), "a littl\n phrase");
-      await page.keyboard.press("Enter");
-      assert.equal(await editor.inputValue(), "a littl\n\n phrase");
-      assert(await page.evaluate(() => stored === 0 && release < 0));
-      await page.locator("#clear").click();
-      assert.equal(await editor.inputValue(), "");
-      assert.equal(await page.getAttribute("#pips", "aria-valuenow"), "0");
-      const marks = await editor.evaluate((field) => {
-        const point = (index) => characterCell(field, $("mirror"), $("light"), index);
-        field.value = "AA\n" + "moon ".repeat(30);
-        const start = point(0);
-        const next = point(1);
-        const line = point(3);
-        const wrap = point(field.value.length - 1);
-        field.value = "";
-        return { start, next, line, wrap };
-      });
-      assert(marks.start.x < marks.next.x && marks.start.y === marks.next.y);
-      assert(marks.start.y < marks.line.y && marks.line.y < marks.wrap.y);
-      const glow = await editor.evaluate((el) => {
-        const canvas = document.getElementById("light");
-        const context = canvas.getContext("2d");
-        el.value = "A";
-        el.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "A" }));
-        const cell = characterCell(el, document.getElementById("mirror"), canvas, 0);
-        function painted() {
-          context.clearRect(0, 0, canvas.width, canvas.height);
-          letters.paint(performance.now() + 28, 1);
-          const area = context.getImageData(cell.x - 12, cell.y - 18, 24, 42);
-          return area.data.some((v) => v !== 0);
-        }
-        const glint = painted();
-        letters.reset();
-        el.dispatchEvent(new InputEvent("beforeinput", { inputType: "deleteContentBackward" }));
-        el.value = "";
-        el.dispatchEvent(new InputEvent("input", { inputType: "deleteContentBackward" }));
-        const dust = painted();
-        const afterErase = stored;
-        const mobileEnter = new InputEvent("beforeinput", { inputType: "insertLineBreak", cancelable: true });
-        el.dispatchEvent(mobileEnter);
-        return { glint, dust, afterErase, cast: mobileEnter.defaultPrevented && stored === 0 };
-      });
-      assert(glow.glint && glow.dust && !glow.cast);
-      assert.equal(glow.afterErase, 0);
-      await page.locator("#list button", { hasText: "Starfall" }).click();
-      await page.getByRole("button", { name: "Try Starfall" }).click();
-      assert(await page.locator("#pips").isVisible());
-      await page.keyboard.type("star light");
-      await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 10);
-      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
-      await page.waitForTimeout(150);
-      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-      await page.waitForTimeout(80);
-      assert.equal(await page.locator("#pips .lit").count(), 10);
-      assert(await editor.evaluate((el) => {
-        const mobileEnter = new InputEvent("beforeinput", { inputType: "insertLineBreak", cancelable: true });
-        el.dispatchEvent(mobileEnter);
-        return mobileEnter.defaultPrevented && stored === 0;
-      }));
-      assert.equal(await editor.inputValue(), "star light");
-      await page.locator("#clear").click();
-      await page.locator("#gather").click();
-      await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 1);
-      await page.locator("#veil").click();
-      await page.locator("#sound").click();
-      await page.waitForFunction(() => window.voices.length > 0);
-      await page.locator("#writing").focus();
-      await page.keyboard.type("moonlight!", { delay: 45 });
-      await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 10);
-      for (let i = 0; i < 6; i++) await page.keyboard.press("Backspace");
-      await page.keyboard.press("Shift+Enter");
-      await page.waitForTimeout(90);
-      assert.equal(await page.locator("#pips .lit").count(), 10);
-      assert.equal(await page.evaluate(() => window.voices.includes(14)), false);
-      await page.keyboard.press("Enter");
-      await page.waitForFunction(() => document.getElementById("phrase").textContent === "Starfall");
-      const ids = await page.evaluate(() => window.voices.slice());
-      assert(
-        [2, 6, 10, 14, 16].every((v) => ids.includes(v)),
-        ids.join(","),
-      );
-      assert(ids.includes(1.25) || ids.includes(1.625));
-      await page.keyboard.press("Escape");
-      const silent = () =>
-        page.waitForFunction(() => window.roots.length === 1 && window.roots[0].state === "suspended", null, {
-          timeout: 5200,
-        });
-      await silent();
-      await page.focus("#writing");
-      await page.keyboard.type("mist");
-      await page.locator("#mist").click();
-      await page.evaluate(() => { window.voices.length = 0; });
-      await page.waitForTimeout(140);
-      assert.equal(await page.evaluate(() => window.voices.length),0);
-      assert.equal(await page.locator("#pips .lit").count(),0);
-      await page.keyboard.type("light");
-      await page.keyboard.press("Backspace");
-      await page.keyboard.press("Enter");
-      await page.waitForFunction(() => window.voices.includes(50));
-      const mist = await page.evaluate(() => window.voices.slice());
-      assert(mist.every((s) => s >= 36 && s < 54), mist.join(","));
-      assert(mist.includes(37.25) || mist.includes(37.625));
-      await page.keyboard.press("Escape");
-      await page.locator("#halo").click();
-      await page.evaluate(() => { window.voices.length = 0; });
-      await page.focus("#writing");
-      await page.keyboard.type("moonlight");
-      await page.keyboard.press("Backspace");
-      await page.keyboard.press("Enter");
-      await page.waitForFunction(() => window.voices.includes(32));
-      const halo = await page.evaluate(() => window.voices.slice());
-      assert(halo.every((s) => s >= 18 && s < 36), halo.join(","));
-      assert(halo.includes(19.25) || halo.includes(19.625));
-      assert(halo.filter((s) => s < 19.25).length <= 2);
-      await page.keyboard.press("Escape");
-      await page.locator("#veil").click();
-      await silent();
-      // Once the device is asleep, interrupt a pending resume. The state
-      // after it settles must still reflect the last Escape, in one context.
-      for (let i = 0; i < 5; i++) {
-        await page.focus("#writing");
-        await page.keyboard.type("hi");
-        await page.keyboard.press("Escape");
+    output.browser = engine.name() + " " + browser.version();
+    const suite = {writing, links, charge, audio, controls, layout, edges, gallery, tabs};
+    const kinds = process.env.ENTRIES?.split(",") || [ "source", "portable" ];
+    assert(groups.every(g => Object.hasOwn(suite, g)), "Unknown check group");
+    assert(kinds.length && kinds.every(k => Object.hasOwn(entries, k)), "Unknown entry");
+    for (const kind of kinds)
+      for (const [name, fn] of Object.entries(suite)) {
+        if (!groups.length || groups.includes(name)) await fn(browser, kind);
       }
-      await page.waitForTimeout(250);
-      await silent();
-      await page.focus("#writing");
-      await page.keyboard.type("echo", { delay: 62 });
-      await page.keyboard.press("Enter");
-      await page.waitForFunction(() => window.roots[0].state === "running", null, { timeout: 3000 });
-      await silent();
-      await page.locator("#sound").click();
-      await page.keyboard.press("Escape");
-      await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 0);
-      for (let i = 0; i < 3; i++) {
-        await page.locator(".switches button").nth(i).click();
-        assert.equal(await page.locator(".switches button[aria-pressed=true]").count(), 1);
-      }
-      await page.locator(".switches button").nth(1).click();
-      await page.locator("#list button").first().click();
-      await page.locator("#try").click();
-      assert(await editor.evaluate((el) => el === document.activeElement));
-      await page.locator("#clear").click();
-      await page.locator("#gain").fill("22");
-      assert.equal(await page.locator("#volume").innerText(), "22%");
-      await page.locator("#gain").fill("35");
-      await page.evaluate(() => document.activeElement.blur());
-      for (const [b, d] of [
-        ["help", "manual"],
-        ["privacy", "about"],
-      ]) {
-        await page.locator("#" + b).click();
-        assert.equal(await page.locator("#" + d).isVisible(), true);
-        await page.keyboard.press("Escape");
-        assert.equal(await page.locator("dialog:visible").count(), 0);
-      }
-    };
-    await go(path.join(__dirname, "../docs/index.html"));
-    const file = path.resolve(process.argv[2] || "Spellbook.html");
-    await go(file);
-    await page.screenshot({ path: "book-desktop.png", fullPage: true });
-    const playing = () =>
-      page.waitForFunction(
-        () => {
-          const film = document.getElementById("footage");
-          return !film.paused && film.readyState >= 2 && film.currentTime > 0.04 && !film.hidden;
-        },
-        null,
-        { timeout: 6500 },
-      );
-    await page.locator("#sound").click();
-    await page.waitForFunction(() => window.voices.length > 1);
-    await page.evaluate(() => (window.voices.length = 0));
-    await page.locator("#list button").nth(2).click();
-    await playing();
-    await page.waitForTimeout(250);
-    assert.equal(await page.evaluate(() => window.voices.some((v) => v >= 54)), false);
-    await page.keyboard.press("Escape");
-    await page.locator("#pointerAudio").check();
-    await page.locator("#shortcutAudio").check();
-    const accentIds = [[], [], [4,5], [6], [7], [8], [0], [2], [3], [1], [9], [], []];
-    for (let i = 0; i < 13; i++) {
-      await page.evaluate(() => { window.voices.length = 0; });
-      await page.locator("#list button").nth(i).click();
-      await playing();
-      assert.equal(await page.locator("#list [aria-pressed=true]").count(), 1);
-      assert.equal(await page.$eval("video", (el) => el.videoWidth), 672);
-      if (i === 1) {
-        await page.waitForFunction(() => window.voices.includes(14), null, { timeout: 5500 });
-        await page.screenshot({ path: "book-motion.png" });
-      }
-      if (i === 0) {
-        await page.waitForFunction(
-          () => window.voices.includes(1.25) || window.voices.includes(1.625),
-          null,
-          { timeout: 4200 },
-        );
-      }
-      for (const cue of accentIds[i])
-        await page.waitForFunction((n) => window.voices.some((s) => Math.abs(s - 54 - n * 0.6) < 0.0001), cue, { timeout: 4200 });
-      assert.equal(await page.evaluate(() => window.voices.filter((v) => v >= 54).length), accentIds[i].length);
-      await page.keyboard.press("Escape");
-      assert(await page.$eval("video", (v) => v.paused));
-      await page.evaluate(() => document.getElementById("still").decode());
-      if ([0, 7, 8, 9].includes(i)) await page.screenshot({ path: "book-" + i + ".png" });
-    }
-    await page.locator("#sound").click();
-    await page.locator("#play").click();
-    await playing();
-    await page.locator("#play").click();
-    assert(await page.$eval("video", (v) => v.paused));
-    await page.locator("#play").click();
-    await playing();
-    await page.locator("#loop").click();
-    assert(await page.$eval("video", (v) => v.loop));
-    await page.keyboard.press("Escape");
-    await page.locator("#tour").click();
-    await playing();
-    await page.locator("#tour").click();
-    assert(await page.$eval("video", (v) => v.paused));
-    await page.locator("#tour").click();
-    await page.waitForFunction(
-      () =>
-        document.getElementById("name").textContent === "Stardust and HUD" &&
-        document.getElementById("tour").getAttribute("aria-pressed") === "false",
-      null,
-      { timeout: 67000 },
-    );
-    console.log("All 13 playbacks decoded and the tour reached its last frame.");
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.locator("#list button").nth(2).click();
-    await page.evaluate(() => document.getElementById("still").decode());
-    assert.equal(await page.$eval("video", (v) => v.paused), true);
-    await page.locator("#try").click();
-    await page.screenshot({ path: "book-phone.png", fullPage: true });
-    const writing = page.locator("#writing");
-    await writing.focus();
-    await page.keyboard.type("A quiet star");
-    await page.keyboard.press("Enter");
-    assert.equal(await writing.inputValue(), "A quiet star\n");
-    assert(await page.locator("#cast").isHidden());
-    await page.locator("#clear").click();
-    await page.locator("#list button", { hasText: "Starfall" }).click();
-    await page.getByRole("button", { name: "Try Starfall" }).click();
-    await page.keyboard.type("A quiet star");
-    await page.locator("#cast").click();
-    await page.waitForFunction(() => document.getElementById("phrase").textContent === "Starfall");
-    assert.equal(await writing.inputValue(), "A quiet star");
-    await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-    assert.equal(await writing.inputValue(), "");
-    for (const w of [320, 360, 375, 412, 550, 680, 820, 862, 1024, 1280, 1600]) {
-      await page.setViewportSize({ width: w, height: 800 });
-      assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), "Overflow " + w);
-      assert(await writing.evaluate((el) => el.clientWidth >= 200 && el.clientHeight >= 80));
-      assert(await page.locator(".charge").evaluate((el) => el.scrollWidth <= el.clientWidth));
-    }
-    assert.deepEqual(traffic, []);
-    assert.deepEqual(errors, []);
-    console.log(
-      "Source and one-file demo passed. Sound, quiet idle, replays, Escape, reduced motion, 11 widths and offline checks passed.",
-    );
   } finally {
     await browser.close();
   }
-})().catch((e) => {
-  console.error(String(e.stack).slice(0, 520));
-  process.exitCode = 1;
+  fs.writeFileSync(
+      path.join(work, "checks-" + engine.name() + ".json"), JSON.stringify(output, null, 2) + "\n");
+}
+main().catch(e => {
+  console.error(e);
+  process.exitCode = 1
 });

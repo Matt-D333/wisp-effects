@@ -1,20 +1,14 @@
-# Wisp themes
+# What’s next
 
-**Magic** is available in this preview. The other three themes are experiments. We’ll compare the same typing, correction and Enter sequence across all four before choosing what to ship.
+Five [themes](THEMES.md) share one release. Try each one on [the same line of text](https://matt-d333.github.io/wisp-effects/). The priorities below are questions to test before a stable Windows release.
 
-| Theme | Typing and corrections | Full charge and Enter |
-| --- | --- | --- |
-| Magic | Fine violet strands gather at the edges. Letter glints dissolve into dust on Backspace. | The existing braid opens in a bright wave, then scatters into starlight. |
-| Fiery Warlord | Each letter catches like a tiny flame. Backspace snuffs it with a soft hiss. | Bronze seams overheat. Fire runs through them, sheds sparks and cools to embers. |
-| Matrix Glitch | Invented green symbols slip between columns. A correction briefly breaks the signal. | The displaced columns snap into place. A single scan line clears them. |
-| Blossom | Small buds gather on fine branches. A correction sends a petal adrift. | Blossoms open along the existing stems. A gust carries the petals across the margins. |
+| Where | What to check |
+| --- | --- |
+| A second Windows PC | First launch, choosing a theme, saved pauses, app exceptions, quitting and removal |
+| Editors and terminals | Protected controls, Alt+Tab during a paragraph, Left and Right in Windows Terminal, quick drags with delayed focus |
+| Laptop and external display | Two-finger scrolling in Firefox, mixed display scales, active typing and busy releases at 4K |
+| Sound | Low-volume listening alongside music, muting in mid-release, switching audio devices |
 
-## What makes a theme work
+New themes and support for other operating systems are open ideas. A new theme can start with a single letter, a correction and a release. A port needs its own input, privacy and overlay design.
 
-- Recognise it with the sound off. With sound on, it should leave room for music.
-- Keep the text legible on light and dark backgrounds. A quick reply should earn a small response.
-- Reuse the desktop timing, input checks, pause and exclusions. Load only the selected theme’s artwork and sounds.
-
-## Before a stable Windows release
-
-Check a second machine, mixed display scales, everyday editing, protected fields, pausing, audio output changes and idle cost. Try a quick selection drag and real two-finger scrolling in Firefox. Check that restoring a previous cursor scheme works. Keep the browser demo usable on its own.
+[Share a result or idea](https://github.com/Matt-D333/wisp-effects/issues/new/choose). Name the Wisp version, app, theme and display scale. Use fictional text and omit private screenshots. [Report a sensitive issue privately](../SECURITY.md).

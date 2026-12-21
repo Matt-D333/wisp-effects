@@ -12,37 +12,21 @@ import shutil
 import subprocess
 import sys
 from argparse import ArgumentParser
-from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from icon import render
-from package import privacy_note, record, require, source_files
+from package import THEME_BANKS, privacy_note, record, require, source_files
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / ".build"
 ASSETS = BUILD / "assets"
 APP = BUILD / "app"
-sys.path.insert(0, str(ROOT / "art"))
-from sound import read_bank  # noqa: E402
-
 CHECKS = BUILD / "tests"
-CHAPTERS = {
-    "transfer": 0,
-    "rewind": 1,
-    "seal": 2,
-    "rift": 3,
-    "lightning": 4,
-    "portal": 5,
-    "letters": 12,
-    "click": 6,
-    "hud": 7,
-    "starfall": 10,
-    "taskbar": 11,
-    "drag": 13,
-    "selection": 14,
-}
+sys.path.insert(0, str(ROOT / "spellbook"))
+from media import SCENES, export  # noqa: E402
+from standalone import assemble  # noqa: E402
 
 
 def run(*args, cwd=ROOT, **kwargs):
@@ -67,6 +51,7 @@ def cxx(name, source):
 
 def art():
     run(sys.executable, "-B", ROOT / "art/sound.py")
+    run(sys.executable, "-B", ROOT / "art/theme_sound.py")
     cxx("forge", "art/forge.cpp")
     cxx("continuity", "art/continuity.cpp")
     env = os.environ.copy()
@@ -80,39 +65,14 @@ def art():
 
 
 def book():
-    source = (ROOT / "docs/index.html").read_text(encoding="utf-8")
-    # A restricted offline copy can move with the EXE, independent of the web gallery.
-    if source.count("'self' data:") != 2:
-        raise ValueError("Check the Spellbook content policy")
-    source = source.replace("'self' data:", "data:")
-    for name in CHAPTERS:
-        for ext, kind in (("webp", "image"), ("webm", "video")):
-            url = f"media/{name}.{ext}"
-            if source.count('"' + url + '"') != 1:
-                raise ValueError(f"Missing or repeated gallery entry {url}")
-            data = b64encode((ROOT / "docs" / url).read_bytes()).decode("ascii")
-            source = source.replace(url, f"data:{kind}/{ext};base64,{data}")
-    lettering = '<script src="letter-magic.js"></script>'
-    script = (ROOT / "docs/letter-magic.js").read_text(encoding="utf-8")
-    if source.count(lettering) != 1 or "</script" in script.lower():
-        raise ValueError("Check the letter effect script")
-    source = source.replace(lettering, f"<script>{script}</script>")
-    loader = '<script src="media/magic.js"></script>'
-    if source.count(loader) != 1:
-        raise ValueError("Check the preview audio path")
-    raw = read_bank()
-    inline = (
-        '<script>const magicBank = "' + b64encode(raw).decode("ascii") + '";</script>'
-    )
-    source = source.replace(loader, inline).replace("script-src 'self'", "script-src")
-    (ASSETS / "Spellbook.html").write_text(source, encoding="utf-8", newline="\n")
+    assemble(ASSETS / "Spellbook.html")
     record(ROOT, BUILD, "book")
 
 
 def cursors():
     # Generate into a new, empty folder. Never point the generator at a live scheme.
     with TemporaryDirectory(dir=BUILD) as tmp:
-        run(sys.executable, "-B", "cursors/moonsteel.py", tmp)
+        run(sys.executable, "-B", "cursors/pointers.py", tmp)
         run(sys.executable, "-B", "cursors/inspect_set.py", tmp, "--gallery")
         out = ASSETS / "cursors"
         out.mkdir(exist_ok=True)
@@ -163,12 +123,19 @@ def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
     ]
     files = []
     if not cursor_test:
-        (ASSETS / "magic.wav").write_bytes(read_bank())
         args += [
             "/r:System.Windows.Forms.dll",
             "/win32icon:" + winpath(ASSETS / "Wisp.ico"),
             "/resource:" + winpath(ASSETS / "lumen.wfx") + ",Wisp.Everyday",
-            "/resource:" + winpath(ASSETS / "magic.wav") + ",Wisp.Magic",
+            *(
+                "/resource:" + winpath(ASSETS / (theme + ".wav")) + ",Wisp." + theme
+                for theme in THEME_BANKS
+            ),
+            *(
+                "/resource:" + winpath(ROOT / "docs/play/images" / (theme.lower() + "-card.jpg"))
+                + ",Wisp.Cards." + theme
+                for theme in THEME_BANKS
+            ),
         ]
         for name in ("UIAutomationClient", "UIAutomationTypes", "WindowsBase"):
             args.append("/r:" + wpf + "\\" + name + ".dll")
@@ -217,13 +184,16 @@ def preview():
     folder.mkdir(exist_ok=True)
     copies = {
         "START HERE.html": ROOT / "tools/preview.html",
-        "Wisp.png": ROOT / "docs/Wisp.png",
+        "Wisp.png": ROOT / "docs/showcase/Wisp.png",
         "Next.txt": ROOT / "docs/ROADMAP.md",
         "Credit.txt": ROOT / "NOTICE",
         "LICENSE": ROOT / "LICENSE",
         "Moonsteel.html": ASSETS / "cursors/Moonsteel.html",
         "Spellbook.html": ASSETS / "Spellbook.html",
     }
+    for theme in THEME_BANKS:
+        name = theme.lower() + "-card.jpg"
+        copies[name] = ROOT / "docs/play/images" / name
     (folder / "Privacy.txt").write_text(
         privacy_note(ROOT / "PRIVACY.md"), encoding="utf-8", newline="\n"
     )
@@ -232,7 +202,7 @@ def preview():
 
 
 def gallery_tests():
-    run("node", ROOT / "tests/checkbook.cjs", ASSETS / "Spellbook.html", cwd=CHECKS)
+    run("node", ROOT / "tests/checkbook.cjs")
     if (ASSETS / "cursors").is_dir():
         (ASSETS / "proof").mkdir(exist_ok=True)
         run("node", ROOT / "cursors/check-gallery.cjs", cwd=ASSETS / "cursors")
@@ -240,87 +210,17 @@ def gallery_tests():
         run("node", ROOT / "tests/preview.cjs")
 
 
-def media(chapters):
-    # Capture sample data in private bitmaps. There is no screen capture.
-    cxx("reels", "spellbook/reels.cpp")
+def render_previews():
+    require(ROOT, BUILD, "art")
     compile_exe(
-        BUILD / "Reel.exe", "WispDesktop.Reel", extra=[ROOT / "spellbook/Reel.cs"]
+        BUILD / "WebRender.exe", "WispDesktop.WebRender", extra=[ROOT / "spellbook/WebRender.cs"]
     )
-    ffmpeg = [
-        "ffmpeg",
-        "-nostdin",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "rawvideo",
-        "-pix_fmt",
-        "bgra",
-        "-s",
-        "672x672",
-    ]
-    for name in chapters or CHAPTERS:
-        clip = CHAPTERS[name]
-        renderer = BUILD / ("reels" if clip in (0, 1, 2, 4, 5) else "Reel.exe")
-        print("Rendering", name, flush=True)
-        video, image = BUILD / (name + ".webm"), BUILD / (name + ".webp")
-        with subprocess.Popen(
-            [renderer, str(clip)], cwd=ASSETS, stdout=subprocess.PIPE
-        ) as player:
-            try:
-                run(
-                    *ffmpeg,
-                    "-framerate",
-                    "60",
-                    "-i",
-                    "pipe:0",
-                    "-an",
-                    "-threads",
-                    "3",
-                    "-c:v",
-                    "libvpx-vp9",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-row-mt",
-                    "1",
-                    "-deadline",
-                    "good",
-                    "-cpu-used",
-                    "4",
-                    "-crf",
-                    "17",
-                    "-b:v",
-                    "0",
-                    "-y",
-                    video,
-                    stdin=player.stdout,
-                )
-            finally:
-                player.stdout.close()
-            if player.wait():
-                raise SystemExit("Preview renderer failed for " + name)
-        still = ASSETS / f"still{clip}.bgra"
-        run(
-            *ffmpeg,
-            "-i",
-            still,
-            "-frames:v",
-            "1",
-            "-c:v",
-            "libwebp",
-            "-lossless",
-            "1",
-            "-y",
-            image,
-        )
-        for result in (video, image):
-            result.replace(ROOT / "docs/media" / result.name)
-        still.unlink()
-    book()
+    run("node", ROOT / "tests/parity.cjs")
 
 
 def demo():
-    """Produce an illustrative session without capturing any desktop pixels or input."""
+    """Render one matched study per theme using only simulated input."""
+    require(ROOT, BUILD, "art")
     exe = BUILD / "Performance.exe"
     compile_exe(
         exe, "WispDesktop.Performance", extra=[ROOT / "spellbook/Performance.cs"]
@@ -337,7 +237,7 @@ def demo():
                     "-f",
                     "rawvideo",
                     "-s",
-                    "1280x720",
+                    "1920x1080",
                     "-pix_fmt",
                     "bgra",
                     "-framerate",
@@ -348,20 +248,25 @@ def demo():
                     "-c:v",
                     "libx264",
                     "-preset",
-                    "veryfast",
+                    "fast",
                     "-threads",
                     "4",
                     "-pix_fmt",
                     "yuv420p",
                     "-crf",
-                    "16",
+                    "17",
                     movie,
                     stdin=renderer.stdout,
                 )
             finally:
                 renderer.stdout.close()
-            if renderer.wait() or audio.stat().st_size != 20 * 24000 * 4:
+            if renderer.wait() or audio.stat().st_size != len(THEME_BANKS) * 6 * 24000 * 4:
                 raise ValueError("Incomplete demo")
+        # The film uses the quiet desktop mix. Apply one gain across all themes and leave headroom.
+        peak = max(map(abs, memoryview(audio.read_bytes()).cast("h")))
+        if not peak:
+            raise ValueError("Empty soundtrack")
+        gain = min(10, 19000 / peak)
         run(
             *ff,
             "-i",
@@ -376,6 +281,8 @@ def demo():
             audio,
             "-c:v",
             "copy",
+            "-af",
+            f"volume={gain}",
             "-c:a",
             "aac",
             "-b:a",
@@ -402,9 +309,11 @@ def main():
             "cursors",
             "build",
             "test",
+            "profile",
             "galleries",
             "demo",
             "preview",
+            "compare",
             "refresh-media",
             "pack",
             "all",
@@ -414,11 +323,14 @@ def main():
         "--ci", action="store_true", help="Only exercise synthetic desktop fixtures."
     )
     parser.add_argument(
-        "--chapters", nargs="+", choices=CHAPTERS, help="Only replace these previews."
+        "--chapters", nargs="+", choices=SCENES, help="Only replace these previews."
+    )
+    parser.add_argument(
+        "--theme", choices=[t.lower() for t in THEME_BANKS], help="Refresh one theme."
     )
     args = parser.parse_args()
-    if args.chapters and args.step != "refresh-media":
-        parser.error("--chapters belongs to refresh-media")
+    if (args.chapters or args.theme) and args.step != "refresh-media":
+        parser.error("--chapters and --theme belong to refresh-media")
     for dest in (ASSETS, APP, CHECKS):
         dest.mkdir(parents=True, exist_ok=True)
     if args.step in ("art", "all"):
@@ -431,12 +343,24 @@ def main():
         build()
     if args.step in ("test", "all"):
         test(args.ci)
+    if args.step == "profile":
+        tool = CHECKS / "FrameTimes.exe"
+        compile_exe(
+            tool, "WispDesktop.FrameTimes", extra=[ROOT / "tests/FrameTimes.cs"]
+        )
+        run(tool)
     if args.step == "demo":
         demo()
     if args.step == "galleries":
         gallery_tests()
+    if args.step in ("compare", "refresh-media"):
+        render_previews()
     if args.step == "refresh-media":
-        media(args.chapters)
+        export(args.theme, args.chapters)
+        if not args.chapters:
+            env = {**os.environ, "WISP_THEME": args.theme or ""}
+            run("node", "spellbook/drawing.cjs", "plates", env=env)
+        book()
     if args.step in ("preview", "all"):
         preview()
     if args.step in ("pack", "all"):

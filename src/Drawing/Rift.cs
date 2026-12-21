@@ -8,9 +8,61 @@ using System.Drawing.Drawing2D;
 namespace WispDesktop
 {
     // Alt+Tab paints only a narrow strip on the destination display.
-    // Backspace shares these palette helpers, never the geometry or layer.
     internal static partial class Starlight
     {
+        static readonly Color Iris = Color.FromArgb(175, 105, 255), Ice = Color.FromArgb(98, 245, 255),
+                              Pink = Color.FromArgb(255, 121, 213), Deep = Color.FromArgb(55, 16, 124);
+
+        static Color A(Color c, double a)
+        {
+            return Color.FromArgb((int)(255 * Clamp(a)), c);
+        }
+
+        static PointF Pt(double x, double y)
+        {
+            return new PointF((float)x, (float)y);
+        }
+
+        static void Star(Graphics g, double x, double y, double size, double a, Color tint, double angle)
+        {
+            if (a < .025 || size < .45)
+                return;
+            float r = (float)size;
+            // A bright speck and four tapered diffraction spikes. No square line caps.
+            if (size >= 4.75)
+                Magic.Glow(g, (float)x, (float)y, r * 1.67f, tint, a * .66);
+            double dx = Math.Cos(angle), dy = Math.Sin(angle);
+            double w = Math.Max(.50, r * .09);
+            var p0 = Pt(x + dx * size * 1.32, y + dy * size * 1.32);
+            var p1 = Pt(x + dy * size * .78, y - dx * size * .78);
+            var p2 = Pt(x - dx * size * 1.32, y - dy * size * 1.32);
+            var p3 = Pt(x - dy * size * .78, y + dx * size * .78);
+            var body = new[] { p0, Pt(x + w * (dx + dy), y + w * (dy - dx)),
+                               p1, Pt(x + w * (dy - dx), y - w * (dy + dx)),
+                               p2, Pt(x - w * (dx + dy), y - w * (dy - dx)),
+                               p3, Pt(x + w * (dx - dy), y + w * (dy + dx)) };
+            using (var p = new Pen(A(Deep, a * .42), .85f))
+            {
+                p.LineJoin = LineJoin.Round;
+                g.DrawPolygon(p, body);
+            }
+            using (var b = new SolidBrush(A(tint, a)))
+            {
+                g.FillPolygon(b, body);
+                b.Color = A(Pearl, a);
+                float d = Math.Max(.67f, r * .142f);
+                g.FillEllipse(b, (float)x - d, (float)y - d, 2 * d, 2 * d);
+            }
+            if (r >= 6)
+                using (var p = new Pen(A(Pearl, a * .84), Math.Min(1.26f, .51f + r * .038f)))
+                {
+                    g.DrawLine(p, Pt(x - size * .71 * dx, y - size * .71 * dy),
+                               Pt(x + size * .71 * dx, y + size * .71 * dy));
+                    g.DrawLine(p, Pt(x - size * .46 * dy, y + size * .46 * dx),
+                               Pt(x + size * .46 * dy, y - size * .46 * dx));
+                }
+        }
+
         internal const double RiftTime = .215;
 
         internal static Rectangle RiftBox(Rectangle screen, float dpi)
@@ -30,6 +82,12 @@ namespace WispDesktop
             double w = strip.Width * .5 / dpi;
             double reach = (1 - Math.Pow(1 - Clamp(u / .34), 3.3)) * (w + .5);
             double fade = Ease(u / .126) * (1 - Ease((u - .28) / .72)) * (quiet ? .38 : .76);
+            if (!Themes.Original)
+            {
+                using (var m = new Marks(g)) m.Switch(w, reach, u, fade);
+                g.Restore(saved);
+                return;
+            }
             if (fade > .005 && reach > 1)
             {
                 int n = Math.Min(160, Math.Max(16, (int)(reach / 12)));

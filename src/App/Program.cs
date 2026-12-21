@@ -10,44 +10,79 @@ using System.Windows.Forms;
 [assembly:AssemblyProduct("Wisp")]
 [assembly:AssemblyDescription("A portable desktop of light and motion")]
 [assembly:AssemblyCopyright("Copyright © 2026 @Matt-D333")]
-[assembly:AssemblyVersion("1.20.2.0")]
-[assembly:AssemblyFileVersion("1.20.2.0")]
-[assembly:AssemblyInformationalVersion("1.20.2")]
+[assembly:AssemblyVersion("2.0.0.0")]
+[assembly:AssemblyFileVersion("2.0.0.0")]
+[assembly:AssemblyInformationalVersion("2.0.0")]
 
 namespace WispDesktop
 {
     internal static class Program
     {
+        // The legacy name protects all Wisp generations in this logon session.
+        // Holding a handle keeps the object alive. No wait, takeover or startup shortcut.
+        internal const string DesktopName = @"Local\WispDesktop.Magic.1";
+
+        internal static Mutex TryLease(string name)
+        {
+            try
+            {
+                bool first;
+                var gate = new Mutex(false, name, out first);
+                if (first)
+                    return gate;
+                gate.Dispose();
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+            }
+            catch (System.IO.IOException)
+            {
+            }
+            return null;
+        }
+
+        static Mutex OpenDesktop()
+        {
+            if (!Welcome.Recognised(Welcome.SettingsPath))
+            {
+                using (var studio = new Studio())
+                    return studio.ShowDialog() == DialogResult.OK ? studio.TakeLease() : null;
+            }
+            var gate = TryLease(DesktopName);
+            if (gate == null)
+                MessageBox.Show("Wisp is already open. Look for its star near the clock or in hidden icons.",
+                                "Wisp", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return gate;
+        }
+
         [STAThread]
         static void Main()
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            bool first;
-            using (var gate = new Mutex(false, @"Local\WispDesktop.Magic.1", out first))
+            try
             {
-                if (!first)
+                using (var gate = OpenDesktop())
                 {
-                    MessageBox.Show("Wisp is already open. Look near the clock or in the hidden icons. " +
-                                        "Right-click its star for settings or Quit.",
-                                    "Wisp", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-                if (!Welcome.Confirm())
-                    return;
-                try
-                {
+                    if (gate == null)
+                        return;
                     using (var app = new TrayApp(Welcome.SettingsPath))
                     {
-                        app.Start();
-                        Application.Run(app);
+                        if (app.Start())
+                            Application.Run(app);
+                        else
+                            MessageBox.Show("Cannot load Wisp.preferences.txt. Desktop effects remain off.",
+                                            "Wisp", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 }
-                finally
-                {
-                    Starlight.Release();
-                    Lumen.Release();
-                }
+            }
+            finally
+            {
+                Starlight.Release();
+                Lumen.Release();
             }
         }
     }

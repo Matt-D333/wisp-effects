@@ -1,25 +1,33 @@
-MOONSTEEL     ·     Wisp by @Matt-D333
+WISP   /   OPTIONAL POINTERS     ·     @Matt-D333
 
-Aster is the slender wand at the heart of this set. Its top-left tip
-stays fixed while the light moves along the shaft.
+Open Moonsteel.html to try the five themed pointers on a practice grid
+and preview the full Moonsteel set. This works offline and leaves Windows
+unchanged. Wisp and these pointers work independently.
 
-A separate, optional set of 17 Windows pointers. These files do not
-run Wisp or install anything. Open Moonsteel.html for an offline gallery.
-The large image shows the artwork and the small one shows the Windows file.
+Choose a pointer
 
-Try just the arrow
-
-1. Extract the ZIP to a folder you intend to keep. Moving the files later
-   breaks Windows' references to them.
+1. Extract the ZIP to a folder you intend to keep. Windows needs the
+   files there even when Wisp is closed.
 2. Press Windows + R, enter main.cpl and open Pointers.
-3. Note your current scheme. If you customised it, use Save As first to
-   keep a copy you can return to.
-4. Select Normal Select, click Browse and choose Arrow.ani.
-5. Try the other roles below if you like. Save As “Moonsteel” and Apply.
+3. Note your scheme. If you customised it, use Save As to keep a copy.
+4. Select Normal Select, choose Browse and open one file from this list.
+5. Click Save As, give your new scheme a name and choose Apply.
 
-To undo, choose your original scheme in Pointers and click Apply.
-You can then delete the Moonsteel scheme and the extracted folder.
-The default Windows pointers are also available from the same menu.
+Theme                                File
+----------------------------------   ------------------
+Magic · Aster, still                 Magic.cur
+Magic · Aster, animated              Arrow.ani
+Fiery Warlord · Ember blade          Warlord.cur
+Matrix Glitch · Phosphor sight       Glitch.cur
+Blossom · Petal quill                Blossom.cur
+Kaleidoscope · Prism nib             Kaleidoscope.cur
+
+Aim with the centre dot on Glitch and the tip on the other designs.
+
+To undo, choose your previous scheme and Apply. You can then delete
+the new scheme and the extracted folder.
+
+Moonsteel   /   Full set
 
 Windows role                         File
 ----------------------------------   ------------------
