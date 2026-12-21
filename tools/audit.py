@@ -39,6 +39,11 @@ DLLS = {
 def check():
     sources = source_files(ROOT)
     problems = []
+    creator = "mattd333"
+    support = f"https://ko-fi.com/{creator}"
+    funding = sources.get(".github/FUNDING.yml")
+    if not funding or funding.read_text(encoding="utf-8").strip() != f"ko_fi: {creator}":
+        problems.append("GitHub sponsorship must point to the same creator as the demo")
     if (ROOT / ".git").exists():
         index = (
             subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
@@ -83,6 +88,8 @@ def check():
         if name.endswith(".md"):
             links = re.findall(r"\]\(([^)\s]+)\)", text)
             links.extend(re.findall(r'(?:href|src|srcset)="([^"]+)"', text))
+            if name == "README.md" and support not in links:
+                problems.append("README.md: check the Ko-fi link")
             for dest in links:
                 if dest.startswith(("https://", "#")):
                     continue
@@ -94,11 +101,14 @@ def check():
                     problems.append(f"{name}: unresolved documentation link {dest}")
         if name.endswith((".html", ".html.in")):
             if name == "docs/index.html":
-                text = text.replace(
-                    '<a id="windows" href="https://github.com/Matt-D333/wisp-effects/releases" '
-                    'target="_blank" rel="noopener noreferrer">',
-                    "<a>",
-                )
+                for label, url in (
+                    ("windows", "https://github.com/Matt-D333/wisp-effects/releases"),
+                    ("support", support),
+                ):
+                    link = f'<a id="{label}" href="{url}" target="_blank" rel="noopener noreferrer">'
+                    if text.count(link) != 1:
+                        problems.append(f"{name}: check the {label} link")
+                    text = text.replace(link, "<a>", 1)
             if re.search(
                 r'(?:src|href)="(?:https?:)?//|(?:fetch|XMLHttpRequest|WebSocket)\(',
                 text,

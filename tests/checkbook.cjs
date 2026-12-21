@@ -247,7 +247,8 @@ async function writing(browser, kind) {
   assert.equal(await p.getAttribute("[data-mix=mist]", "aria-pressed"), "true");
   assert(!await p.isChecked("#pointerAudio") && !await p.isChecked("#shortcutAudio"));
   assert.match(await p.textContent(".credit"), /@Matt-D333/);
-  assert.equal(await p.locator("#windows").count(), kind === "portable" ? 0 : 1);
+  for (const link of ["#windows", "#support"])
+    assert.equal(await p.locator(link).count(), kind === "portable" ? 0 : 1);
   assert(!traffic.some(x => x.includes("media/")));
   assert.equal(await p.evaluate(() => audioCheck.decoded.length), 0);
   await p.keyboard.type("A plain paragraph and a correction");
@@ -680,7 +681,7 @@ async function layout(browser, kind) {
       const result = await p.evaluate(() => {
         const bad = [];
         for (const el of document.querySelectorAll(
-                 "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice")) {
+                 "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice,footer,footer a")) {
           if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) bad.push(el.id || el.nodeName);
         }
         const field = document.getElementById("writing");
