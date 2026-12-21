@@ -30,14 +30,14 @@ function characterCell(field, mirror, canvas, index) {
 
 // The native LetterDust effect sweeps light under a new glyph and lifts
 // scattered fragments from the previous cell on deletion.
-function letterMagic(field, mirror, canvas, act, reduced) {
+function letterMagic(field, mirror, canvas, act, reduced, canCast) {
   const sparks = [];
   let removed, newLine = false;
   const cellAt = (index) => reduced.matches ? null : characterCell(field, mirror, canvas, index);
 
   field.onkeydown = (e) => {
     newLine = e.key === "Enter" && (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey);
-    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || newLine) return;
+    if (!canCast() || e.key !== "Enter" || e.isComposing || e.keyCode === 229 || newLine) return;
     e.preventDefault();
     if (!e.repeat) act("enter");
   };
@@ -45,7 +45,7 @@ function letterMagic(field, mirror, canvas, act, reduced) {
   field.onbeforeinput = (e) => {
     removed = null;
     if (e.isComposing) return;
-    if (e.inputType === "insertLineBreak" && !newLine) {
+    if (canCast() && e.inputType === "insertLineBreak" && !newLine) {
       // A phone keyboard can send a line break without a keydown.
       e.preventDefault();
       act("enter");

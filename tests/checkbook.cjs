@@ -50,15 +50,16 @@ const path = require("node:path");
       const editor = page.getByRole("textbox", { name: "Try typing here" });
       assert.equal(await editor.inputValue(), "");
       assert(await editor.evaluate((el) => el === document.activeElement));
-      assert(await page.locator("#cast").isDisabled());
+      for (const id of ["#cast", "#pips", "#phrase", "#hint"]) assert(await page.locator(id).isHidden());
+      assert(await page.locator("#gather").isDisabled());
       await page.keyboard.type("a practice phrase");
       assert.equal(await editor.inputValue(), "a practice phrase");
-      await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 10);
+      assert.equal(await page.evaluate(() => stored), 0);
       await page.evaluate(() => window.dispatchEvent(new Event("blur")));
       await page.waitForTimeout(150);
       await page.evaluate(() => window.dispatchEvent(new Event("focus")));
       await page.waitForTimeout(80);
-      assert.equal(await page.locator("#pips .lit").count(), 10);
+      assert.equal(await page.locator("#pips .lit").count(), 0);
       assert.equal(await page.evaluate(() => window.voices.length), 0);
       assert.doesNotMatch(await page.locator("body").innerText(), /a practice phrase/i);
       assert.equal(await page.locator("#mirror").textContent(), "");
@@ -72,7 +73,8 @@ const path = require("node:path");
       await page.keyboard.press("Shift+Enter");
       assert.equal(await editor.inputValue(), "a littl\n phrase");
       await page.keyboard.press("Enter");
-      assert.equal(await editor.inputValue(), "a littl\n phrase");
+      assert.equal(await editor.inputValue(), "a littl\n\n phrase");
+      assert(await page.evaluate(() => stored === 0 && release < 0));
       await page.locator("#clear").click();
       assert.equal(await editor.inputValue(), "");
       assert.equal(await page.getAttribute("#pips", "aria-valuenow"), "0");
@@ -111,8 +113,25 @@ const path = require("node:path");
         el.dispatchEvent(mobileEnter);
         return { glint, dust, afterErase, cast: mobileEnter.defaultPrevented && stored === 0 };
       });
-      assert(glow.glint && glow.dust && glow.cast);
-      assert(glow.afterErase > 0 && glow.afterErase < 0.12);
+      assert(glow.glint && glow.dust && !glow.cast);
+      assert.equal(glow.afterErase, 0);
+      await page.locator("#list button", { hasText: "Starfall" }).click();
+      await page.getByRole("button", { name: "Try Starfall" }).click();
+      assert(await page.locator("#pips").isVisible());
+      await page.keyboard.type("star light");
+      await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 10);
+      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await page.waitForTimeout(80);
+      assert.equal(await page.locator("#pips .lit").count(), 10);
+      assert(await editor.evaluate((el) => {
+        const mobileEnter = new InputEvent("beforeinput", { inputType: "insertLineBreak", cancelable: true });
+        el.dispatchEvent(mobileEnter);
+        return mobileEnter.defaultPrevented && stored === 0;
+      }));
+      assert.equal(await editor.inputValue(), "star light");
+      await page.locator("#clear").click();
       await page.locator("#gather").click();
       await page.waitForFunction(() => document.querySelectorAll("#pips .lit").length === 1);
       await page.locator("#veil").click();
@@ -239,11 +258,11 @@ const path = require("node:path");
       await playing();
       assert.equal(await page.locator("#list [aria-pressed=true]").count(), 1);
       assert.equal(await page.$eval("video", (el) => el.videoWidth), 672);
-      if (i === 0) {
+      if (i === 1) {
         await page.waitForFunction(() => window.voices.includes(14), null, { timeout: 5500 });
         await page.screenshot({ path: "book-motion.png" });
       }
-      if (i === 1) {
+      if (i === 0) {
         await page.waitForFunction(
           () => window.voices.includes(1.25) || window.voices.includes(1.625),
           null,
@@ -256,7 +275,7 @@ const path = require("node:path");
       await page.keyboard.press("Escape");
       assert(await page.$eval("video", (v) => v.paused));
       await page.evaluate(() => document.getElementById("still").decode());
-      if ([1, 7, 8, 9].includes(i)) await page.screenshot({ path: "book-" + i + ".png" });
+      if ([0, 7, 8, 9].includes(i)) await page.screenshot({ path: "book-" + i + ".png" });
     }
     await page.locator("#sound").click();
     await page.locator("#play").click();
@@ -290,6 +309,13 @@ const path = require("node:path");
     await page.screenshot({ path: "book-phone.png", fullPage: true });
     const writing = page.locator("#writing");
     await writing.focus();
+    await page.keyboard.type("A quiet star");
+    await page.keyboard.press("Enter");
+    assert.equal(await writing.inputValue(), "A quiet star\n");
+    assert(await page.locator("#cast").isHidden());
+    await page.locator("#clear").click();
+    await page.locator("#list button", { hasText: "Starfall" }).click();
+    await page.getByRole("button", { name: "Try Starfall" }).click();
     await page.keyboard.type("A quiet star");
     await page.locator("#cast").click();
     await page.waitForFunction(() => document.getElementById("phrase").textContent === "Starfall");
