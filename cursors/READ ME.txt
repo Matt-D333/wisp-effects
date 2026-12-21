@@ -1,0 +1,48 @@
+MOONSTEEL     ·     Wisp by @Matt-D333
+
+Aster is the slender wand at the heart of this set. Its top-left tip
+stays fixed while the light moves along the shaft.
+
+A separate, optional set of 17 Windows pointers. These files do not
+run Wisp or install anything. Open Moonsteel.html for an offline gallery.
+The large image shows the artwork and the small one shows the Windows file.
+
+Try just the arrow
+
+1. Extract the ZIP to a folder you intend to keep. Moving the files later
+   breaks Windows' references to them.
+2. Press Windows + R, enter main.cpl and open Pointers.
+3. Note your current scheme. If you customised it, use Save As first to
+   keep a copy you can return to.
+4. Select Normal Select, click Browse and choose Arrow.ani.
+5. Try the other roles below if you like. Save As “Moonsteel” and Apply.
+
+To undo, choose your original scheme in Pointers and click Apply.
+You can then delete the Moonsteel scheme and the extracted folder.
+The default Windows pointers are also available from the same menu.
+
+Windows role                         File
+----------------------------------   ------------------
+Normal Select                        Arrow.ani
+Help Select                          Help.cur
+Working in Background                AppStarting.ani
+Busy                                 Wait.ani
+Precision Select                     Crosshair.cur
+Text Select                          IBeam.cur
+Handwriting                          NWPen.cur
+Unavailable                          No.cur
+Vertical Resize                      SizeNS.cur
+Horizontal Resize                    SizeWE.cur
+Diagonal Resize 1 (NW–SE)            SizeNWSE.cur
+Diagonal Resize 2 (NE–SW)            SizeNESW.cur
+Move                                 SizeAll.cur
+Alternate Select                     UpArrow.cur
+Link Select                          Hand.ani
+Location Select                      Pin.cur
+Person Select                        Person.cur
+
+Each file includes 32, 40, 48, 56 and 64 pixel artwork. Windows selects
+a size. Appearance varies with display scaling and application settings.
+
+See LICENSE and NOTICE for credit, licence and warranty terms.
+The Wisp source archive contains the vector artwork and generator.

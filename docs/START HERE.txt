@@ -1,0 +1,45 @@
+WISP  /  MAGIC     ·     1.20.2     ·     Wisp by @Matt-D333
+Windows 11 on a 64-bit Intel or AMD processor
+
+Try it in your browser
+  Open Spellbook.html. Choose Try typing and press Enter to cast.
+  It works offline without opening Wisp.exe. The previews include bright
+  moving light. Escape stops the replay. Sound starts off.
+
+Use it on your desktop
+  1. Right-click the ZIP and choose Extract All. Keep the files together.
+  2. Open Wisp.exe and try the practice box. Choose Whisper for less
+     motion, Arcane for everyday use or Unleashed for a bigger release.
+  3. Choose Start Wisp. Open Notepad, type a paragraph and press Enter.
+
+Find the star near the clock, sometimes under the hidden icons arrow.
+  Click once       Pause or resume
+  Right-click      Spellbook controls, timed pause, app rules or Quit Wisp
+
+Right-click the star and open Spellbook controls to change the desktop.
+  Magic       Adjust intensity or use Whisper on battery.
+  Spells      Browse and replay 13 spells in this window.
+  Sound       Start low with Mist. Veil and Halo give a louder cast.
+              Mouse and shortcut sounds have separate switches, both off.
+  Effects     Switch individual effects on or off.
+  Workspace   Add an app exception or reset preferences.
+
+A quick correction or switch between ordinary apps keeps your fading light.
+Pause clears it. Your pause is saved with the rest of your preferences.
+
+The browser demo has separate settings. It never changes your desktop.
+For a single listen, choose Sound, then Hear a sample once in the tray.
+
+Before you start
+  This preview is unsigned. If Windows raises a warning, stop and check
+  the source. Keep protections enabled. No installer or admin access needed.
+  Wisp reacts to system-wide input rhythm, shortcut states, mouse and
+  touchpad activity, caret and selection positions and the active app.
+  Read PRIVACY.md for limits. Quit before sensitive work or if a game
+  is missed. Wisp never installs a cursor or creates a startup entry.
+
+To remove Wisp
+  Choose Quit Wisp. Remove any startup shortcut you made, then delete
+  the extracted folder. It includes your local Wisp.preferences.txt.
+
+The matching source is supplied separately. See LICENSE and NOTICE.

@@ -1,0 +1,108 @@
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
+"""Review boundaries of a source snapshot. The checks are tripwires, not a security guarantee."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+from package import source_files
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "art"))
+from sound import read_bank  # noqa: E402
+
+SECRET = re.compile(
+    r"-----BEGIN [\w ]*PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{32,}"
+    r"|\bgithub_pat_[A-Za-z0-9_]{50,}|\bsk-(?:proj-)?[A-Za-z0-9_-]{32,}"
+    r"|(?i:\b[a-z]:[\\/]users[\\/][^\\/\s]+[\\/]|/home/[a-z0-9._-]+/|/mnt/[a-z]/users/)"
+    r"|[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}\b"
+)
+APP_REVIEW = re.compile(
+    r"\b(?:System\.Net|WebClient|HttpClient|TcpClient|UdpClient|OpenClipboard|Clipboard|"
+    r"SetWindowsHookEx|SendInput|GetKeyboardState|ToUnicodeEx|GetWindowText|"
+    r"GetText|ReadProcessMemory|CopyFromScreen|BitBlt|RegistryKey|ProcessStartInfo\.Arguments)\b",
+)
+DLLS = {
+    "kernel32.dll",
+    "user32.dll",
+    "shcore.dll",
+    "gdi32.dll",
+    "psapi.dll",
+    "shell32.dll",
+}
+
+
+def check():
+    sources = source_files(ROOT)
+    problems = []
+    if (ROOT / ".git").exists():
+        index = (
+            subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+            .decode()
+            .split("\0")
+        )
+        if len(index) > 1:
+            for item in sorted(set(index[:-1]) ^ set(sources)):
+                problems.append(f"Git/source manifest mismatch: {item}")
+    for name, path in sources.items():
+        if name == "docs/media/magic.js":
+            read_bank(path)
+            continue
+        if path.suffix in {".png", ".webp", ".webm", ".wav"}:
+            prefix = {
+                ".png": b"\x89PNG",
+                ".webp": b"RIFF",
+                ".wav": b"RIFF",
+                ".webm": b"\x1a\x45\xdf\xa3",
+            }[path.suffix]
+            if not path.read_bytes().startswith(prefix):
+                problems.append(f"{name}: invalid media header")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if SECRET.search(text):
+            problems.append(f"{name}: review possible private path or credential")
+        if name.startswith("src/") and name.endswith(".cs"):
+            if APP_REVIEW.search(text):
+                problems.append(f"{name}: review new application capability")
+            for dll in re.findall(r'DllImport\("([^"]+)"', text):
+                if dll.lower() == "hid.dll" and name == "src/Input/Mouse.cs":
+                    continue
+                if dll.lower() == "winmm.dll" and name == "src/Sound/WaveOutput.cs":
+                    continue
+                if dll.lower() not in DLLS:
+                    problems.append(f"{name}: review added native library")
+            if "GetRawInputData(" in text and name != "src/Input/Mouse.cs":
+                problems.append(f"{name}: review a new raw input reader")
+            if "Process.Start(" in text and name != "src/App/Tray.cs":
+                problems.append(f"{name}: review new executable launch site")
+        if name.endswith(".md"):
+            for dest in re.findall(r"\]\(([^)\s]+)\)", text):
+                if dest.startswith(("https://", "#")):
+                    continue
+                target = (path.parent / unquote(dest.split("#")[0])).resolve()
+                if (
+                    not target.is_relative_to(ROOT)
+                    or target.relative_to(ROOT).as_posix() not in sources
+                ):
+                    problems.append(f"{name}: unresolved documentation link {dest}")
+        if name.endswith((".html", ".html.in")):
+            if re.search(
+                r'(?:src|href)="(?:https?:)?//|(?:fetch|XMLHttpRequest|WebSocket)\(',
+                text,
+            ):
+                problems.append(f"{name}: external resource or network call")
+            if "Content-Security-Policy" not in text and name != "tools/cover.html":
+                problems.append(f"{name}: missing offline content policy")
+    if problems:
+        sys.exit("\n".join(problems))
+    print(
+        f"{len(sources)} source files passed the project checks. Review the diff and artwork separately."
+    )
+
+
+if __name__ == "__main__":
+    check()

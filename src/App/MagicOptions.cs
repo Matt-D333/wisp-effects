@@ -1,0 +1,339 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace WispDesktop
+{
+    // The tray and the native Spellbook share these same switches. There is
+    // no browser-to-desktop bridge, config server or additional process.
+    internal sealed class MagicOptions : IDisposable
+    {
+        internal static readonly string[] Names = { "Whisper", "Arcane", "Unleashed" };
+        internal readonly ToolStripMenuItem sound, keys, hum, cast, dust, battery, motion;
+        internal readonly ToolStripMenuItem pointer, shortcuts;
+        internal readonly ToolStripMenuItem[] mixes = new ToolStripMenuItem[3];
+        internal static readonly string[] MixNames = { "Mist", "Veil", "Halo" };
+        internal int Mix { get; private set; }
+        readonly ToolStripMenuItem timbre;
+        internal readonly ToolStripMenuItem[] choices = new ToolStripMenuItem[3];
+        internal readonly ToolStripMenuItem intensity, volumeMenu, sounds, audition;
+        readonly ToolStripMenuItem[] levels = new ToolStripMenuItem[5];
+        readonly Preferences prefs;
+        readonly ToolStripMenuItem legacy;
+        readonly Action changed;
+        SoundTrack engine = new SoundTrack();
+        internal int Mode { get; private set; }
+        internal int Volume { get; private set; }
+        internal bool AutoQuiet { get; private set; }
+        internal bool Whisper
+        {
+            get {
+                return AutoQuiet || Mode == 0;
+            }
+        }
+        internal bool Strong
+        {
+            get {
+                return !AutoQuiet && Mode == 2;
+            }
+        }
+        internal bool Failed
+        {
+            get {
+                return engine.Failed;
+            }
+        }
+        internal bool Reduced { get; private set; }
+        internal bool SoundPreview;
+        internal bool Started
+        {
+            get {
+                return engine.Started;
+            }
+        }
+        double previewAt = -1;
+
+        internal void Mute()
+        {
+            engine.Stop();
+            previewAt = -1;
+            inactive = true;
+        }
+
+        internal static void Preview(SoundTrack track, double now, double time, int frame, double volume,
+                                     int mask)
+        {
+            double charge = Math.Min(1, time / 2.34);
+            track.Publish(now, frame >= 1 && frame <= 10 && frame != 3, frame == 3, time < 2.72 ? charge : 0,
+                          frame == 11 ? 1 : 0, volume, mask);
+        }
+
+        int previewBeat;
+        internal bool Enabled
+        {
+            get {
+                return sound.Checked && Volume > 0 && Mask != 0;
+            }
+        }
+        internal int Mask
+        {
+            get {
+                int parts = (keys.Checked ? MagicMix.Keys : 0) | (hum.Checked ? MagicMix.Air : 0) |
+                            (cast.Checked ? MagicMix.Cast : 0) | (dust.Checked ? MagicMix.Erase : 0) |
+                            (pointer.Checked ? MagicMix.Pointer : 0) |
+                            (shortcuts.Checked ? MagicMix.Shortcuts : 0);
+                return parts == 0 ? 0 : parts | (Mix == 0 ? MagicMix.Mist : Mix == 2 ? MagicMix.Halo : 0);
+            }
+        }
+        double nextCheck, blockedUntil;
+        bool inactive;
+
+        internal bool Suppressed(IntPtr owner, double now)
+        {
+            return audioOwner == owner && now < blockedUntil;
+        }
+
+        IntPtr audioOwner;
+
+        internal MagicOptions(ContextMenuStrip menu, Preferences saved, ToolStripMenuItem old, Action notify)
+        {
+            prefs = saved;
+            changed = notify;
+            legacy = old;
+            legacy.Visible = false;
+            intensity = new ToolStripMenuItem();
+            menu.Items.Add(intensity);
+            for (int i = 0; i < choices.Length; i++)
+            {
+                int v = i;
+                choices[i] = new ToolStripMenuItem(Names[i]);
+                choices[i].Click += delegate
+                {
+                    Select(v);
+                };
+                intensity.DropDownItems.Add(choices[i]);
+            }
+            intensity.DropDownItems.Add(new ToolStripSeparator());
+            battery = prefs.Option(intensity.DropDown, "Use Whisper on battery", false);
+            motion = prefs.Option(intensity.DropDown, "Respect reduced motion", true);
+            battery.CheckedChanged += delegate
+            {
+                nextCheck = 0;
+            };
+            motion.CheckedChanged += delegate
+            {
+                nextCheck = 0;
+            };
+
+            sounds = new ToolStripMenuItem("Sound");
+            menu.Items.Add(sounds);
+            sound = prefs.Option(sounds.DropDown, "Enable sound", false);
+            volumeMenu = new ToolStripMenuItem();
+            sounds.DropDownItems.Add(volumeMenu);
+            for (int i = 0; i < levels.Length; i++)
+            {
+                int percent = new[] { 10, 20, 35, 55, 80 }[i];
+                levels[i] = new ToolStripMenuItem(percent + "%");
+                levels[i].Click += delegate
+                {
+                    SetVolume(percent);
+                };
+                volumeMenu.DropDownItems.Add(levels[i]);
+            }
+            sounds.DropDownItems.Add(new ToolStripSeparator());
+            keys = prefs.Option(sounds.DropDown, "Key glints", true);
+            hum = prefs.Option(sounds.DropDown, "Charge harmony", true);
+            cast = prefs.Option(sounds.DropDown, "Enter release", true);
+            dust = prefs.Option(sounds.DropDown, "Backspace", true);
+            pointer = prefs.Option(sounds.DropDown, "Mouse and scroll", false);
+            shortcuts = prefs.Option(sounds.DropDown, "Shortcut spells", false);
+            sounds.DropDownItems.Add(new ToolStripSeparator());
+            timbre = new ToolStripMenuItem();
+            sounds.DropDownItems.Add(timbre);
+            for (int i = 0; i < mixes.Length; i++)
+            {
+                int id = i;
+                mixes[i] = new ToolStripMenuItem(MixNames[i], null, delegate { ChooseMix(id); });
+                timbre.DropDownItems.Add(mixes[i]);
+            }
+            Mix = prefs.Number("Sound mix", 0, 2);
+            sounds.DropDownItems.Add(new ToolStripSeparator());
+            audition = new ToolStripMenuItem("Hear a sample once", null, delegate { SoundPreview = true; });
+            sounds.DropDownItems.Add(audition);
+            sound.CheckedChanged += delegate
+            {
+                Stop();
+                ResetIfFailed();
+                Labels();
+            };
+            foreach (ToolStripMenuItem part in new[] { keys, hum, cast, dust, pointer, shortcuts })
+                part.CheckedChanged += delegate
+                {
+                    Stop();
+                };
+            Volume = prefs.Number("Sound volume", 35, 100);
+            Mode = prefs.Number("Intensity", legacy.Checked ? 0 : 1, 2);
+            Labels();
+        }
+
+        void Labels()
+        {
+            intensity.Text = "Intensity    " + (AutoQuiet ? "Whisper (auto)" : Names[Mode]);
+            sounds.Text = "Sound    " + (!sound.Checked ? "Off" : Failed ? "Unavailable" : Volume + "%");
+            timbre.Text = "Mix    " + MixNames[Mix];
+            for (int i = 0; i < mixes.Length; i++)
+                mixes[i].Checked = i == Mix;
+            volumeMenu.Text = "Volume    " + Volume + "%";
+            for (int i = 0; i < choices.Length; i++)
+                choices[i].Checked = i == Mode;
+            foreach (var item in levels)
+                item.Checked = item.Text == Volume + "%";
+        }
+
+        internal void ChooseMix(int id)
+        {
+            if (id < 0 || id >= mixes.Length || id == Mix)
+                return;
+            Stop();
+            Mix = id;
+            prefs.Number("Sound mix", Mix);
+            Labels();
+        }
+
+        internal void Select(int mode)
+        {
+            if (mode < 0 || mode > 2)
+                return;
+            Mode = mode;
+            legacy.Checked = mode == 0;
+            prefs.Number("Intensity", mode);
+            Labels();
+            changed();
+        }
+
+        internal void SetVolume(int volume)
+        {
+            Volume = Math.Max(0, Math.Min(100, volume));
+            if (Volume == 0)
+                Stop();
+            prefs.Number("Sound volume", Volume);
+            Labels();
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool SystemParametersInfoW(uint action, uint size, out int value, uint flags);
+
+        internal static bool MotionLimited()
+        {
+            try
+            {
+                int on;
+                return SystemParametersInfoW(0x1042, 0, out on, 0) && on == 0;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        internal void Refresh(double now)
+        {
+            if (now < nextCheck)
+                return;
+            nextCheck = now + 3;
+            bool old = AutoQuiet;
+            Reduced = motion.Checked && MotionLimited();
+            AutoQuiet = Reduced || (battery.Checked &&
+                                    SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline);
+            if (old != AutoQuiet || Failed)
+            {
+                Labels();
+                if (old != AutoQuiet)
+                    changed();
+            }
+        }
+
+        void ResetIfFailed()
+        {
+            if (Failed)
+            {
+                engine.Dispose();
+                engine = new SoundTrack();
+            }
+        }
+
+        internal void Listen(IntPtr owner, double now, bool tick, bool back, bool blocked, double energy,
+                             double release, Accent accent = Accent.None)
+        {
+            if (owner != audioOwner)
+            {
+                engine.Stop();
+                audioOwner = owner;
+                blockedUntil = 0;
+                previewAt = -1;
+            }
+            if (blocked)
+            {
+                blockedUntil = now + .9;
+                Stop();
+                return;
+            }
+            if (SoundPreview && (owner == IntPtr.Zero || blockedUntil > now))
+                SoundPreview = false;
+            if (SoundPreview)
+            {
+                ResetIfFailed();
+                SoundPreview = false;
+                previewAt = now;
+                previewBeat = 0;
+            }
+            if (previewAt >= 0 && owner != IntPtr.Zero && blockedUntil <= now && !Failed)
+            {
+                double t = now - previewAt;
+                int beat = Math.Min(11, 1 + (int)(t / .272));
+                if (t < 4.76 && !back && !tick && release == 0)
+                {
+                    Preview(engine, now, t, beat != previewBeat ? beat : 0,
+                            Practice.Gain(Whisper ? 0 : Mode, Volume), Mask);
+                    previewBeat = beat;
+                    return;
+                }
+                Mute();
+            }
+            if (blockedUntil > now || owner == IntPtr.Zero || !Enabled || Failed)
+            {
+                if (!inactive || engine.Busy)
+                    engine.Stop();
+                inactive = true;
+                return;
+            }
+            inactive = false;
+            double gain = Practice.Gain(Whisper ? 0 : Mode, Volume);
+            engine.Publish(now, tick, back, energy, release, gain, Mask, accent);
+        }
+
+        internal void Stop()
+        {
+            Mute();
+            SoundPreview = false;
+            inactive = true;
+        }
+
+        internal void Defaults()
+        {
+            sound.Checked = battery.Checked = pointer.Checked = shortcuts.Checked = false;
+            ChooseMix(0);
+            keys.Checked = hum.Checked = cast.Checked = dust.Checked = motion.Checked = true;
+            Select(1);
+            SetVolume(35);
+        }
+
+        public void Dispose()
+        {
+            engine.Dispose();
+        }
+    }
+}

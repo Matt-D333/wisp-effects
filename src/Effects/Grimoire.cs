@@ -1,0 +1,744 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Forms;
+
+namespace WispDesktop
+{
+    internal sealed partial class Grimoire : IDisposable
+    {
+        // Ask Windows for the native insertion point when there is one. Many custom
+        // editors don't publish a caret. In that case stay at the user's pointer.
+        [StructLayout(LayoutKind.Sequential)]
+        struct FocusInfo
+        {
+            internal int size, flags;
+            internal IntPtr active, focus, capture, owner, move, caret;
+            internal Native.Rect rect;
+        }
+
+        [DllImport("user32.dll")]
+        static extern bool GetGUIThreadInfo(uint id, ref FocusInfo info);
+        [DllImport("user32.dll")]
+        static extern bool ClientToScreen(IntPtr hwnd, ref Point point);
+
+        // Check only the class and ES_PASSWORD style. Native inputs can
+        // advertise this even when there is no visible caret.
+        static bool PasswordEdit(IntPtr control)
+        {
+            if (control == IntPtr.Zero || (Native.GetWindowLong(control, -16) & 0x20) == 0)
+                return false;
+            var name = new StringBuilder(96);
+            Native.GetClassName(control, name, name.Capacity);
+            return name.ToString().IndexOf("edit", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        internal static bool ProtectedInput(IntPtr front)
+        {
+            IntPtr unused;
+            return ProtectedInput(front, out unused);
+        }
+
+        internal static bool ProtectedInput(IntPtr front, out IntPtr control)
+        {
+            bool password;
+            return !TryField(front, out control, out password) || password;
+        }
+
+        // No stable native target is common inside the task switcher. Never
+        // draw there, and never equate a failed lookup with permission.
+        internal static bool TryField(IntPtr front, out IntPtr control, out bool password)
+        {
+            var q = new FocusInfo();
+            q.size = Marshal.SizeOf(q);
+            control = IntPtr.Zero;
+            password = false;
+            if (front == IntPtr.Zero || !GetGUIThreadInfo(0, ref q) || q.active != front)
+                return false;
+            control = q.focus;
+            password = PasswordEdit(q.focus) || (q.focus != q.caret && PasswordEdit(q.caret));
+            return true;
+        }
+
+        static Point? Caret(IntPtr front)
+        {
+            var q = new FocusInfo();
+            q.size = Marshal.SizeOf(q);
+            if (!GetGUIThreadInfo(0, ref q) || q.active != front || q.caret == IntPtr.Zero ||
+                q.rect.bottom <= q.rect.top || PasswordEdit(q.caret) || PasswordEdit(q.focus))
+                return null;
+            Point p = new Point(q.rect.left, q.rect.top + (q.rect.bottom - q.rect.top) / 2);
+            if (!ClientToScreen(q.caret, ref p) || Native.MonitorFromPoint(p, 0) == IntPtr.Zero)
+                return null;
+            return p;
+        }
+
+        internal static Rectangle NativeCell(IntPtr front)
+        {
+            bool blocked;
+            return NativeCell(front, out blocked);
+        }
+
+        internal static Rectangle NativeCell(IntPtr front, out bool blocked)
+        {
+            blocked = false;
+            var q = new FocusInfo();
+            q.size = Marshal.SizeOf(q);
+            if (!GetGUIThreadInfo(0, ref q) || q.active != front || q.caret == IntPtr.Zero)
+                return Rectangle.Empty;
+            if (PasswordEdit(q.caret) || PasswordEdit(q.focus))
+            {
+                blocked = true;
+                return Rectangle.Empty;
+            }
+            int height = q.rect.bottom - q.rect.top;
+            if (height < 4 || height > 155)
+                return Rectangle.Empty;
+            Point p = new Point(q.rect.left, q.rect.top + height / 2);
+            if (!ClientToScreen(q.caret, ref p))
+                return Rectangle.Empty;
+            Native.Rect frame;
+            if (!Native.GetWindowRect(front, out frame) || p.X < frame.left || p.X >= frame.right ||
+                p.Y < frame.top || p.Y >= frame.bottom)
+                return Rectangle.Empty;
+            var panel = Native.MonitorFromPoint(p, 0);
+            return panel == IntPtr.Zero
+                       ? Rectangle.Empty
+                       : LetterDust.Cell(p, height, q.rect.right - q.rect.left, Native.Scale(panel));
+        }
+
+        // Compute the cursor segment's intersection with the *shared* screen edge.
+        // dir is a clockwise quarter turn from travel to the right.
+        internal static bool Crossing(Rectangle a, Rectangle b, Point from, Point to, out Point at,
+                                      out int dir)
+        {
+            at = Point.Empty;
+            dir = 0;
+            if (!a.Contains(from) || !b.Contains(to))
+                return false;
+            bool across = a.Right == b.Left || a.Left == b.Right;
+            if (!across && a.Bottom != b.Top && a.Top != b.Bottom)
+                return false;
+            int lo = across ? Math.Max(a.Top, b.Top) : Math.Max(a.Left, b.Left);
+            int hi = across ? Math.Min(a.Bottom, b.Bottom) : Math.Min(a.Right, b.Right);
+            if (hi <= lo)
+                return false;
+            int seam = across ? Math.Max(a.Left, b.Left) : Math.Max(a.Top, b.Top);
+            double dx = to.X - from.X, dy = to.Y - from.Y;
+            double t = across ? (seam - from.X) / dx : (seam - from.Y) / dy;
+            int pos = (int)Math.Round(across ? from.Y + t * dy : from.X + t * dx);
+            pos = Math.Max(lo, Math.Min(hi - 1, pos));
+            dir = across ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+            at = across ? new Point(seam, pos) : new Point(pos, seam);
+            return true;
+        }
+
+        readonly Chords chords = new Chords();
+        readonly WheelRush rush = new WheelRush();
+        readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
+
+        internal void ConfigurePad(Buttons mouse)
+        {
+            mouse.SetPad(rain.Checked);
+            rain.CheckedChanged += delegate
+            {
+                mouse.SetPad(rain.Checked);
+                rush.Reset();
+                mouse.TakeScroll();
+                foreach (var f in live)
+                    if (f.kind == Rite.Lightning)
+                        f.Stop();
+            };
+        }
+
+        internal bool Erasing { get; private set; }
+        internal bool Blocked { get; private set; }
+        internal bool Strong;
+        internal bool HearErase;
+        internal ToolStripMenuItem[] Effects
+        {
+            get {
+                return new[] { transfer, rewind, seal, rift, rain, gate, erase };
+            }
+        }
+        bool tourPending;
+        internal readonly ToolStripMenuItem Menu, tourItem, one;
+
+        internal Grimoire(ContextMenuStrip menu, Preferences prefs, Action resume)
+        {
+            art = Lumen.Shared;
+            live = new[] { new Flash(art, 1), new Flash(art, 2), new Flash(art, 3) };
+            crystal = new Flash(art, 4);
+            var spells = Menu = new ToolStripMenuItem("Everyday spells");
+            var sub = new ToolStripDropDownMenu { ShowImageMargin = false, ShowCheckMargin = true };
+            spells.DropDown = sub;
+            menu.Items.Add(spells);
+            transfer = prefs.Option(sub, "Arcane transfer    Ctrl+C / V", true);
+            rewind = prefs.Option(sub, "Time reversal    Ctrl+Z", true);
+            seal = prefs.Option(sub, "Golden seal    Ctrl+S", true);
+            rift = prefs.Option(sub, "Teleport    Alt+Tab", true);
+            rain = prefs.Option(sub, "Meteor shower    Scroll", true);
+            gate = prefs.Option(sub, "Portals    Cross monitors", true);
+            erase = prefs.Option(sub, "Backspace sparks", true);
+            // Keep the original preference keys stable when the labels evolve.
+            sub.ShowItemToolTips = true;
+            Guide(transfer, "Arcane transfer", "Ctrl+C / Ctrl+V",
+                  "Copy winds threads into a small light beside the pointer. Paste releases two sprays of " +
+                      "ice and violet at the text cursor, or beside the pointer.");
+            Guide(rewind, "Time reversal", "Ctrl+Z",
+                  "A violet dial runs backwards and nearby trail sparks retrace their path.");
+            Guide(seal, "Golden seal", "Ctrl+S",
+                  "A small seal of gold and violet closes around a star. The shortcut alone cannot confirm " +
+                      "that the file was saved.");
+            Guide(rift, "Dimension rift", "Alt+Tab",
+                  "Release Alt to open a thin, brief seam of light across the destination screen.");
+            Guide(erase, "Letter dust", "Backspace",
+                  "The cell at the text cursor dissolves into dust. Hold Backspace to leave a trail. No " +
+                      "effect appears if the app hides its cursor position.");
+            Guide(rain, "Scroll lightning", "Scroll",
+                  "Turn the wheel or slide two fingers vertically on a supported precision touchpad. " +
+                      "Two small forks of lightning travel beside the pointer.");
+            Guide(
+                gate, "Portals", "Cross monitors",
+                "A split violet and blue portal opens where the pointer travels between adjacent monitors.");
+            sub.Items.Add(new ToolStripSeparator());
+            tourItem = new ToolStripMenuItem("Preview all seven", null, delegate {
+                if (resume != null)
+                    resume();
+                tourPending = true;
+            });
+            sub.Items.Add(tourItem);
+            one = new ToolStripMenuItem("Preview one");
+            sub.Items.Add(one);
+            ToolStripMenuItem[] items = { transfer, rewind, seal, rift, rain, gate, erase };
+            for (int i = 0; i < items.Length; i++)
+            {
+                int start = i == 0 ? 1 : i + 2;
+                one.DropDownItems.Add(items[i].Text, null, delegate {
+                    if (resume != null)
+                        resume();
+                    selected = start;
+                });
+            }
+        }
+
+        static void Guide(ToolStripMenuItem item, string name, string shortcut, string details)
+        {
+            item.Text = name;
+            item.ShowShortcutKeys = true;
+            item.ShortcutKeyDisplayString = shortcut;
+            item.ToolTipText = details;
+        }
+
+        int selected, limit;
+        int Enabled
+        {
+            get {
+                return (transfer.Checked ? 3 : 0) | (rewind.Checked ? 4 : 0) | (seal.Checked ? 8 : 0) |
+                       (rift.Checked ? 16 : 0) | (erase.Checked || HearErase ? 32 : 0);
+            }
+        }
+
+        // Tiny, non-activating layers are pooled. Reuse the oldest slot in a storm.
+        sealed class Flash : IDisposable
+        {
+            internal readonly Layer panel;
+            readonly Lumen art;
+            internal double birth, span;
+            internal Point center;
+            internal float scale;
+            internal Rite kind;
+            internal int dir;
+            internal bool mirror;
+            int lastFrame = -1;
+            Point lastCenter;
+            float lastDpi;
+            bool lastSubtle;
+
+            internal Flash(Lumen book, int i)
+            {
+                art = book;
+                panel = new Layer("Wisp Everyday " + i);
+            }
+
+            internal void Stop()
+            {
+                span = 0;
+                lastFrame = -1;
+                panel.Hide();
+            }
+
+            internal void Start(Rite action, Point pt, float dpi, double now, int direction,
+                                bool reflection = false)
+            {
+                if (panel.Displayed)
+                    panel.Hide();
+                birth = now;
+                kind = action;
+                center = pt;
+                scale = dpi;
+                dir = direction;
+                mirror = reflection;
+                span = Lumen.Duration(action);
+                lastFrame = -1;
+            }
+
+            internal void Render(double t, bool subtle)
+            {
+                if (span == 0 || t < birth)
+                    return;
+                double u = (t - birth) / span;
+                if (u >= 1)
+                {
+                    Stop();
+                    return;
+                }
+                int frame = art.Nearest(kind, u);
+                if (frame == lastFrame && center == lastCenter && scale == lastDpi && subtle == lastSubtle)
+                    return;
+                art.Display(panel, kind, frame, dir, mirror, center, scale, subtle);
+                lastFrame = frame;
+                lastCenter = center;
+                lastDpi = scale;
+                lastSubtle = subtle;
+            }
+
+            public void Dispose()
+            {
+                panel.Dispose();
+            }
+        }
+
+        readonly Lumen art;
+        readonly Flash[] live;
+        readonly Flash crystal;
+        PanelMetric screen;
+        Point mouse;
+        double last, refresh, lastGate = -1, nextDemo;
+        int demo;
+        double switchDue = -1;
+        bool active, tracking;
+        readonly Flickers flicker = new Flickers();
+        // Sample only the foreground editor, after the application's edit. Geometry
+        // is transient. Nothing here decodes keyboard packets or asks for text.
+        readonly CaretLocator locator = new CaretLocator();
+        IntPtr erasingIn;
+        double lookup = -1, lastPress = -1, lastEmission = -1, expires, again, backoff;
+        int misses;
+        bool writing;
+        internal Rectangle LatestLetter
+        {
+            get {
+                return previousCell;
+            }
+        }
+        Rectangle previousCell;
+
+        void CancelDust()
+        {
+            locator.Cancel();
+            flicker.EndErase();
+            erasingIn = IntPtr.Zero;
+            lookup = lastPress = lastEmission = -1;
+            previousCell = Rectangle.Empty;
+            misses = 0;
+            backoff = again = 0;
+        }
+
+        void Emit(Rectangle cell, double now)
+        {
+            if (cell.IsEmpty)
+                return;
+            if (writing)
+                cell.X -= cell.Width;
+            bool changed = previousCell.IsEmpty || Math.Abs(previousCell.X - cell.X) > 1 ||
+                           Math.Abs(previousCell.Y - cell.Y) > 2;
+            if (!changed)
+                return;
+            // Fill a gap left by a fast burst. Never bridge a word jump or line wrap.
+            if (!previousCell.IsEmpty && now - lastEmission < .155 &&
+                Math.Abs(previousCell.Y - cell.Y) < cell.Height * .37)
+            {
+                int distance = previousCell.X - cell.X;
+                int advance = writing ? -distance : distance;
+                if (advance > 1.68 * cell.Width && advance < cell.Width * 4.65 &&
+                    Math.Abs(previousCell.Width - cell.Width) <= 1)
+                {
+                    int n = Math.Min(4, (int)Math.Round((double)advance / cell.Width));
+                    for (int k = n - 1; k > 0; k--)
+                    {
+                        var part = cell;
+                        part.X += (int)Math.Round((double)distance * k / n);
+                        flicker.Crumble(part, now - k * .012, writing);
+                    }
+                }
+            }
+            flicker.Crumble(cell, now, writing);
+            previousCell = cell;
+            lastEmission = now;
+        }
+
+        void TrackDust(IntPtr focus, double t, bool pressed, bool held, bool inkOn, bool pulse)
+        {
+            bool eraseNow = erase.Checked && (pressed || held);
+            bool typeNow = inkOn && pulse && !pressed && !held;
+            bool request = eraseNow || typeNow;
+            if (erasingIn != IntPtr.Zero && (focus != erasingIn || !(writing ? inkOn : erase.Checked)))
+                CancelDust();
+            if (request)
+            {
+                if (erasingIn == IntPtr.Zero || writing != typeNow)
+                {
+                    locator.Cancel();
+                    previousCell = Rectangle.Empty;
+                    writing = typeNow;
+                    erasingIn = focus;
+                    backoff = 0;
+                    misses = 0;
+                    again = 0;
+                    lookup = -1;
+                }
+                if (typeNow || pressed || lastPress < 0)
+                {
+                    lastPress = t;
+                    if (lookup < 0)
+                        lookup = t + .010;
+                }
+                expires = t + .174;
+            }
+            if (erasingIn == IntPtr.Zero)
+                return;
+            var r = locator.Take(focus, t);
+            if (r != null && t <= expires)
+            {
+                if (r.blocked)
+                {
+                    Blocked = true;
+                    CancelDust();
+                    return;
+                }
+                if (!r.cell.IsEmpty)
+                {
+                    misses = 0;
+                    Emit(r.cell, t);
+                }
+                else if (++misses >= 2)
+                {
+                    // Back off when a custom app doesn't expose an insertion point.
+                    backoff = t + .40;
+                    misses = 0;
+                }
+            }
+            if (t > expires)
+            {
+                if (!flicker.Erasing)
+                    CancelDust();
+                return;
+            }
+            if (held && lookup < 0)
+                lookup = t;
+            if (lookup < 0 || t < lookup || t < again || t < backoff || locator.Pending)
+                return;
+            bool blockedField;
+            Rectangle cell = NativeCell(focus, out blockedField);
+            if (blockedField)
+            {
+                Blocked = true;
+                CancelDust();
+                return;
+            }
+            bool native = !cell.IsEmpty;
+            if (native)
+            {
+                Emit(cell, t);
+            }
+            else if (!locator.Request(focus, t, writing))
+                return;
+            again = t + (native ? .013 : .035);
+            // Allow for delayed redraw after a pulse. Stationary cells never retrigger.
+            lookup = held ? t + (native ? .021 : .04) : t - lastPress < .045 ? t + .053 : -1;
+        }
+
+        internal bool Busy
+        {
+            get {
+                return active || demo != 0 || flicker.Busy || erasingIn != IntPtr.Zero || switchDue >= 0 ||
+                       chords.Switching;
+            }
+        }
+
+        internal bool Pulse()
+        {
+            if (!tracking)
+                return false;
+            bool held = chords.Deleting;
+            chords.Poll(Enabled);
+            return held || chords.Deleting;
+        }
+
+        internal bool RiftEnabled
+        {
+            get {
+                return rift.Checked;
+            }
+        }
+        internal bool Switching
+        {
+            get {
+                return chords.Switching;
+            }
+        }
+        internal Accent SoundCue { get; private set; }
+
+        internal void Collect(ref InputFrame input)
+        {
+            chords.Poll(Enabled);
+            input.commands = chords.Take();
+            input.deleting = chords.Deleting;
+        }
+
+        internal void DropPreviews()
+        {
+            selected = 0;
+            tourPending = false;
+        }
+
+        internal void Stop()
+        {
+            SoundCue = Accent.None;
+            Erasing = Blocked = false;
+            foreach (var x in live)
+                x.Stop();
+            flicker.Stop();
+            switchDue = -1;
+            CancelDust();
+            crystal.Stop();
+            chords.Clear();
+            rush.Reset();
+            active = tracking = false;
+            screen = new PanelMetric();
+            demo = 0;
+        }
+
+        void Cast(Rite kind, Point at, float dpi, double t, int dir)
+        {
+            Flash free = null, oldest = live[0], rainSlot = null;
+            foreach (var x in live)
+            {
+                if (x.span == 0 || t >= x.birth + x.span)
+                {
+                    if (free == null)
+                        free = x;
+                    continue;
+                }
+                if (x.birth + x.span < oldest.birth + oldest.span)
+                    oldest = x;
+                if (x.kind == Rite.Lightning)
+                    rainSlot = x;
+            }
+            // Reuse one layer for the entire scroll stream. A shortcut can always
+            // displace it, but scroll lightning never displaces a shortcut.
+            if (kind == Rite.Lightning && rainSlot == null && free == null)
+                return;
+            Flash slot = kind == Rite.Lightning ? rainSlot ?? free : free ?? rainSlot ?? oldest;
+            // A 180 degree turn plus an X reflection is a vertical flip.
+            // The branches keep the same positions when the scroll reverses.
+            slot.Start(kind, at, dpi, t, dir, kind == Rite.Lightning && dir < 0);
+        }
+
+        static Point Middle(Rectangle b)
+        {
+            return new Point(b.Left + b.Width / 2, b.Top + b.Height / 2);
+        }
+
+        static float Dpi(Point p, PanelMetric screen)
+        {
+            return screen.bounds.Contains(p) ? screen.scale : Native.Scale(Native.MonitorFromPoint(p, 2));
+        }
+
+        static readonly Rite[] tour = { Rite.Gather, Rite.Scatter,   Rite.Rewind, Rite.Seal,
+                                        Rite.Rift,   Rite.Lightning, Rite.Gate,   Rite.Ember };
+
+        internal static double DemoSpacing(Rite kind)
+        {
+            return kind == Rite.Gather  ? 1.21
+                   : kind == Rite.Rift  ? .47
+                   : kind == Rite.Ember ? .55
+                                        : Lumen.Duration(kind) + .12;
+        }
+
+        void Preview(double t)
+        {
+            bool all = tourPending;
+            tourPending = false;
+            if (all || selected != 0)
+            {
+                demo = all ? 1 : selected;
+                limit = all ? tour.Length : Math.Max(2, selected);
+                selected = 0;
+                nextDemo = t;
+                crystal.Stop();
+                flicker.Stop();
+                foreach (Flash x in live)
+                    x.Stop();
+            }
+            if (demo == 0 || t < nextDemo)
+                return;
+            Rite kind = tour[demo - 1];
+            Point p = Middle(screen.work);
+            if (kind == Rite.Gather)
+            {
+                p.X -= (int)(68 * screen.scale);
+                crystal.Start(Rite.Ember, p, screen.scale, t + .48, 0);
+            }
+            if (kind == Rite.Scatter)
+            {
+                crystal.Stop();
+                p.X += (int)(68 * screen.scale);
+            }
+            if (kind == Rite.Rift)
+                flicker.Open(screen, t);
+            else if (kind == Rite.Ember)
+                flicker.Example(p, screen.scale, t);
+            else
+                Cast(kind, p, screen.scale, t, kind == Rite.Lightning ? 1 : 0);
+            nextDemo = t + DemoSpacing(kind);
+            if (++demo > limit)
+                demo = 0;
+        }
+
+        internal void Step(double t, Point pt, bool visible, IntPtr display, IntPtr focus, InputFrame input,
+                           bool subtle, Field field, bool inkOn)
+        {
+            SoundCue = Accent.None;
+            Erasing = Blocked = false;
+            if (focus == IntPtr.Zero || (tracking && t - last > .3))
+                Stop();
+            if (focus == IntPtr.Zero)
+                return;
+            int commands = input.commands, delta = input.wheel;
+            bool inkPulse = input.ink && !input.enter;
+            bool changed = display != screen.display;
+            if (changed || t >= refresh)
+            {
+                var m = PanelMetric.Measure(display);
+                if (m.scale <= 0)
+                {
+                    Stop();
+                    return;
+                }
+                if (changed && tracking && visible && gate.Checked && t - lastGate > .25 && t - last < .14)
+                {
+                    Point at;
+                    int dir;
+                    if (Crossing(screen.bounds, m.bounds, mouse, pt, out at, out dir))
+                    {
+                        Cast(Rite.Gate, at, Math.Min(m.scale, screen.scale), t, dir);
+                        lastGate = t;
+                        SoundCue = Accent.Portal;
+                    }
+                }
+                screen = m;
+                refresh = t + 2;
+            }
+            mouse = pt;
+            last = t;
+            tracking = true;
+            Erasing = (erase.Checked || HearErase) && ((commands & Chords.Erase) != 0 || input.deleting);
+            float scale = screen.scale * (Strong && !subtle ? 1.12f : 1f);
+            if ((commands & Chords.Copy) != 0)
+            {
+                SoundCue = Accent.Copy;
+                Cast(Rite.Gather, pt, scale, t, 0);
+                crystal.Start(Rite.Ember, pt, scale, t + .401, 0);
+            }
+            if ((commands & Chords.Paste) != 0)
+            {
+                crystal.Stop();
+                var target = Caret(focus) ?? pt;
+                SoundCue = Accent.Paste;
+                Cast(Rite.Scatter, target, Dpi(target, screen), t, 0);
+            }
+            if ((commands & Chords.Undo) != 0)
+            {
+                SoundCue = Accent.Undo;
+                field.Rewind(pt, scale, t);
+                Cast(Rite.Rewind, pt, scale, t, 0);
+            }
+            if ((commands & Chords.Save) != 0)
+            {
+                SoundCue = Accent.Save;
+                Cast(Rite.Seal, pt, scale, t, 0);
+            }
+            if ((commands & Chords.Switch) != 0)
+                switchDue = t + .018;
+            if (switchDue >= 0 && t >= switchDue)
+            {
+                if (t - switchDue < .12 && rift.Checked && !chords.Switching)
+                {
+                    SoundCue = Accent.Switch;
+                    flicker.Open(PanelMetric.Measure(Native.MonitorFromWindow(focus, 2)), t);
+                }
+                switchDue = -1;
+            }
+            TrackDust(focus, t, (commands & Chords.Erase) != 0, input.deleting, inkOn,
+                      inkPulse && commands == 0);
+            int dirRain = rain.Checked ? rush.Add(delta, t) : 0;
+            if (dirRain != 0)
+            {
+                if (SoundCue == Accent.None)
+                    SoundCue = Accent.Scroll;
+                Cast(Rite.Lightning, pt, scale, t, dirRain);
+            }
+            else if (delta != 0 && rain.Checked)
+            {
+                // A moving pointer can leave the original scroll layer behind.
+                // Follow only while fresh scroll input is arriving.
+                foreach (var f in live)
+                    if (f.kind == Rite.Lightning && f.span > 0)
+                    {
+                        f.center = pt;
+                        f.scale = scale;
+                    }
+            }
+            Preview(t);
+            flicker.Render(t, subtle);
+            active = false;
+            foreach (var x in live)
+            {
+                x.Render(t, subtle);
+                active |= x.span > 0;
+            }
+            if (crystal.span > 0)
+            {
+                if (demo == 2)
+                {
+                    var origin = Middle(screen.work);
+                    double v = Math.Min(1, Math.Max(0, (t - crystal.birth) / .73));
+                    v = v * v * (3 - 2 * v);
+                    origin.X += (int)(scale * (-83 + 136 * v));
+                    origin.Y += (int)((16 - 29 * Math.Sin(Math.PI * v)) * scale);
+                    crystal.center = origin;
+                }
+                else
+                    crystal.center = pt;
+                crystal.scale = scale;
+                crystal.Render(t, subtle);
+                active |= crystal.span > 0;
+            }
+        }
+
+        public void Dispose()
+        {
+            locator.Cancel();
+            flicker.Dispose();
+            crystal.Dispose();
+            foreach (var x in live)
+                x.Dispose();
+        }
+    }
+}

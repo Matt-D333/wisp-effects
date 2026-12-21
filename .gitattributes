@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.webm binary
+*.webp binary
+*.gif binary
+*.png binary
+*.ico binary
+docs/media/magic.js -diff linguist-generated=true

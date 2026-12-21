@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Moonsteel · Wisp</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --base: #0e0c19;
+        --night: #181426;
+        --halo: #362451;
+        --line: #423457;
+        --weak: #c6bcd9;
+        --ink: #fcf5e6;
+        --gold: #f5d491;
+        --sel: #302441;
+        --focus: #e6d0ff;
+        --aura: rgba(175, 115, 246, 0.15);
+        --trim: #735a8f;
+      }
+      :root.day {
+        color-scheme: light;
+        --base: #f9f6f1;
+        --night: #fffcf5;
+        --halo: #e4dcf7;
+        --line: #d2c5b8;
+        --weak: #625470;
+        --ink: #281f3c;
+        --gold: #74451c;
+        --sel: #e7def4;
+        --focus: #492081;
+        --aura: rgba(101, 53, 172, 0.11);
+        --trim: #9676b3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background-repeat: no-repeat;
+        color: var(--ink);
+        background: radial-gradient(ellipse 80% 400px at 50% -100px, var(--halo), transparent), var(--base);
+        font:
+          15px/1.5 "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1100px;
+        margin: auto;
+        padding: 0 36px 32px;
+      }
+      header,
+      nav,
+      .meta {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      header {
+        justify-content: space-between;
+        padding: 25px 0 20px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: 1px solid transparent;
+        cursor: pointer;
+        background: none;
+        border-radius: 8px;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 3px;
+      }
+      nav button {
+        border-color: var(--line);
+        padding: 8px 15px;
+        font-size: 13px;
+        background: var(--base);
+      }
+      nav button:hover,
+      .slot:hover {
+        background: var(--sel);
+      }
+      nav button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .word {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font:
+          bold 11px/1.5 "Segoe UI",
+          sans-serif;
+        letter-spacing: 0.24em;
+        color: var(--gold);
+        text-transform: uppercase;
+      }
+      .word svg {
+        width: 29px;
+        height: 29px;
+      }
+      .plate {
+        display: grid;
+        grid-template-columns: 42% 58%;
+        align-items: center;
+        min-height: 254px;
+        position: relative;
+        border-block: 1px solid var(--line);
+        background: radial-gradient(ellipse 32% 120% at 23% 50%, var(--aura), transparent);
+      }
+      figure {
+        margin: 0;
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 250px;
+        isolation: isolate;
+      }
+      figure svg {
+        position: absolute;
+        width: min(100%, 380px);
+        height: 100%;
+        color: var(--trim);
+        z-index: -1;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      figure canvas {
+        width: 250px;
+        max-width: 100%;
+        height: auto;
+      }
+      h1 {
+        margin: 7px 0 10px;
+        font:
+          clamp(36px, 5.8vw, 65px) / 1.06 Georgia,
+          serif;
+        letter-spacing: -0.04em;
+      }
+      .copy {
+        padding: 25px 32px 25px 8px;
+        max-width: 540px;
+      }
+      p {
+        margin: 0;
+        color: var(--weak);
+        max-width: 48ch;
+      }
+      .meta {
+        margin-top: 10px;
+        color: var(--gold);
+        font-size: 13px;
+        min-height: 48px;
+        gap: 5px;
+      }
+      .num {
+        color: var(--gold);
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+      .slots {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        padding: 20px 0;
+        gap: 6px;
+        align-items: start;
+      }
+      .slot {
+        padding: 8px 4px;
+        width: 100%;
+        display: grid;
+        justify-items: center;
+        border-radius: 6px;
+        gap: 2px;
+      }
+      .slot[aria-pressed="true"] {
+        border-color: var(--trim);
+        background: var(--sel);
+      }
+      .slot span {
+        font-size: 13px;
+        line-height: 22px;
+        color: var(--weak);
+        text-align: center;
+      }
+      .slot[aria-pressed="true"] span {
+        color: var(--gold);
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 18px 0;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px 24px;
+        align-items: baseline;
+      }
+      footer p {
+        font-size: 13px;
+        max-width: 76ch;
+      }
+      footer b {
+        color: var(--ink);
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--weak);
+      }
+      @media (max-width: 820px) {
+        .slots {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .copy {
+          padding-right: 5px;
+        }
+        .slot span {
+          font-size: 12px;
+        }
+        main {
+          padding: 0 16px;
+        }
+        footer {
+          display: block;
+        }
+        .hint {
+          display: block;
+          margin-top: 8px;
+        }
+      }
+      @media (max-width: 600px) {
+        header {
+          gap: 9px;
+          flex-wrap: wrap;
+          padding: 14px 0;
+        }
+        .word {
+          font-size: 10px;
+          gap: 6px;
+        }
+        nav {
+          gap: 4px;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 6px 9px;
+        }
+        .plate {
+          grid-template-columns: 1fr;
+          background: radial-gradient(ellipse 70% 60% at 50% 29%, var(--aura), transparent);
+        }
+        figure {
+          height: 202px;
+        }
+        figure canvas {
+          width: 200px;
+        }
+        .copy {
+          text-align: center;
+          padding: 0 8px 15px;
+          margin: auto;
+        }
+        .meta {
+          justify-content: center;
+          margin-top: 2px;
+        }
+        .slots {
+          grid-template-columns: repeat(3, 1fr);
+          gap: 3px;
+        }
+        .slot {
+          padding: 6px 0;
+        }
+        .slot span {
+          font-size: 11px;
+        }
+        .hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="word"
+          ><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+            <path d="M19 2C17 15 14 18 2 20C15 22 17 25 19 38C21 25 24 22 36 20C23 18 21 15 19 2Z" />
+            <path d="M37 6A17 17 0 1 0 37 33A19 19 0 0 1 37 6" opacity=".8" /></svg
+          >Wisp</span
+        >
+        <nav aria-label="Preview">
+          <button id="tone">Light paper</button><button id="motion">Pause</button>
+        </nav>
+      </header>
+      <section class="plate" aria-label="Selected pointer">
+        <figure>
+          <svg viewBox="0 0 380 250" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+            <g id="r">
+              <path d="M12 125Q96 93 109 58T206 32M22 127Q86 150 109 192T209 214" opacity=".65" />
+              <path
+                d="M31 124Q127 139 105 89Q87 69 106 69C125 70 101 120 44 119M15 125Q72 138 116 183T206 217"
+                opacity=".42"
+              />
+              <path d="M39 113l2 9 8 1-8 2-2 8-2-8-9-2 9-1Z" fill="currentColor" stroke="none" />
+              <path d="M190 19a106 106 0 0 0 0 212" stroke-dasharray="1 8" opacity=".63" />
+            </g>
+            <use href="#r" transform="translate(380 250) rotate(180)" />
+            <circle cx="190" cy="125" r="90" opacity=".54" />
+            <circle cx="190" cy="125" r="95" stroke-dasharray="61 88.225" opacity=".63" />
+          </svg>
+          <canvas id="large" width="500" height="500" aria-hidden="true"></canvas>
+        </figure>
+        <div class="copy" aria-live="polite">
+          <div id="chapter" class="num">Moonsteel</div>
+          <h1 id="label">Aster</h1>
+          <p id="caption">
+            An ivory wand with a fixed needle tip. A spark travels up the silver thread from the amethyst.
+          </p>
+          <div class="meta">
+            <canvas width="48" height="48" id="small" aria-hidden="true"></canvas><span id="native"></span>
+          </div>
+        </div>
+      </section>
+      <div id="set" class="slots" role="group" aria-label="The seventeen pointers"></div>
+      <footer>
+        <p>
+          Preview only. To install, save your current scheme in <b>Mouse Properties → Pointers</b>, browse to
+          the extracted files and save as <b>Moonsteel</b>. To undo, reselect the saved scheme. The small
+          preview shows the Windows file. <br />Wisp by @Matt-D333 · GPLv3 only · See LICENSE and NOTICE.
+        </p>
+        <span class="hint">← → &nbsp; Browse &nbsp; · &nbsp; Space &nbsp; Pause</span>
+      </footer>
+      <noscript>Use a browser with local JavaScript enabled to play this offline preview.</noscript>
+    </main>
+    <script>
+      "use strict";
+      const images = __IMAGES__;
+      const catalogue = [
+        [
+          "Normal select",
+          "Aster",
+          "An ivory wand with a fixed needle tip. A spark travels up the silver thread from the amethyst.",
+        ],
+        ["Help", "Oracle", "The question mark sits beside the wand, leaving the tip clear."],
+        ["Working", "Conjure", "Three small lights circle above the wand while an application is starting."],
+        ["Busy", "Astrolabe", "Three lights orbit a still stone. Follow the gold one for a full revolution."],
+        ["Precision", "North star", "Four engraved tips point to a single pinprick of light."],
+        [
+          "Text select",
+          "Scribe",
+          "A fine silver line slips between the letters. The jewels stay outside the writing.",
+        ],
+        ["Handwriting", "Night quill", "A feather of folded moonlight meets the page at the gold nib."],
+        ["Unavailable", "Ember ward", "A copper band closes across the path."],
+        ["Vertical resize", "Northwind", "Two silver points stretch a window up or down."],
+        ["Horizontal resize", "Westwind", "The twin points follow the left or right edge."],
+        ["Diagonal ↖ ↘", "Dusk", "A pair of points along the falling diagonal."],
+        ["Diagonal ↗ ↙", "Dawn", "A pair of points along the rising diagonal."],
+        ["Move", "Compass", "Four tips share a small amethyst centre."],
+        ["Alternate", "Ascendant", "An upright silver point with a narrow handle."],
+        [
+          "Link select",
+          "Gauntlet",
+          "A little magic moves around the cuff. The tip of the raised finger stays steady.",
+        ],
+        ["Location", "Waystone", "A gold setting around a violet shard marks the spot."],
+        ["Person", "Seer", "A pair of silver eyes underneath a hood of midnight blue."],
+      ];
+      const get = (id) => document.getElementById(id),
+        all = get("set");
+      const buttons = [],
+        cache = [];
+      let active = 0,
+        stopped = matchMedia("(prefers-reduced-motion: reduce)").matches,
+        elapsed = 0,
+        then = 0,
+        frame = 0;
+      function img(uri) {
+        const im = new Image();
+        im.src = uri;
+        return im;
+      }
+      function paint(canvas, image, frame, size, bounds) {
+        const g = canvas.getContext("2d");
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        const [a, b, w, h] = bounds || [0, 0, size, size];
+        const f = bounds ? Math.min((canvas.width * 0.64) / w, (canvas.height * 0.64) / h) : 1;
+        g.imageSmoothingQuality = "high";
+        g.drawImage(
+          image,
+          a,
+          frame * size + b,
+          w,
+          h,
+          (canvas.width - w * f) / 2,
+          (canvas.height - h * f) / 2,
+          w * f,
+          h * f,
+        );
+      }
+      function bounds(sheet, n) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        for (let k = 0; k < n; k += Math.max(1, Math.floor(n / 10)))
+          g.drawImage(sheet, 0, k * 64, 64, 64, 0, 0, 64, 64);
+        const pixels = g.getImageData(0, 0, 64, 64).data;
+        let x = 64,
+          y = 64,
+          X = 0,
+          Y = 0;
+        for (let i = 0; i < 4096; i++)
+          if (pixels[4 * i + 3] > 18) {
+            const u = i % 64,
+              v = i >> 6;
+            x = Math.min(x, u);
+            X = Math.max(X, u);
+            y = Math.min(y, v);
+            Y = Math.max(Y, v);
+          }
+        return [x, y, X - x + 1, Y - y + 1];
+      }
+      function draw(now = 0, force = false) {
+        if (then && now) elapsed += Math.min(60, now - then);
+        then = now;
+        const tick = Math.floor(elapsed * 0.03);
+        for (let i = 0; i < cache.length; i++) {
+          const t = cache[i],
+            k = tick % t.count;
+          if (!force && k === t.k) continue;
+          t.k = k;
+          paint(buttons[i].firstChild, t.actual, k, 48);
+          if (active === i) {
+            const detail = t.detail[k];
+            if (detail && detail.complete && detail.naturalWidth) {
+              paint(
+                get("large"),
+                detail,
+                0,
+                384,
+                t.crop.map((z) => z * 6),
+              );
+            } else paint(get("large"), t.strip, k, 64, t.crop);
+            paint(get("small"), t.actual, k, 48);
+          }
+        }
+        if (!stopped && !document.hidden) frame = requestAnimationFrame(draw);
+      }
+      function start() {
+        cancelAnimationFrame(frame);
+        then = 0;
+        get("motion").textContent = stopped ? "Play" : "Pause";
+        draw(0, true);
+      }
+      function show(i, focus) {
+        active = (i + catalogue.length) % catalogue.length;
+        const [role, name, caption] = catalogue[active],
+          item = cache[active];
+        get("label").textContent = name;
+        get("caption").textContent = caption;
+        get("chapter").textContent = "Moonsteel  ·  " + String(active + 1).padStart(2, "0") + " / 17";
+        get("native").textContent =
+          role + "  ·  " + (item.count === 1 ? "Still" : (item.count / 30).toFixed(1) + " s loop");
+        buttons.forEach((b, k) => b.setAttribute("aria-pressed", String(k === active)));
+        if (focus) buttons[active].focus({ preventScroll: true });
+        start();
+      }
+      async function openGallery() {
+        for (const [i, data] of images.entries()) {
+          const t = {
+            count: data.count,
+            actual: img(data.actual),
+            strip: img(data.crop),
+            detail: data.detail.map(img),
+          };
+          await Promise.all([t.actual.decode(), t.strip.decode(), t.detail[0].decode()]);
+          t.crop = bounds(t.strip, t.count);
+          cache.push(t);
+          const b = document.createElement("button"),
+            c = document.createElement("canvas"),
+            s = document.createElement("span");
+          c.width = c.height = 48;
+          c.setAttribute("aria-hidden", "true");
+          s.textContent = catalogue[i][0];
+          b.append(c, s);
+          b.className = "slot";
+          b.onclick = () => show(i, false);
+          all.append(b);
+          buttons.push(b);
+        }
+        get("tone").onclick = () => {
+          get("tone").textContent = document.documentElement.classList.toggle("day")
+            ? "Dark velvet"
+            : "Light paper";
+        };
+        get("motion").onclick = () => {
+          stopped = !stopped;
+          start();
+        };
+        document.addEventListener("visibilitychange", start);
+        document.addEventListener("keydown", (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            show(active + (e.key === "ArrowRight" ? 1 : -1), true);
+          }
+          if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+            e.preventDefault();
+            get("motion").click();
+          }
+        });
+        show(0, false);
+      }
+      openGallery().catch(() => {
+        get("caption").textContent =
+          "Could not open the pointer artwork. Reopen the original Moonsteel.html file.";
+      });
+    </script>
+  </body>
+</html>

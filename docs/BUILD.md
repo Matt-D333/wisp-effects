@@ -1,0 +1,73 @@
+# Build Wisp
+
+The portable app targets Windows 11 x64 using C# and the .NET Framework 4.8 Windows Forms libraries. There is no installer, runtime package feed or persistent background service. Development produces three independent ZIPs and a checksum file under `.build/dist`.
+
+## Quick source checks
+
+With Python 3.10 or newer, check the source manifest, local documentation links and packaging fixtures from the repository root. These checks use disposable files and can run without a Windows desktop.
+
+```sh
+python3 -B tools/audit.py
+python3 -B tests/packaging.py
+```
+
+## From a Windows laptop
+
+Use a recent Ubuntu WSL environment with Windows interoperability enabled. Extract the source ZIP or clone the repository **on a Windows drive**. Work inside the Wisp source folder in WSL. The native compiler must be able to see the files.
+
+Install build dependencies in Ubuntu if needed. Python 3.10 or newer, g++ with C++17, OpenMP, librsvg and GdkPixbuf are sufficient for the release build. No third-party Python packages are needed.
+
+```sh
+sudo apt install python3 g++ librsvg2-2 libgdk-pixbuf-2.0-0
+python3 -B tools/build.py all
+```
+
+The full suite needs a signed-in Windows desktop. It exercises transparent layers outside the visible screen and a temporary hidden test window, samples pointer availability and hardware counters, and synthesises effect data. It sends no keystrokes or clicks. The build never launches the tray app or applies a cursor. To try your own build, extract the resulting Windows ZIP in a fresh writable folder.
+
+For a run with simulated input, use `python3 -B tools/build.py all --ci`. The [field tests](../tests/AutomationTests.cs) create empty, invisible controls on Windows. They exercise UI Automation through their own handles without inspecting the foreground app or playing audio. The [timing tests](../tests/AuroraChecks.cs) use a simulated clock to check Enter across delayed focus replies.
+
+## Separate stages
+
+| Command after `python3 -B tools/build.py` | Result |
+| --- | --- |
+| `art` | Linux. Render and check 13 indexed motion clips, validate the sound bank, generate the tray icon and assemble an offline Spellbook. |
+| `demo` | After `art`, use WSL and FFmpeg with libx264 and AAC to render a 20-second fictional writing session into `.build/tests/Wisp in motion.mp4`. Charge is accelerated. The renderer uses the desktop effects and mixer with no screen recording. |
+| `book` | Re-embed the checked-in media after changing the Spellbook. |
+| `cursors` | Linux. Draw the optional Moonsteel set and validate sizes, masks, animation and hotspots. |
+| `build` | Windows or WSL. Compile the tray app with warnings as errors. |
+| `test --ci` | Windows or WSL. Use synthetic fixtures, including the portable settings tests and native cursor loading if present. |
+| `test` | Windows desktop or WSL. Add actual window, display, input registration and pacing checks. |
+| `preview` | Collect both galleries into `.build/preview` with a single `START HERE.html` entry point. |
+| `galleries` | Run optional offline browser checks on both galleries and the preview. |
+| `pack` | Check source and output hashes against the last build, then assemble and verify only the allowlisted files. Requires both app and cursor outputs. |
+| `all` | Run art, cursors, build, test and pack in sequence. Browser checks are separate. |
+
+With separate Linux and Windows machines, run `art` and `cursors` on Linux. Copy only `.build/assets` to the same location in the same source revision on Windows, then run `py -3 -B tools/build.py build`, `test --ci` and `pack` in that order. Run the full desktop test before distributing.
+
+## Optional browser checks
+
+Use Node.js and Playwright with Chromium. Install them only for development. Run the following in WSL from the source root after generating the assets. Linux may need the browser's system dependencies.
+
+```sh
+npm install --no-save --no-package-lock --ignore-scripts --prefix .build/browser playwright@1.66.0
+.build/browser/node_modules/.bin/playwright install chromium
+export WISP_PLAYWRIGHT="$PWD/.build/browser/node_modules/playwright"
+python3 -B tools/build.py galleries
+```
+
+The checks open only local files in headless Chromium, turn away external page requests and test motion, keyboard controls, layout and navigation. For a different Chromium binary, set `WISP_CHROMIUM` to its path.
+
+## Changing the visuals
+
+- [Typing charge](../src/Effects/Charge.cs) controls the build-up and decay. [Starlight](../src/Drawing/Starlight.cs) draws the perimeter and release. [Aurora](../src/Effects/Aurora.cs) schedules the layers.
+- [The art generator](../art/forge.cpp) paints the indexed motion clips. [The decoder](../src/Drawing/ClipLibrary.cs) reuses their palettes and visible bounds. Run `art` again after changing generated artwork.
+- [Original sounds](SOUND.md) come from `art/sound.py`. The normal build validates the checked-in bank and uses it in both the app and the browser. Only `--render` replaces the tracked bank.
+- [The cursor generator](../cursors/moonsteel.py) builds original vectors, raster images and Windows containers. [The inspector](../cursors/inspect_set.py) decodes the result and builds the interactive gallery.
+- [The Spellbook](index.html) references the small files in `docs/media`. With FFmpeg including libvpx and libwebp installed, run `python3 -B tools/build.py refresh-media --chapters starfall lightning selection` on WSL to replace just those previews. Omit the chapter list to regenerate all 13. This uses the actual renderers with synthetic data. Then rerun `build`, `test`, `galleries` and `pack`.
+- Use `node tests/preview.cjs --cover` to regenerate [the cover](Wisp.png) from the Starfall still and [the cover template](../tools/cover.html). This requires the optional browser tools above.
+
+The Windows tests exercise the native mixer with generated inputs, without playing audio. The gallery checks include muted Web Audio playback, idling, keyboard navigation, reduced motion and narrow screens. Listen at a low level on the actual device before approving a mix.
+
+## Source and output boundaries
+
+Release inputs are listed in [the source manifest](../tools/source-files.txt). Update it in sorted order when adding or renaming files. The packer excludes local builds, preferences, temporary captures, editor state and version history. Build each release from a clean checkout. Keep the generated `.sha256` files beside the assets, including on a second build host. A changed source tree or replaced executable causes `pack` to reject a stale build. These checks detect mistakes. They provide no author authentication. Run `python3 -B tests/packaging.py` for an isolated regression test. Packaging normalises ZIP timestamps. The Windows Framework compiler generates a PE timestamp, a module ID and private implementation identifiers at each build. Even on one PC the EXE and app ZIP can have different hashes. Compare downloaded hashes with the matching release list. A fresh rebuild is a functional check. Fonts, compilers and graphics libraries can also affect artwork.

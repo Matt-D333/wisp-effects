@@ -1,0 +1,22 @@
+name: Visual or sound feedback or idea
+description: Tell us how an interaction feels or suggest an improvement.
+body:
+  - type: input
+    id: feature
+    attributes:
+      label: Which effect, sound or pointer?
+      placeholder: Starfall, scroll lightning, text cursor…
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make it feel better?
+      description: Describe the moment, what you expected to see or hear and what got in your way. No private screenshots needed.
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: Display and motion settings, if known
+      placeholder: Light background, 125% scaling, Whisper, sound at 20%

@@ -1,0 +1,12 @@
+.build/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.vs/
+.vscode/
+node_modules/
+Wisp.preferences.txt
+Wisp.preferences.txt.*.tmp
+Thumbs.db
+Desktop.ini
+.DS_Store

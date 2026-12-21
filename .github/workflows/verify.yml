@@ -1,0 +1,75 @@
+name: Verify Wisp
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  artwork:
+    name: Render and verify artwork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-2 libgdk-pixbuf-2.0-0
+      - name: Check the source manifest and links
+        run: python3 -B tools/audit.py
+      - name: Regenerate app and cursor artwork
+        run: |
+          python3 -B tools/build.py art
+          python3 -B tools/build.py cursors
+      - name: Prepare the browser fixtures
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --prefix .build/browser playwright@1.66.0
+          .build/browser/node_modules/.bin/playwright install chromium
+      - name: Exercise the browser previews
+        run: |
+          export WISP_PLAYWRIGHT="$PWD/.build/browser/node_modules/playwright"
+          python3 -B tools/build.py galleries
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-art
+          path: |
+            .build/assets/*.sha256
+            .build/assets/Wisp.ico
+            .build/assets/Spellbook.html
+            .build/assets/lumen.wfx
+            .build/assets/cursors/*.ani
+            .build/assets/cursors/*.cur
+            .build/assets/cursors/Moonsteel.html
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
+
+  windows:
+    name: Windows build and checks
+    needs: artwork
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: generated-art
+          path: .build/assets
+      - name: Validate stale-input and guide checks
+        run: python -B tests/packaging.py
+      - name: Check the public source list
+        run: python -B tools/audit.py
+      - name: Compile the portable app
+        run: python -B tools/build.py build
+      - name: Check effects, local preferences and native cursor files
+        run: python -B tools/build.py test --ci
+      - name: Check the package contents without publishing
+        run: python -B tools/build.py pack

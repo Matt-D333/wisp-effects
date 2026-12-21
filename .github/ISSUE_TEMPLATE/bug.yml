@@ -1,0 +1,32 @@
+name: Report a bug
+description: Share a small, safe example of something that went wrong.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Please omit private windows, account information, real typing and personal files. For security, use private reporting.
+  - type: input
+    id: version
+    attributes:
+      label: Wisp version or Moonsteel version
+      description: Right-click the tray star and choose About Wisp, or check the ZIP name.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      placeholder: Open a blank document, type for 20 seconds, then press Enter.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: display
+    attributes:
+      label: Windows version, screen scale and app
+      placeholder: Windows 11, laptop at 150%, Notepad, Arcane, sound off

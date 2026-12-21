@@ -1,0 +1,248 @@
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
+"""Assemble allowlisted release files and check the bytes recovered from each archive."""
+
+import re
+import stat
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+CURSORS = [
+    "Arrow.ani",
+    "Help.cur",
+    "AppStarting.ani",
+    "Wait.ani",
+    "Crosshair.cur",
+    "IBeam.cur",
+    "NWPen.cur",
+    "No.cur",
+    "SizeNS.cur",
+    "SizeWE.cur",
+    "SizeNWSE.cur",
+    "SizeNESW.cur",
+    "SizeAll.cur",
+    "UpArrow.cur",
+    "Hand.ani",
+    "Pin.cur",
+    "Person.cur",
+]
+
+
+def source_files(root: Path):
+    manifest = root / "tools/source-files.txt"
+    names = manifest.read_text(encoding="utf-8").splitlines()
+    if names != sorted(set(names)):
+        raise ValueError("Keep tools/source-files.txt sorted without duplicates.")
+    sources = {}
+    for name in names:
+        file = root / name
+        if (
+            not re.fullmatch(r"[A-Za-z0-9_. /-]+", name)
+            or ".." in name
+            or file.is_symlink()
+            or not file.is_file()
+            or file.resolve().relative_to(root).as_posix() != name
+            or name.startswith((".git/", ".build/"))
+            or file.suffix.lower()
+            in {".exe", ".dll", ".lnk", ".ps1", ".tmp", ".pdb", ".key", ".env", ".zip"}
+        ):
+            raise ValueError(f"Unexpected source file: {name}")
+        sources[name] = file
+    if not all(
+        x in sources
+        for x in (
+            "LICENSE",
+            "NOTICE",
+            "src/App/Program.cs",
+            "tools/source-files.txt",
+            "tools/build.py",
+            "tools/package.py",
+            "art/forge.cpp",
+            "art/sound.py",
+            "docs/media/magic.js",
+            "docs/index.html",
+            "cursors/moonsteel.py",
+        )
+    ):
+        raise ValueError("Incomplete source list.")
+    for folder, pattern in (("src", "*.cs"), ("docs/media", "*"), ("tests", "*.cs")):
+        for file in (root / folder).rglob(pattern):
+            if file.is_file() and file.relative_to(root).as_posix() not in sources:
+                raise ValueError(f"Missing in source manifest: {file.name}")
+    return sources
+
+
+# These local receipts catch stale build steps, including replacements with an
+# old executable. They document a build, not an identity or trust signature.
+def receipt_paths(root, build, stage):
+    assets = build / "assets"
+    if stage == "art":
+        return [
+            root / "art/forge.cpp",
+            root / "art/continuity.cpp",
+            root / "tools/icon.py",
+            assets / "Wisp.ico",
+            assets / "lumen.wfx",
+        ]
+    if stage == "book":
+        return [
+            root / "docs/index.html",
+            *sorted((root / "docs/media").glob("*")),
+            assets / "Spellbook.html",
+        ]
+    if stage == "cursors":
+        return [
+            root / "cursors/moonsteel.py",
+            root / "cursors/gallery.html.in",
+            *(assets / "cursors" / name for name in (*CURSORS, "Moonsteel.html")),
+        ]
+    if stage == "build":
+        return [
+            *source_files(root).values(),
+            assets / "art.sha256",
+            assets / "book.sha256",
+            build / "app/Wisp.exe",
+            build / "app/Spellbook.html",
+        ]
+    raise ValueError("Unknown build stage")
+
+
+def fingerprint(root, build, stage):
+    files = [
+        root / "tools/build.py",
+        root / "tools/package.py",
+        *receipt_paths(root, build, stage),
+    ]
+    stamp = sha256()
+    for file in files:
+        if file.is_symlink() or not file.is_file():
+            raise ValueError(f"Missing release input for {stage}: {file.name}")
+        identity = file.relative_to(root).as_posix().encode()
+        stamp.update(identity + b"\0" + sha256(file.read_bytes()).digest())
+    return stamp.hexdigest()
+
+
+def record(root, build, stage):
+    file = build / "assets" / (stage + ".sha256")
+    file.write_text(
+        fingerprint(root, build, stage) + "\n", encoding="ascii", newline="\n"
+    )
+
+
+def require(root, build, *stages):
+    for stage in stages:
+        file = build / "assets" / (stage + ".sha256")
+        if (
+            file.is_symlink()
+            or not file.is_file()
+            or file.read_text(encoding="ascii").strip()
+            != fingerprint(root, build, stage)
+        ):
+            raise ValueError(
+                f"Stale {stage} inputs or output. Run that step again before packing."
+            )
+
+
+def privacy_note(path):
+    # In the desktop archive, show source references as paths into the
+    # companion source ZIP. Keep all explanatory text and section headings.
+    note = path.read_text(encoding="utf-8")
+    note = re.sub(r"\[([^\]]+)\]\((src/[^)]+)\)", r"`\2`", note)
+    if re.search(r"\]\((?!https://|#)", note):
+        raise ValueError("Check portable privacy guide references.")
+    return note + "\nSource paths above refer to the matching Wisp source ZIP.\n"
+
+
+def write_zip(output, folder, files):
+    expected = {}
+    with ZipFile(output, "w") as z:
+        for name, file in sorted(files.items()):
+            if file.is_symlink() or not file.is_file():
+                raise ValueError(f"Missing release input or link: {name}")
+            entry = ZipInfo(f"{folder}/{name}", date_time=(1980, 1, 1, 0, 0, 0))
+            entry.create_system = 3
+            entry.external_attr = (stat.S_IFREG | 0o644) << 16
+            data = file.read_bytes()
+            if not data:
+                raise ValueError(f"Empty release input: {name}")
+            expected[entry.filename] = sha256(data).digest()
+            z.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+    with ZipFile(output) as z:
+        if z.namelist() != list(expected) or any(
+            sha256(z.read(k)).digest() != v for k, v in expected.items()
+        ):
+            raise ValueError(f"Archive verification failed: {output.name}")
+    print(output.name, len(expected), "files verified")
+
+
+def version_of(source):
+    return re.search(
+        r'AssemblyInformationalVersion\("(\d+\.\d+(?:\.\d+)?)"\)',
+        source["src/App/Program.cs"].read_text(encoding="utf-8"),
+    ).group(1)
+
+
+def pack(root, build):
+    require(root, build, "art", "book", "cursors", "build")
+    source = source_files(root)
+    legal = {k: source[k] for k in ("LICENSE", "NOTICE")}
+    version = version_of(source)
+    app = {
+        "Wisp.exe": build / "app/Wisp.exe",
+        "Spellbook.html": build / "app/Spellbook.html",
+        "START HERE.txt": source["docs/START HERE.txt"],
+        "PRIVACY.md": source["PRIVACY.md"],
+        **legal,
+    }
+    if (
+        app["Spellbook.html"].read_bytes()
+        != (build / "assets/Spellbook.html").read_bytes()
+    ):
+        raise ValueError("Spellbook changed. Run the build step again.")
+    if "Field notes · " + version not in app["Spellbook.html"].read_text(
+        encoding="utf-8"
+    ):
+        raise ValueError("Spellbook and application versions differ.")
+    with app["Wisp.exe"].open("rb") as exe:
+        if exe.read(2) != b"MZ":
+            raise ValueError("Missing Windows application.")
+    pointer = {
+        name: build / "assets/cursors" / name for name in (*CURSORS, "Moonsteel.html")
+    }
+    pointer.update({"READ ME.txt": source["cursors/READ ME.txt"], **legal})
+    out = build / "dist"
+    out.mkdir(exist_ok=True)
+    expected = {
+        f"Wisp-{version}-win-x64.zip",
+        f"Moonsteel-{version}-cursors.zip",
+        f"Wisp-{version}-source.zip",
+        "SHA256SUMS.txt",
+    }
+    if any(
+        f.name not in expected or f.is_symlink() or not f.is_file()
+        for f in out.iterdir()
+    ):
+        raise ValueError(
+            "Unexpected release files. Move the old dist folder aside first."
+        )
+    with TemporaryDirectory(dir=build) as tmp:
+        folder = Path(tmp)
+        app["PRIVACY.md"] = folder / "PRIVACY.md"
+        app["PRIVACY.md"].write_text(
+            privacy_note(source["PRIVACY.md"]), encoding="utf-8", newline="\n"
+        )
+        write_zip(folder / f"Wisp-{version}-win-x64.zip", "Wisp", app)
+        write_zip(folder / f"Moonsteel-{version}-cursors.zip", "Moonsteel", pointer)
+        write_zip(folder / f"Wisp-{version}-source.zip", f"Wisp-{version}", source)
+        hashes = "".join(
+            f"{sha256(file.read_bytes()).hexdigest()}  {file.name}\n"
+            for file in sorted(folder.glob("*.zip"))
+        )
+        (folder / "SHA256SUMS.txt").write_text(hashes, encoding="ascii", newline="\n")
+        require(root, build, "art", "book", "cursors", "build")
+        print(hashes)
+        for path in sorted(folder / name for name in expected):
+            path.replace(out / path.name)

@@ -1,0 +1,11 @@
+BasedOnStyle: Microsoft
+ColumnLimit: 110
+IndentWidth: 4
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+NamespaceIndentation: All
+SortIncludes: CaseSensitive
+SeparateDefinitionBlocks: Always
