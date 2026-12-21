@@ -64,6 +64,7 @@ def source_files(root: Path):
             "art/sound.py",
             "docs/media/magic.js",
             "docs/index.html",
+            "docs/letter-magic.js",
             "cursors/moonsteel.py",
         )
     ):
@@ -90,6 +91,7 @@ def receipt_paths(root, build, stage):
     if stage == "book":
         return [
             root / "docs/index.html",
+            root / "docs/letter-magic.js",
             *sorted((root / "docs/media").glob("*")),
             assets / "Spellbook.html",
         ]

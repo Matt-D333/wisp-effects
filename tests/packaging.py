@@ -69,6 +69,7 @@ def check(root):
         output / "app/Wisp.exe",
         output / "assets/lumen.wfx",
         root / "docs/index.html",
+        root / "docs/letter-magic.js",
         output / "assets/cursors/Arrow.ani",
         output / "assets/Spellbook.html",
         root / "tools/build.py",
@@ -79,7 +80,7 @@ def check(root):
     ]:
         reject(root, output, changed, changed.read_bytes())
         assert (folder / "SHA256SUMS.txt").read_bytes() == checksums
-    print("Eleven stale inputs rejected. Existing fixture archives unchanged.")
+    print("All stale inputs rejected. Existing fixture archives unchanged.")
 
 
 if __name__ == "__main__":

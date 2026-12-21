@@ -19,7 +19,9 @@ The app has no account, network client, analytics, crash uploader or automatic u
 
 ## Practice and replays
 
-The native practice box handles keys directed to that box. The browser practice page receives normal browser key events while focused. Both animate a response without composing or saving your words. Use made-up examples. The browser page cannot change desktop settings. **Spells** renders fictional examples in the controls window with desktop listeners suspended. **Workspace → Browser demo** opens the adjacent HTML file in your default browser. Its audio controls are independent. Windows and your browser may independently manage history or security checks.
+The browser demo displays what you type in its text box. It briefly lays out the text to locate each edit, then draws the effect using just the position and size. Wisp doesn’t store or transmit the text. **Clear** empties the box. **Escape** stops the effects and leaves your words in place. Use made-up examples. Your browser and keyboard may have their own history or suggestion features.
+
+The Windows welcome box reacts to key activity without composing your words. **Spells** shows fictional examples with desktop listeners suspended. **Workspace → Browser demo** opens the adjacent HTML file. The browser has separate audio controls and cannot change desktop settings.
 
 ## What stays on disk
 

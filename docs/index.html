@@ -179,20 +179,20 @@
       }
       main {
         display: grid;
-        grid-template-columns: 291px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 291px;
         column-gap: clamp(25px, 4vw, 62px);
         padding: clamp(15px, 2.5vh, 38px) 0;
       }
       aside {
-        grid-column: 1;
+        grid-column: 2;
         grid-row: 1;
       }
       article {
         grid-row: 1;
-        grid-column: 2;
+        grid-column: 1;
         min-width: 0;
       }
-      aside h1 {
+      aside h2 {
         font-size: 28px;
         display: flex;
         justify-content: space-between;
@@ -292,61 +292,103 @@
       #light {
         z-index: 2;
       }
-      #stage:focus-visible {
-        outline-offset: 3px;
-      }
       .stage.ready {
-        cursor: pointer;
+        height: clamp(350px, 46vh, 520px);
       }
       #ritual {
         position: absolute;
         inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        text-align: center;
-        padding: 14px;
-        pointer-events: none;
+        display: grid;
+        justify-items: center;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: clamp(9px, 1.5vh, 20px);
+        padding: clamp(20px, 2.7vh, 32px) 8% clamp(24px, 3.3vh, 36px);
       }
-      #phrase {
-        font: 400 clamp(24px, 2.4vw, 38px) / 1.15 var(--display);
-        text-shadow: 0 2px 12px var(--deep);
+      #gather {
+        border-radius: 50%;
       }
-      #hint {
-        font-size: 14px;
-        color: #d5ccea;
-        max-width: 95%;
-        text-shadow: 0 1px 4px var(--deep);
+      #gather:hover {
+        filter: brightness(1.24);
       }
       #sigil {
-        width: clamp(76px, 14vh, 152px);
-        height: clamp(76px, 14vh, 152px);
-        margin-bottom: 3px;
+        width: clamp(62px, 9vh, 98px);
+        height: clamp(62px, 9vh, 98px);
         color: #ffdf9f;
         filter: drop-shadow(0 0 13px #ffce6859);
       }
-      #pips {
-        margin-top: 16px;
+      .paper {
+        width: 100%;
+        min-width: 0;
+        position: relative;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        background: linear-gradient(155deg, #18142bed, #100e20e0);
+        border: 1px solid #b695ed80;
+        border-radius: 12px;
+        box-shadow: 0 6px 32px #09071185, inset 0 1px 12px #c39bff08;
+      }
+      .paper:focus-within {
+        border-color: #e7c584ae;
+        box-shadow: 0 0 24px #8150c435, inset 0 1px 12px #c39bff0a;
+      }
+      .lines {
+        margin: 0;
+        border: 0;
+        padding: 17px 22px;
+        font: 400 clamp(22px, 1.95vw, 28px) / 1.45 var(--display);
+        font-variant-ligatures: none;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+        tab-size: 4;
+      }
+      #writing {
+        position: relative;
+        z-index: 3;
+        resize: none;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        background: transparent;
+        color: var(--vellum);
+        caret-color: var(--gold);
+        scrollbar-color: #8068a3 transparent;
+        outline: none;
+      }
+      #writing::placeholder {
+        color: #c6bbd9;
+        opacity: 1;
+      }
+      #writing::selection {
+        background: #65488a;
+      }
+      #mirror {
+        position: absolute;
+        inset: 0 auto auto 0;
+        visibility: hidden;
+        overflow: hidden;
+        height: 100%;
+        pointer-events: none;
+      }
+      .charge {
+        position: relative;
+        z-index: 3;
         display: flex;
-        gap: 12px;
-        height: 12px;
+        align-items: center;
+        gap: 16px;
+        border-top: 1px solid var(--rule);
+        margin: 0 17px;
+        padding: 10px 1px;
+        font-size: 14px;
+      }
+      #pips {
+        display: flex;
+        gap: 10px;
+        margin-left: 3px;
         align-items: center;
       }
-      #pips::before,
-      #pips::after {
-        content: "";
-        width: 38px;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, #b9997666);
-      }
-      #pips::after {
-        transform: rotate(180deg);
-      }
       #pips i {
-        height: 6px;
-        width: 6px;
+        height: 7px;
+        width: 7px;
         transform: rotate(45deg);
         border: 1px solid #9f8abd;
         background: #392c55;
@@ -355,6 +397,53 @@
         background: #ffe3a4;
         border-color: #fff4d6;
         box-shadow: 0 0 9px #ffbb5a;
+      }
+      #phrase {
+        color: var(--gold);
+        font-size: 13px;
+      }
+      #clear {
+        margin-left: auto;
+        min-height: 36px;
+        color: var(--muted);
+      }
+      #clear:hover {
+        color: var(--gold);
+      }
+      #cast {
+        padding: 8px 13px;
+        min-height: 36px;
+      }
+      #cast:enabled {
+        background: linear-gradient(105deg, #f6dea6, #e7b775);
+        color: #261531;
+        box-shadow: 0 0 14px #ffbb5a30;
+      }
+      #cast:enabled:hover {
+        background: #ffeac0;
+      }
+      .charge button:disabled {
+        opacity: 0.66;
+        cursor: default;
+      }
+      #hint {
+        position: relative;
+        z-index: 3;
+        text-wrap: balance;
+        font-size: 14px;
+        color: #ddd4f5;
+        text-align: center;
+        text-shadow: 0 1px 3px #050413, 0 0 8px #050413;
+      }
+      #here {
+        font-size: 13px;
+        color: var(--faint);
+      }
+      #try {
+        color: var(--gold);
+      }
+      #try:focus-visible {
+        outline-offset: 4px;
       }
       .transport {
         margin: 14px 0 21px;
@@ -397,6 +486,13 @@
         justify-content: space-between;
         gap: 14px;
         min-height: 39px;
+        margin-bottom: 13px;
+      }
+      .top h1 {
+        font-size: 28px;
+      }
+      #name {
+        scroll-margin-top: 14px;
       }
       #pronounce {
         color: var(--gold);
@@ -541,8 +637,11 @@
         outline: none;
       }
       @media (max-width: 1050px) {
+        #phrase {
+          display: none;
+        }
         main {
-          grid-template-columns: 250px minmax(0, 1fr);
+          grid-template-columns: minmax(0, 1fr) 250px;
           gap: 22px;
         }
         #list button {
@@ -598,9 +697,6 @@
           gap: 26px;
           padding-top: 18px;
         }
-        article {
-          order: -1;
-        }
         .stage {
           height: clamp(265px, 57vw, 355px);
         }
@@ -615,10 +711,6 @@
         aside {
           border-top: 1px solid var(--rim);
           padding-top: 20px;
-        }
-        #sigil {
-          width: 96px;
-          height: 96px;
         }
         #description {
           min-height: auto;
@@ -645,6 +737,45 @@
         }
       }
       @media (max-width: 560px) {
+        .stage.ready {
+          height: clamp(303px, 45svh, 395px);
+        }
+        #ritual {
+          padding: 22px 5.5% 24px;
+          gap: 10px;
+        }
+        #sigil {
+          height: 56px;
+          width: 56px;
+        }
+        .lines {
+          font-size: 21px;
+          padding: 12px 14px;
+        }
+        .charge {
+          margin: 0 10px;
+          gap: 10px;
+          padding: 6px 1px;
+          font-size: 13px;
+        }
+        #cast {
+          font-size: 13px;
+          padding-inline: 9px;
+        }
+        #pips {
+          gap: 6px;
+        }
+        #pips i {
+          width: 5px;
+          height: 5px;
+        }
+        #here {
+          width: 100%;
+        }
+        #hint {
+          font-size: 13px;
+          max-width: 25ch;
+        }
         #indexJump {
           display: none;
         }
@@ -684,12 +815,6 @@
         #description {
           font-size: 14px;
         }
-        #phrase {
-          font-size: 24px;
-        }
-        #hint {
-          font-size: 13px;
-        }
         .stage {
           border-radius: 10px;
         }
@@ -721,11 +846,19 @@
         .wrap {
           width: 92%;
         }
+      }
+      @media (max-width: 350px) {
         #pips {
-          gap: 9px;
+          gap: 4px;
+        }
+        .lines {
+          font-size: 19px;
         }
       }
       @media (forced-colors: active) {
+        #writing:focus {
+          outline: 2px solid Highlight;
+        }
         [aria-pressed="true"] {
           outline: 2px solid Highlight;
         }
@@ -762,72 +895,93 @@
         </nav>
       </header>
       <main>
-        <aside aria-label="Choose a replay" id="index">
-          <h1>Spell index <small>13 spells</small></h1>
-          <div id="list"></div>
-        </aside>
         <article aria-label="Interactive practice">
-          <div
-            class="stage ready"
-            tabindex="0"
-            id="stage"
-            role="group"
-            aria-label="Spell practice. Type to charge, Backspace to scatter dust and Enter to release. Or tap to charge."
-          >
+          <div class="top" aria-live="polite">
+            <h1 id="name">Letter magic</h1>
+            <div id="pronounce">Live practice</div>
+          </div>
+
+          <div class="stage ready" id="stage">
             <canvas id="sky" aria-hidden="true"></canvas>
             <img id="still" alt="" hidden />
             <video id="footage" muted playsinline preload="none" hidden></video>
             <canvas id="light" aria-hidden="true"></canvas>
             <div id="ritual">
-              <svg id="sigil" viewBox="-77 -77 154 154" aria-hidden="true">
-                <defs>
-                  <linearGradient id="metal" x1="0" y1="0" x2="0.2" y2="1">
-                    <stop stop-color="#ffe7ae" />
-                    <stop offset=".5" stop-color="#efbf6e" />
-                    <stop offset="1" stop-color="#b47541" />
-                  </linearGradient>
-                  <linearGradient id="moon" x1="0" x2=".74" y1=".1" y2="1">
-                    <stop stop-color="#cf9dff" />
-                    <stop offset=".46" stop-color="#faf2d7" />
-                    <stop offset="1" stop-color="#f6bc6d" />
-                  </linearGradient>
-                  <g id="orbit" fill="none" stroke="url(#metal)" stroke-width=".9">
-                    <path d="M-3 -63 C-12 -61 -53 -47 -59 -12Q-55 -36 -30 -42Q-14 -48 -3 -63Z" />
-                    <path
-                      d="M-9 -60Q-26 -60 -40 -46M-52 -34Q-60 -23 -60 -10 M-31 -42Q-37 -47 -46 -42Q-44 -36 -31 -42"
-                    />
-                    <path d="M-3 -63Q-26 -37 -37 -37M-50 -26Q-39 -39 -30 -35M-62 -4L-59 -9L-56 -4L-59 1Z" />
-                    <circle cx="-47" cy="-41" r="2.3" />
+              <button id="gather" title="Tap the moon to charge" aria-label="Tap the moon to charge">
+                <svg id="sigil" viewBox="-77 -77 154 154" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="metal" x1="0" y1="0" x2="0.2" y2="1">
+                      <stop stop-color="#ffe7ae" />
+                      <stop offset=".5" stop-color="#efbf6e" />
+                      <stop offset="1" stop-color="#b47541" />
+                    </linearGradient>
+                    <linearGradient id="moon" x1="0" x2=".74" y1=".1" y2="1">
+                      <stop stop-color="#cf9dff" />
+                      <stop offset=".46" stop-color="#faf2d7" />
+                      <stop offset="1" stop-color="#f6bc6d" />
+                    </linearGradient>
+                    <g id="orbit" fill="none" stroke="url(#metal)" stroke-width=".9">
+                      <path d="M-3 -63 C-12 -61 -53 -47 -59 -12Q-55 -36 -30 -42Q-14 -48 -3 -63Z" />
+                      <path
+                        d="M-9 -60Q-26 -60 -40 -46M-52 -34Q-60 -23 -60 -10 M-31 -42Q-37 -47 -46 -42Q-44 -36 -31 -42"
+                      />
+                      <path d="M-3 -63Q-26 -37 -37 -37M-50 -26Q-39 -39 -30 -35M-62 -4L-59 -9L-56 -4L-59 1Z" />
+                      <circle cx="-47" cy="-41" r="2.3" />
+                    </g>
+                  </defs>
+                  <g stroke-width=".8">
+                    <circle r="52" stroke="#d4b992" opacity=".62" stroke-dasharray="1 5" />
+                    <circle r="45" stroke="#bd90ea" opacity=".45" />
+                    <use href="#orbit" />
+                    <use href="#orbit" transform="scale(-1 1)" />
+                    <use href="#orbit" transform="scale(1 -1)" />
+                    <use href="#orbit" transform="scale(-1 -1)" />
+                    <g transform="rotate(-24)">
+                      <path
+                        d="M-15 -35 A38 38 0 1 0 35 -14 A33 33 0 1 1 -15 -35Z"
+                        fill="url(#moon)"
+                        stroke="none"
+                      />
+                      <path d="M-18 -29Q-37 -14 -31 6Q-22 29 4 32" stroke="#946db5" opacity=".65" />
+                    </g>
+                    <g fill="url(#metal)" stroke="none">
+                      <path
+                        d="M4 -33C6 -10 7 -9 26 -6Q6 -4 4 20Q2 -4 -18 -6C1 -9 2 -11 4 -33ZM-2 -66L0 -76L2 -66L9 -63L2 -61L0 -54L-2 -61L-9 -63Z"
+                      />
+                      <path
+                        d="M24 -31L26 -25L32 -23L26 -21L24 -14L22 -21L16 -23L22 -25ZM-2 65L0 54L2 65L9 67L2 69L0 76L-2 69L-9 67Z"
+                      />
+                    </g>
                   </g>
-                </defs>
-                <g stroke-width=".8">
-                  <circle r="52" stroke="#d4b992" opacity=".62" stroke-dasharray="1 5" />
-                  <circle r="45" stroke="#bd90ea" opacity=".45" />
-                  <use href="#orbit" />
-                  <use href="#orbit" transform="scale(-1 1)" />
-                  <use href="#orbit" transform="scale(1 -1)" />
-                  <use href="#orbit" transform="scale(-1 -1)" />
-                  <g transform="rotate(-24)">
-                    <path
-                      d="M-15 -35 A38 38 0 1 0 35 -14 A33 33 0 1 1 -15 -35Z"
-                      fill="url(#moon)"
-                      stroke="none"
-                    />
-                    <path d="M-18 -29Q-37 -14 -31 6Q-22 29 4 32" stroke="#946db5" opacity=".65" />
-                  </g>
-                  <g fill="url(#metal)" stroke="none">
-                    <path
-                      d="M4 -33C6 -10 7 -9 26 -6Q6 -4 4 20Q2 -4 -18 -6C1 -9 2 -11 4 -33ZM-2 -66L0 -76L2 -66L9 -63L2 -61L0 -54L-2 -61L-9 -63Z"
-                    />
-                    <path
-                      d="M24 -31L26 -25L32 -23L26 -21L24 -14L22 -21L16 -23L22 -25ZM-2 65L0 54L2 65L9 67L2 69L0 76L-2 69L-9 67Z"
-                    />
-                  </g>
-                </g>
-              </svg>
-              <div id="phrase">Type to gather light</div>
-              <div id="hint">Click here, then press Enter to cast</div>
-              <div id="pips" aria-hidden="true"></div>
+                </svg>
+              </button>
+              <div class="paper">
+                <textarea
+                  class="lines"
+                  id="writing"
+                  aria-label="Try typing here"
+                  aria-describedby="hint here"
+                  placeholder="Type a few words here…"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  maxlength="4000"
+                ></textarea>
+                <div class="lines" id="mirror" aria-hidden="true" inert></div>
+                <div class="charge">
+                  <div id="pips" role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+                  <span id="phrase">Type to charge</span>
+                  <button id="clear" disabled>Clear</button>
+                  <button id="cast" class="btn" disabled>
+                    Cast
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 5V14H4M10 8L4 14L10 20" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <p id="hint">Backspace turns letters to dust. <kbd>Enter</kbd> releases the light.</p>
             </div>
           </div>
           <div class="transport">
@@ -851,16 +1005,13 @@
                 <span>Loop</span>
               </button>
             </div>
-            <button id="try" class="cue">
+            <span id="here">Your words stay on this page.</span>
+            <button id="try" class="cue" hidden>
               <span>Try typing</span
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 2L14 9L22 12L14 14L12 22L10 14L2 12L10 9Z" />
               </svg>
             </button>
-          </div>
-          <div class="top" aria-live="polite">
-            <h2 id="name">Starfall</h2>
-            <div id="pronounce">Type, then Enter</div>
           </div>
           <p id="description"></p>
           <div class="control">
@@ -870,7 +1021,7 @@
               <button aria-pressed="false">Unleashed</button>
             </div>
             <div class="audio">
-              <button id="sound" aria-pressed="false">
+              <button id="sound" aria-pressed="false" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M3 9H7L13 4V20L7 15H3Z" />
                   <path id="waves" d="M17 10L22 15M17 15L22 10" />
@@ -891,6 +1042,10 @@
           </div>
           <p id="status" role="status"></p>
         </article>
+        <aside aria-label="Choose a replay" id="index">
+          <h2>Spell index <small>13 spells</small></h2>
+          <div id="list"></div>
+        </aside>
       </main>
       <footer>
         <div class="credit">Wisp by @Matt-D333 · GPL-3.0-only</div>
@@ -922,16 +1077,16 @@
     <dialog id="about" aria-labelledby="aboutTitle">
       <h2 id="aboutTitle">Inside the Spellbook</h2>
       <p>
-        Ten taps or letters fill the practice box. Move the pointer through it, use Backspace to scatter dust
-        or press Enter to cast. On a touch screen, tap to charge and tap again at full power.
+        Type in the box or tap the moon to light up the edges. Backspace turns letters to dust. Press Enter or choose
+        <b>Cast</b> to release the light. Shift+Enter adds a line. Clear erases the text.
       </p>
       <p>
         Practice is a fast illustration. The desktop takes a sustained paragraph to reach full power. Replays
         use sample data and Wisp’s own rendering code.
       </p>
       <p>
-        This page keeps no words, saves no settings and sends no requests to external services. It has no
-        connection to the desktop app.
+        The box displays what you type. Try made-up words. The page doesn’t save or send your text, and
+        it has no connection to the desktop app.
       </p>
       <p>
         Start with Mist for a soft response under music. Veil and Halo have a louder release. Mouse and shortcut sounds are optional on the spell replays.
@@ -939,7 +1094,7 @@
       </p>
       <button class="btn">Close</button>
     </dialog>
-    <script src="media/magic.js"></script>
+    <script src="letter-magic.js"></script>
     <script>
       "use strict";
       const media = [
@@ -1074,7 +1229,7 @@
             if (!enabled || generation !== request) return;
             $("status").textContent = "";
             if (film.hidden && stage.classList.contains("ready")) {
-              stage.focus({ preventScroll: true });
+              writing.focus({ preventScroll: true });
               event("tap", 0.28);
             } else if (!film.paused) score();
           } catch (_) {
@@ -1174,7 +1329,9 @@
       const stage = $("stage"),
         sky = $("sky"),
         light = $("light"),
-        pips = $("pips");
+        pips = $("pips"),
+        writing = $("writing");
+      const letters = letterMagic(writing, $("mirror"), light, act, reduced);
       const golden = "#ffdfa1";
       const tint = ["#8754f8", "#ac90ff", "#72acff", "#e7c6ff", golden];
       const pi = Math.PI,
@@ -1203,6 +1360,7 @@
         g.fill();
       }
       function resize() {
+        letters.reset();
         const dpi = Math.min(2, window.devicePixelRatio || 1);
         width = stage.clientWidth;
         height = stage.clientHeight;
@@ -1343,7 +1501,7 @@
         }
         g.restore();
       }
-      function scatter(x, y, amount, back = false) {
+      function scatter(x, y, amount) {
         if (reduced.matches || motes.length >= 160) return;
         const now = performance.now();
         for (let i = 0; i < amount; i++) {
@@ -1353,7 +1511,6 @@
             x,
             y,
             t: now,
-            back,
             u: v * Math.cos(a),
             v: v * Math.sin(a),
             life: 345 + Math.random() * 370,
@@ -1398,33 +1555,17 @@
         }
         motes = motes.filter((p) => now - p.t < p.life);
         for (const p of motes) {
-          const a = clamp((now - p.t) / p.life),
-            f = p.back ? 1 - a : a;
-          star(c, p.x + p.u * f, p.y + p.v * f - 12 * a, p.rad * (1 - 0.7 * a), p.hue, 1 - a * a);
+          const a = clamp((now - p.t) / p.life);
+          star(c, p.x + p.u * a, p.y + p.v * a - 12 * a, p.rad * (1 - 0.7 * a), p.hue, 1 - a * a);
         }
+        const lettering = letters.paint(now, tuning[preset]);
         c.globalAlpha = 1;
         c.globalCompositeOperation = "source-over";
         sounds.level(energy);
-        Array.from(pips.children).forEach((p, i) => p.classList.toggle("lit", i < Math.round(energy * 10)));
-        const message = fire
-          ? "Starfall"
-          : energy > 0.93
-            ? "Fully charged"
-            : energy > 0.03
-              ? "Press Enter to cast"
-              : "Type to gather light";
-        if ($("phrase").textContent !== message) $("phrase").textContent = message;
-        const hint = fire
-          ? "The light returns to the sky"
-          : energy > 0.93
-            ? "Enter or one more tap"
-            : energy > 0.03
-              ? "Keep typing to brighten the edges"
-              : "Click or tap to begin";
-        if ($("hint").textContent !== hint) $("hint").textContent = hint;
-        if (energy > 0.001 || fire || motes.length) request();
+        showCharge(fire);
+        if (energy > 0.001 || fire || motes.length || lettering) request();
       }
-      function act(kind, x = width * 0.5, y = height * 0.36) {
+      function act(kind) {
         const now = performance.now();
         if (away) return;
         energy = remaining(now);
@@ -1440,7 +1581,6 @@
             last = now;
           }
           sounds.event(kind, energy);
-          scatter(x, y, kind === "tap" ? 7 : 15, kind === "back");
         }
         request();
       }
@@ -1454,13 +1594,13 @@
               "Starfall",
               "Enter",
               "Type, then Enter",
-              "Build light with a paragraph. Press Enter to send it through the edges of the screen. This practice box charges in ten taps.",
+              "Build light with a paragraph. Press Enter to send it through the edges of the screen. The browser demo charges in about ten letters.",
               "M12 1L14.5 9.5L22 12L14.5 14.5L12 23L9.5 14.5L2 12L9.5 9.5ZM3 4L6 7M18 17L21 20M21 4L18 7M3 20L6 17",
             ],
             [
               6,
               "Letter magic",
-              "Backspace",
+              "Type / Delete",
               "Type or delete",
               "Glints gather beneath your text cursor. Backspace scatters them into dust. Apps that hide the caret keep their text clear.",
               "M4 3H8L12 6L16 3H20M12 6V18M4 21H8L12 18L16 21H20M17 9V13M15 11H19M5 13H7",
@@ -1567,6 +1707,7 @@
         ],
       ];
       const entries = index.flatMap((section) => section[1]);
+      const practiceIndex = entries.findIndex(([clip]) => clip === 6);
       let active = 0,
         tour = false,
         loop = false,
@@ -1590,7 +1731,7 @@
           button.onclick = () => {
             tour = false;
             select(id, !reduced.matches, false);
-            if (innerWidth <= 860) stage.scrollIntoView({ block: "start" });
+            if (innerWidth <= 860) $("name").scrollIntoView({ block: "start" });
           };
           $("list").append(button);
           nodes.push(button);
@@ -1659,6 +1800,8 @@
         energy = stored = 0;
         release = -1;
         motes.length = 0;
+        letters.reset();
+        showCharge(false);
         $("status").textContent = "";
       }
       function select(id, play, interactive) {
@@ -1666,8 +1809,12 @@
         active = id;
         const [clip, name, , action, explain] = entries[id];
         $("name").textContent = name;
-        $("pronounce").textContent = action;
-        $("description").textContent = explain;
+        $("pronounce").textContent = interactive ? "Live practice" : action;
+        $("description").textContent = interactive
+          ? "Each letter catches a spark. Type about ten letters for a full Starfall, then press Enter. On Windows, a longer paragraph builds the same charge."
+          : explain;
+        $("here").hidden = !interactive;
+        $("try").hidden = interactive;
         nodes.forEach((el, i) => el.setAttribute("aria-pressed", i === id));
         stage.classList.toggle("ready", interactive);
         $("ritual").hidden = !interactive;
@@ -1684,8 +1831,8 @@
       }
       function practice(focus = true) {
         tour = loop = false;
-        select(0, false, true);
-        if (focus) stage.focus({ preventScroll: true });
+        select(practiceIndex, false, true);
+        if (focus) writing.focus({ preventScroll: true });
       }
       function run() {
         const attempt = ++generation;
@@ -1741,7 +1888,10 @@
         if (loop && film.hidden) select(active, true, false);
         buttons();
       };
-      $("try").onclick = () => practice();
+      $("try").onclick = () => {
+        practice();
+        if (innerWidth <= 860) $("name").scrollIntoView({ block: "start" });
+      };
       document.querySelectorAll(".switches button").forEach((button, i, all) => {
         const apply = () => {
           preset = i;
@@ -1752,28 +1902,58 @@
         button.onclick = () => {
           apply();
           if (!stage.classList.contains("ready")) practice();
-          stage.focus({ preventScroll: true });
+          writing.focus({ preventScroll: true });
           request();
         };
       });
-      stage.onpointerdown = (e) => {
-        if (!stage.classList.contains("ready")) return;
-        stage.focus({ preventScroll: true });
-        act(energy >= 0.93 ? "enter" : "tap", e.offsetX, e.offsetY);
+      function showCharge(casting) {
+        const count = Math.round(energy * 10);
+        if (pips.getAttribute("aria-valuenow") !== String(count)) {
+          pips.setAttribute("aria-valuenow", count);
+          Array.from(pips.children).forEach((p, i) => p.classList.toggle("lit", i < count));
+        }
+        const message = casting
+          ? "Starfall"
+          : count === 10
+            ? "Fully charged"
+            : count
+              ? "Gathering light"
+              : "Type to charge";
+        if ($("phrase").textContent !== message) $("phrase").textContent = message;
+        const empty = energy < 0.01;
+        if ($("cast").disabled !== empty) $("cast").disabled = empty;
+      }
+      function clearWriting() {
+        writing.value = "";
+        $("clear").disabled = true;
+        stop();
+      }
+      writing.addEventListener("input", () => { $("clear").disabled = !writing.value; });
+      $("clear").onclick = () => {
+        clearWriting();
+        writing.focus({ preventScroll: true });
+      };
+      $("cast").onclick = () => {
+        act("enter");
+        writing.focus({ preventScroll: true });
+      };
+      $("gather").onclick = () => {
+        const moon = $("gather").getBoundingClientRect();
+        const area = light.getBoundingClientRect();
+        scatter(moon.left - area.left + moon.width / 2, moon.top - area.top + moon.height / 2, 14);
+        act(remaining(performance.now()) >= 0.93 ? "enter" : "tap");
+        if (matchMedia("(pointer: fine)").matches) writing.focus({ preventScroll: true });
+      };
+      writing.onpointerdown = (e) => {
+        const area = light.getBoundingClientRect();
+        scatter(e.clientX - area.left, e.clientY - area.top, 8);
       };
       stage.onpointermove = (e) => {
         const now = performance.now();
-        if (now - lastPointer < 22 || !stage.classList.contains("ready")) return;
+        if (now - lastPointer < 22 || !stage.classList.contains("ready") || e.pointerType === "touch") return;
         lastPointer = now;
-        scatter(e.offsetX, e.offsetY, 2);
-      };
-      stage.onkeydown = (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-        if (e.key !== "Enter" && e.key !== "Backspace" && e.key.length !== 1) return;
-        e.preventDefault();
-        if (e.key === "Enter" && (e.repeat || e.shiftKey)) return;
-        if (!stage.classList.contains("ready")) practice();
-        act(e.key === "Enter" ? "enter" : e.key === "Backspace" ? "back" : "tap");
+        const area = light.getBoundingClientRect();
+        scatter(e.clientX - area.left, e.clientY - area.top, 2);
       };
       $("indexJump").onclick = () => nodes[active].focus();
       function stop() {
@@ -1781,7 +1961,7 @@
         select(active, false, stage.classList.contains("ready"));
       }
       document.onkeydown = (e) => {
-        if (e.key === "Escape") stop();
+        if (e.key === "Escape" && !e.isComposing) stop();
       };
       function leave() {
         away = true;
@@ -1792,6 +1972,7 @@
         drawFrame = 0;
         release = -1;
         motes.length = 0;
+        letters.reset();
         c.clearRect(0, 0, width, height);
       }
       function returnToPractice() {
@@ -1803,7 +1984,7 @@
       window.onblur = leave;
       window.onfocus = returnToPractice;
       window.onpageshow = returnToPractice;
-      window.onpagehide = stop;
+      window.onpagehide = clearWriting;
       reduced.onchange = () => {
         if (reduced.matches) {
           stop();
@@ -1821,7 +2002,11 @@
         $(target).querySelector("button").onclick = () => $(target).close();
       }
       resize();
-      practice(false);
+      practice(matchMedia("(pointer: fine)").matches);
+    </script>
+    <script src="media/magic.js"></script>
+    <script>
+      $("sound").disabled = typeof magicBank !== "string";
     </script>
   </body>
 </html>
