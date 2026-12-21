@@ -24,11 +24,16 @@ cursors/moonsteel.py
 docs/.nojekyll
 docs/ARCHITECTURE.md
 docs/BUILD.md
+docs/Download.svg
+docs/Moonsteel-strip.webp
 docs/Moonsteel.png
 docs/RELEASING.md
 docs/ROADMAP.md
 docs/SOUND.md
 docs/START HERE.txt
+docs/Spells.webp
+docs/Try.svg
+docs/Wisp-motion.webp
 docs/Wisp.png
 docs/index.html
 docs/letter-magic.js

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="56" viewBox="0 0 218 56" fill="none" role="img" aria-label="Try typing in your browser">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffebc0"/>
+      <stop offset="1" stop-color="#efbc76"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="3" width="214" height="50" rx="11" fill="url(#wash)" stroke="#c59955"/>
+  <g transform="translate(38 28)" stroke="#352248" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-2-11Q-1-2 7 0Q-1 2-2 11Q-3 2-11 0Q-3-2-2-11Z"/>
+    <path d="M8-10v5M5.5-7.5h5M8 6v3M6.5 7.5h3"/>
+  </g>
+  <text x="123" y="34" text-anchor="middle" fill="#271938" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600">Try the demo</text>
+</svg>
