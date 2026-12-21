@@ -6,7 +6,7 @@
 
 **[Try the interactive Spellbook](https://matt-d333.github.io/wisp-effects/)** · **[Download for Windows](https://github.com/Matt-D333/wisp-effects/releases/download/v1.20.2/Wisp-1.20.2-win-x64.zip)** · [Release notes](https://github.com/Matt-D333/wisp-effects/releases/tag/v1.20.2) · [Privacy](PRIVACY.md)
 
-The browser demo responds inside the page. Choose **Try typing**, type ten letters and press Enter. You can also tap to charge on a phone. The demo charges faster than the desktop. Sound starts off. Some effects include bright flashes. Press **Escape** to stop a replay.
+Try a few made-up words in the box. **Backspace** turns a letter to dust. Type about ten letters and hit **Enter** or tap **Cast** to release the light. The demo charges faster than the desktop. Your text stays on the page. Sound starts off. Some effects include bright flashes. Press **Escape** to stop a replay.
 
 ## Run the Windows preview
 

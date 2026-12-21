@@ -31,6 +31,7 @@ docs/SOUND.md
 docs/START HERE.txt
 docs/Wisp.png
 docs/index.html
+docs/letter-magic.js
 docs/media/click.webm
 docs/media/click.webp
 docs/media/drag.webm

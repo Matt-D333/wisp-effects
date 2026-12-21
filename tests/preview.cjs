@@ -61,7 +61,8 @@ const local = (p) => pathToFileURL(p).href;
     ]) {
       await p.locator(".choice").nth(i).click();
       await p.waitForSelector(id);
-      assert.equal(await p.locator(id).innerText(), i === 0 ? "Starfall" : "Aster");
+      assert.equal(await p.locator(id).innerText(), i === 0 ? "Letter magic" : "Aster");
+      if (i === 0) assert(await p.getByRole("textbox", { name: "Try typing here" }).isVisible());
       await p.goto(home);
     }
     assert.deepEqual(errors, []);

@@ -92,6 +92,11 @@ def book():
                 raise ValueError(f"Missing or repeated gallery entry {url}")
             data = b64encode((ROOT / "docs" / url).read_bytes()).decode("ascii")
             source = source.replace(url, f"data:{kind}/{ext};base64,{data}")
+    lettering = '<script src="letter-magic.js"></script>'
+    script = (ROOT / "docs/letter-magic.js").read_text(encoding="utf-8")
+    if source.count(lettering) != 1 or "</script" in script.lower():
+        raise ValueError("Check the letter effect script")
+    source = source.replace(lettering, f"<script>{script}</script>")
     loader = '<script src="media/magic.js"></script>'
     if source.count(loader) != 1:
         raise ValueError("Check the preview audio path")
