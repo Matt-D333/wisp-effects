@@ -63,6 +63,16 @@ const local = (p) => pathToFileURL(p).href;
           clip: { x: i * 320, y: 0, width: 320, height: 300 },
         });
       }
+      await p.evaluate(() => gallery());
+      const titles = await p.evaluate(() => Object.values(Wisp.catalog).map(theme => theme.title));
+      assert.deepEqual(await p.locator("figcaption").allTextContents(), titles);
+      for (const [name, width, height] of [["Themes", 1500, 320], ["Themes-mobile", 800, 828]]) {
+        await p.setViewportSize({ width, height });
+        assert(await p.locator("figure").evaluateAll(panels =>
+          panels.every(panel => panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight)
+        ));
+        await p.screenshot({ path: path.join(docs, name + ".jpg"), quality: 95 });
+      }
       assert.deepEqual(errors, []);
       return;
     }

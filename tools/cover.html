@@ -14,6 +14,23 @@
     header svg { width: 48px; height: 48px; stroke: currentColor; fill: none; --page: #100d20 }
     h1 { margin: 25px 0 0 -8px; font-size: 176px; letter-spacing: -10px; line-height: 1.03; font-weight: normal }
     p { margin-top: 1px; font-size: 42px; font-style: italic; color: #e5d9fe; letter-spacing: -1px }
+    #themes { display: grid; grid-auto-flow: column; height: 100vh; background: #0a0915; gap: 2px }
+    figure { position: relative; overflow: hidden }
+    figure img { width: 100%; height: 252px; object-fit: cover; object-position: 91% center }
+    figcaption {
+      position: absolute; inset: 0; display: grid; align-items: end; justify-content: center;
+      background: linear-gradient(transparent 49%, #0a09154d 61%, #0a0915 78%);
+      font: 39px/1 "Nimbus Roman", "Times New Roman", serif; padding-bottom: 26px;
+    }
+    @media (max-width: 900px) {
+      #themes { grid-auto-flow: row }
+      figure img { position: absolute; inset: 0 0 0 auto; width: 60%; height: 100%; object-position: center }
+      figcaption {
+        align-items: center; justify-content: start; font-size: 48px; padding: 0 0 0 46px;
+        background: linear-gradient(90deg, #0a0915 40%, transparent 68%);
+        text-shadow: 0 2px 8px #100a1c;
+      }
+    }
   </style>
 </head>
 <body>
@@ -318,6 +335,24 @@
     c.scale(-1.35, -1.35);
     Wisp.themes.magic.rim(c, 1280/1.35, 77, 2, 1, 4.17, .65, 0, false, 1, 1.35);
     c.restore();
+  }
+
+  async function gallery() {
+    const strip = document.createElement("section");
+    strip.id = "themes";
+    for (const [id, theme] of Object.entries(Wisp.catalog)) {
+      const panel = document.createElement("figure");
+      const art = new Image();
+      art.src = "../docs/play/images/" + id + "-card.jpg";
+      art.alt = "";
+      const name = document.createElement("figcaption");
+      name.textContent = theme.title;
+      panel.append(art, name);
+      strip.append(panel);
+    }
+    document.body.replaceChildren(strip);
+    document.body.style.cssText = "width:100vw;height:100vh";
+    await Promise.all([...strip.querySelectorAll("img")].map(img => img.decode()));
   }
 
   async function seals() {
