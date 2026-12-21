@@ -88,4 +88,6 @@ Wisp uses C# and Win32 for the desktop overlay. A C++ renderer creates animation
 
 ---
 
+Wisp is free and open source. If it makes typing a little more fun, you can [buy me a coffee on Ko-fi](https://ko-fi.com/mattd333).
+
 Wisp by [@Matt-D333](https://github.com/Matt-D333) · [GPL-3.0-only](LICENSE) · [Attribution](NOTICE)

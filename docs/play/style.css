@@ -212,9 +212,11 @@ footer { border-top:1px solid var(--line); padding:1.1rem 0 1.3rem; margin-top:.
 footer span { display:flex; align-items:center; gap:.38rem }
 footer button { min-height:32px; font-size:inherit; color:var(--quiet); text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:4px }
 footer #keys { margin-left:auto }
-#windows { color:var(--tone); text-decoration:none; font-weight:600; display:flex; align-items:center; gap:.31rem; min-height:38px }
+footer a { color:var(--copy); text-decoration:none; display:flex; align-items:center; gap:.35rem; min-height:40px }
+footer a:hover { text-decoration:underline; text-underline-offset:4px }
+#support svg { color:var(--accent); width:1.18rem; height:1.18rem }
+#windows { color:var(--tone); font-weight:600 }
 #windows svg { width:1.06rem; height:1.06rem }
-#windows:hover { text-decoration:underline; text-underline-offset:4px }
 #notice { padding:1rem 0; color:var(--tone) }
 
 .library { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr); align-items:start; gap:clamp(.8rem,3vw,2.5rem) }
@@ -277,6 +279,8 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   :root:not(.quiet) #discover:hover svg:last-child { transform:translateX(.17rem) }
 }
 @media (max-width:1000px) {
+  footer { gap:.75rem }
+  footer button { padding-inline:0 }
   .shell { width:93% }
   .top { grid-template-columns:1fr auto 1fr; min-height:68px }
   .controls { gap:0 }
@@ -291,6 +295,8 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
 }
 @media (max-width:790px) {
   .shell { width:92% }
+  #keys { display:none }
+  footer { justify-content:space-between; gap:.38rem; font-size:.75rem }
   .top { grid-template-columns:1fr 1fr; gap:0; padding-top:.5rem }
   .controls { grid-row:1; grid-column:2; justify-self:end }
   .brand { font-size:1.82rem; gap:.4rem }
@@ -336,10 +342,8 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   .title { gap:.69rem }
   h2 { font-size:1.48rem }
   .eyebrow,#number { font-size:.58rem; letter-spacing:.1em; gap:.36rem }
-  #keys { display:none }
-  footer { justify-content:space-between; flex-wrap:wrap; font-size:.75rem; gap:.2rem; padding:.65rem 0 1rem }
+  footer { gap:.2rem; padding:.65rem 0 1rem }
   footer button { padding:0; min-height:40px }
-  #windows { min-height:40px }
   #scenes button { padding:.6rem .36rem; font-size:.79rem; min-height:48px }
   .frame { height:auto; aspect-ratio:1.17 }
   .player { min-width:0 }
@@ -350,6 +354,10 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #sound span { display:inline }
   nav { gap:0; justify-content:space-between }
   nav button { font-size:.83rem; padding:0; gap:.35rem }
+}
+@media (max-width:560px) {
+  footer { display:grid; grid-template-columns:auto auto; justify-items:start }
+  footer button, #windows { justify-self:end }
 }
 @media (max-width:414px) {
   nav button { font-size:.79rem; gap:.24rem }
@@ -364,15 +372,13 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #booktitle { font-size:1.36rem }
   #live .title { gap:.5rem }
 }
-@media (max-width:390px) {
-  footer:has(#windows) span:first-child { flex-basis:100% }
-}
 @media (min-width:661px) and (max-width:940px) {
   #themes button::before { background:linear-gradient(92deg,#070611ec 0%,#0c0a18cc 48%,#0d08143d 76%,transparent) }
   #themes span { max-width:58% }
 }
 @media (max-width:355px) {
-  nav svg,#loop svg { display:none }
+  nav svg,#loop svg,#windows svg { display:none }
+  footer { font-size:.72rem }
   .eyebrow { letter-spacing:.04em }
   #themes { gap:.59rem }
   #themes button { font-size:.85rem; padding-left:.4rem }

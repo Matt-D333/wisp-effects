@@ -99,7 +99,7 @@ def inline(page):
     page = page.replace('<link rel="stylesheet" href="play/style.css">',
                         "<style>\n" + (SITE / "style.css").read_text(encoding="utf-8") + "</style>")
     page = re.sub(r'  <meta (?:property="og:|name="twitter:)[^\n]+\n', "", page)
-    page = re.sub(r'    <a id="windows" [^\n]*</a>\n', "", page)
+    page = re.sub(r'    <a id="(?:windows|support)" [^\n]*</a>\n', "", page)
     page = page.replace("img-src 'self' data:", "img-src data:").replace("media-src 'self' data: blob:", "media-src data:")
     def image(match):
         binary = (SITE / match[1]).read_bytes()
