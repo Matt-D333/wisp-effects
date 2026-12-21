@@ -20,7 +20,7 @@ namespace WispDesktop
                                                     "Scroll lightning", "Portals",      "Celestial taskbar",
                                                     "Stardust and HUD" };
         internal static readonly string[] Triggers = { "Type, then press Enter",
-                                                       "Type or press Backspace",
+                                                       "Type, Backspace or Delete",
                                                        "Ctrl+C and Ctrl+V",
                                                        "Ctrl+Z",
                                                        "Ctrl+S",
@@ -34,7 +34,7 @@ namespace WispDesktop
                                                        "Move the mouse" };
         internal static readonly string[] Notes = {
             "Light gathers at the edges as you type. Enter spends the charge in one cast.",
-            "A glint marks each letter. Backspace dissolves it where the app exposes the caret.",
+            "Letters glint as you type and dissolve as you erase, where the app shares the caret.",
             "Copy gathers the light and paste lets it go. Wisp never reads the clipboard.",
             "A violet dial unwinds. The last few sparks retrace their path.",
             "A mark of gold and violet. Check the app itself to confirm the save.",
@@ -47,7 +47,7 @@ namespace WispDesktop
             "Gold and violet thread through the gaps between Windows icons.",
             "The tray can show a performance panel. All readings in this preview are fictional."
         };
-        static readonly int[] Scenes = { 2, 4, 8, 9, 10, 6, 0, 5, 7, 11, 12, 3, 1 };
+        internal static readonly int[] Scenes = { 2, 4, 8, 9, 10, 6, 0, 5, 7, 11, 12, 3, 1 };
         readonly Timer timer = new Timer { Interval = 16 };
         readonly Stopwatch clock = new Stopwatch();
         readonly MagicOptions options;
@@ -89,7 +89,7 @@ namespace WispDesktop
         internal void Choose(int index)
         {
             Halt();
-            AccessibleName = Names[index] + " preview";
+            AccessibleName = Themes.Current.Titles[index] + " preview";
             scene = Scenes[index];
             Still();
         }
@@ -98,6 +98,7 @@ namespace WispDesktop
         {
             Halt();
             ResetScene();
+            timer.Interval = options.Whisper ? 33 : 16;
             Draw(0, true);
             clock.Restart();
             timer.Start();
@@ -108,12 +109,6 @@ namespace WispDesktop
         {
             ResetScene();
             int n = SpellScenes.Still[scene];
-            if (scene == 0)
-                n = -1;
-            if (scene == 8)
-                n = 11;
-            if (scene == 11)
-                n = 9;
             if (scene == 1 || scene == 5)
                 for (int j = 0; j < n; j++)
                     Draw(j, false);
@@ -172,7 +167,16 @@ namespace WispDesktop
                 return;
             if (surface == null || n == 0 && last >= 0)
                 ResetScene();
-            using (var g = Graphics.FromImage(surface)) SpellScenes.Draw(scene, n, g, hud, field);
+            using (var g = Graphics.FromImage(surface))
+            {
+                SpellScenes.Draw(scene, n, g, hud, field, options.Whisper);
+                if (options.Whisper && scene >= 8)
+                {
+                    g.ResetTransform();
+                    using (var shade = new SolidBrush(Color.FromArgb(90, BackColor)))
+                        g.FillRectangle(shade, 0, 0, surface.Width, surface.Height);
+                }
+            }
             if (play && options.Enabled)
             {
                 double t = n / 60.0;
@@ -227,14 +231,7 @@ namespace WispDesktop
             var g = e.Graphics;
             g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            // The square export surface has intentionally generous margins.
-            // Fit to the artwork, retaining both ends of the widest effects.
-            int span = scene == 6 ? 670 : scene == 2 ? 548 : scene == 7 ? 550 : scene == 4 ? 430 : 612;
-            int height = scene == 2 ? 404 : scene == 11 ? 580 : scene == 7 ? 300 : scene == 1 ? 540 : 460;
-            float ratio = Math.Min((float)Width / span, (float)Height / height);
-            float size = surface.Width * ratio;
-            g.DrawImage(surface, (Width - size) / 2f + (scene == 7 ? 36 * ratio : 0), (Height - size) / 2f,
-                        size, size);
+            g.DrawImage(surface, SpellScenes.Fit(scene, Width, Height));
         }
 
         protected override void Dispose(bool disposing)

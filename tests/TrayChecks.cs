@@ -3,6 +3,7 @@
 // Preserve the attribution in NOTICE under GPLv3 section 7(b).
 using System;
 using System.IO;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
@@ -15,7 +16,7 @@ namespace WispDesktop
         {
             internal SilentPanel(TrayApp app)
                 : base(app.options, app.Effects, app.book.Effects, app.pause, app.focusRules, delegate {},
-                       app.RestoreDefaults)
+                       app.RestoreDefaults, app.reading)
             {
             }
 
@@ -27,12 +28,125 @@ namespace WispDesktop
             }
         }
 
+        internal static void VerifyUpgrade(string folder)
+        {
+            string path = Path.Combine(folder, "upgrade-" + Guid.NewGuid().ToString("N") + ".txt");
+            try
+            {
+                using (var studio = new Studio())
+                {
+                    studio.Pick(ThemeId.Blossom);
+                    studio.Options.Select(2);
+                    studio.Options.SetVolume(15);
+                    studio.Options.ChooseMix(2);
+                    studio.Options.sound.Checked = true;
+                    if (studio.Accept(path, DialogResult.Cancel) || File.Exists(path))
+                        throw new InvalidOperationException("Cancel created preferences");
+                    if (!studio.Accept(path, DialogResult.OK) || !Welcome.Recognised(path))
+                        throw new InvalidOperationException("Missing first-launch preferences");
+                    var original = File.ReadAllText(path);
+                    studio.Pick(ThemeId.Glitch);
+                    try
+                    {
+                        studio.Accept(path, DialogResult.OK);
+                        throw new InvalidOperationException("Second studio replaced preferences");
+                    }
+                    catch (IOException)
+                    {
+                        if (original != File.ReadAllText(path))
+                            throw new InvalidOperationException("Preferences changed after a failed start");
+                    }
+                }
+
+                Themes.Use(ThemeId.Magic);
+                using (var app = OfflineTray(path))
+                {
+                    foreach (var response in new[] { DialogResult.Cancel, DialogResult.OK })
+                    {
+                        var before = File.ReadAllText(path);
+                        var choice = Studio.ChooseTheme(studio => {
+                            studio.Pick(ThemeId.Warlord);
+                            studio.Options.sound.Checked = true;
+                            studio.Options.Select(0);
+                            if (studio.Accept(path, DialogResult.OK) || studio.TakeLease() != null)
+                                throw new InvalidOperationException("Preview attempted startup");
+                            return response;
+                        });
+                        if (Themes.Current.Id != ThemeId.Blossom || File.ReadAllText(path) != before ||
+                            choice != (response == DialogResult.OK ? ThemeId.Warlord : ThemeId.Blossom))
+                            throw new InvalidOperationException("Studio leaked a preview choice");
+                        app.options.SetTheme(choice);
+                    }
+                    if (!app.prefs.Loaded || Themes.Current.Id != ThemeId.Warlord || app.options.Enabled ||
+                        app.options.Mode != 2 || app.options.Mix != 2 || app.options.Volume != 15 ||
+                        app.options.sound.Checked || app.reading.Checked || app.rhythm.Listening ||
+                        app.buttons.Registered || app.options.Started)
+                        throw new InvalidOperationException("Studio choices or safe defaults lost");
+                }
+
+                var until = DateTime.UtcNow.AddHours(1);
+                using (var app = OfflineTray(path))
+                    if (Themes.Current.Id != ThemeId.Warlord || app.options.Mode != 2 || app.options.Enabled)
+                        throw new InvalidOperationException("Theme-only change lost on restart");
+
+                Welcome.Write(path, new[] { "Typing glints=0", "Enable sound=1", "Sound volume=30",
+                                            "Intensity=0", "Sound mix=1", "Shortcut spells=1",
+                                            "Fullscreen policy=2", "app.sample-terminal=pause",
+                                            "Pause until UTC=" + until.Ticks });
+                foreach (var style in Themes.All)
+                {
+                    Themes.Use(ThemeId.Blossom);
+                    using (var app = OfflineTray(path))
+                    {
+                        if (!app.prefs.Loaded || Themes.Current != style || app.letters.Checked ||
+                            !app.options.sound.Checked || !app.options.shortcuts.Checked ||
+                            app.options.Mode != 0 || app.options.Mix != 1 || app.options.Volume != 30 ||
+                            app.prefs.FullMode() != 2 || app.focusRules.Rule("Sample-Terminal") != 1 ||
+                            !app.pause.Checked || app.pauseUntil != until || app.options.Started ||
+                            app.rhythm.Listening || app.buttons.Registered ||
+                            app.reading.Checked != (style.Id != ThemeId.Magic))
+                            throw new InvalidOperationException(style.Name + " lost saved settings");
+                        app.reading.Checked = true;
+                        app.options.SetTheme((ThemeId)(((int)style.Id + 1) % Themes.All.Length));
+                    }
+                }
+                using (var app = OfflineTray(path))
+                {
+                    app.options.SetTheme(ThemeId.Glitch);
+                    app.PauseFor(0, DateTime.UtcNow);
+                    app.RestoreDefaults();
+                }
+                using (var app = OfflineTray(path))
+                {
+                    if (Themes.Current.Id != ThemeId.Magic || !app.pause.Checked || app.reading.Checked ||
+                        app.options.Enabled || app.options.Started ||
+                        app.focusRules.Rule("sample-terminal") != 0)
+                        throw new InvalidOperationException("Reset lost pause or kept a custom setting");
+                }
+                Welcome.Write(path, new[] { "Theme=Unrecognised", "app.synthetic=pause" });
+                using (var app = OfflineTray(path))
+                    if (Themes.Current.Id != ThemeId.Magic || app.focusRules.Rule("synthetic") != 1)
+                        throw new InvalidOperationException("Unknown theme affected other settings");
+                Console.WriteLine("Studio, cancellation, sound defaults, 1.20.2 upgrade, all " +
+                                  "theme restarts, exclusions and saved pauses passed");
+            }
+            finally
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                Themes.Use(ThemeId.Magic);
+            }
+        }
+
+        static TrayApp OfflineTray(string file)
+        {
+            return new TrayApp(file, new Rhythm(on => true, k => 0),
+                               new Buttons(false, on => true, on => true));
+        }
+
         static int Controls(string folder, string file)
         {
-            if (Welcome.Accept(file, DialogResult.Cancel, 2, true) || File.Exists(file))
-                return 574;
-            if (!Welcome.Accept(file, DialogResult.OK, 1, false))
-                return 575;
+            Welcome.Write(file, new[] { "Intensity=1", "Enable sound=0" });
             using (var app = new TrayApp(file))
             {
                 var o = app.options;
@@ -51,6 +165,18 @@ namespace WispDesktop
                 o.SetVolume(73);
                 if (!o.Enabled || !o.Strong || o.Mask != (MagicMix.Keys | MagicMix.Cast | MagicMix.Mist))
                     return 578;
+                o.keys.PerformClick();
+                o.cast.PerformClick();
+                if (o.Enabled || o.sounds.Text != "Sound muted" || o.Volume != 73)
+                    throw new InvalidOperationException("Empty sound categories showed an active volume");
+                o.keys.PerformClick();
+                o.cast.PerformClick();
+                if (o.sounds.Text != "Sound 73%" || o.SoundLabel(true) != "Sound unavailable")
+                    throw new InvalidOperationException("Active sound label lost its volume or failure state");
+                o.SetVolume(0);
+                if (o.sounds.Text != "Sound muted")
+                    throw new InvalidOperationException("Zero volume showed active audio");
+                o.SetVolume(73);
                 o.Listen((IntPtr)8, 1.5, true, true, true, 1, 1);
                 o.Listen((IntPtr)8, 1.6, true, true, false, 1, 1);
                 if (o.Started)
@@ -113,6 +239,10 @@ namespace WispDesktop
                             picture.Save(Path.Combine(folder, "Settings-" + i + ".png"), ImageFormat.Png);
                         }
                     }
+                    panel.Page(2);
+                    var effects = panel.Controls.OfType<Button>().Single(b => b.Text == "Effects");
+                    if (panel.GetNextControl(effects, true).Text != "Workspace")
+                        throw new InvalidOperationException("Tab should reach Workspace before effect toggles");
                     panel.Page(1);
                     panel.mixes[2].PerformClick();
                     if (o.Mix != 2 || o.Enabled || o.Started ||
@@ -157,6 +287,15 @@ namespace WispDesktop
                     panel.Page(0);
                     if (panel.preview.Running || !panel.stage.Visible)
                         return 656;
+                    if (panel.Px(800) <= panel.Available.Width && panel.Px(400) <= panel.Available.Height)
+                    {
+                        panel.ArrangeWide();
+                        for (int page = 0; page < 5; page++)
+                        {
+                            panel.Page(page);
+                            StudioChecks.CheckBounds(panel);
+                        }
+                    }
                     panel.Close();
                 }
             }

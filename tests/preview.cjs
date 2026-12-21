@@ -6,6 +6,7 @@ const { chromium } = require(process.env.WISP_PLAYWRIGHT || "playwright");
 const { pathToFileURL } = require("node:url");
 const path = require("node:path");
 const fs = require("node:fs");
+const { execFileSync } = require("node:child_process");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const folder = path.join(root, ".build", "preview");
@@ -28,7 +29,40 @@ const local = (p) => pathToFileURL(p).href;
     if (renderCover) {
       await p.goto(local(path.join(root, "tools", "cover.html")));
       await p.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
-      await p.screenshot({ path: path.join(root, "docs", "Wisp.png") });
+      const docs = path.join(root, "docs", "showcase");
+      await p.screenshot({ path: path.join(docs, "Wisp.png") });
+      if (process.argv.includes("--motion")) {
+        fs.mkdirSync(path.join(root, ".build"), { recursive: true });
+        const temp = fs.mkdtempSync(path.join(root, ".build", "cover-"));
+        try {
+          for (let i = 0; i < 136; i++) {
+            await p.evaluate(frame => render(frame), (i + 101) % 136);
+            await p.screenshot({ path: path.join(temp, String(i).padStart(3, "0") + ".png") });
+          }
+          execFileSync("ffmpeg", [
+            "-nostdin", "-loglevel", "error", "-framerate", "25", "-i", path.join(temp, "%03d.png"),
+            "-c:v", "libwebp_anim", "-quality", "92", "-loop", "0", "-y", path.join(docs, "Wisp-motion.webp"),
+          ]);
+        } finally {
+          fs.rmSync(temp, { recursive: true, force: true });
+        }
+      }
+      await p.setViewportSize({ width: 1280, height: 640 });
+      await p.evaluate(() => share());
+      await p.screenshot({ path: path.join(docs, "Wisp-card.jpg"), quality: 95 });
+      await p.setViewportSize({ width: 1600, height: 300 });
+      const themes = await p.evaluate(async () => {
+        await seals();
+        return Object.keys(Wisp.catalog);
+      });
+      assert.equal(themes.length, 5);
+      for (const [i, id] of themes.entries()) {
+        await p.screenshot({
+          path: path.join(docs, id + ".png"),
+          omitBackground: true,
+          clip: { x: i * 320, y: 0, width: 320, height: 300 },
+        });
+      }
       assert.deepEqual(errors, []);
       return;
     }
@@ -36,12 +70,12 @@ const local = (p) => pathToFileURL(p).href;
     await p.goto(home);
     await p.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
     const links = await p.locator("a").evaluateAll((list) => list.map((a) => a.href));
-    assert.equal(links.length, 5);
+    assert.equal(links.length, 11);
     for (const link of links) {
       assert(link.startsWith(local(folder) + "/"));
       assert(fs.statSync(new URL(link)).isFile());
     }
-    for (let w of [320, 375, 390, 700, 820, 1280, 1600]) {
+    for (let w of [300, 320, 351, 375, 390, 650, 700, 820, 851, 1280, 1600]) {
       await p.setViewportSize({ width: w, height: w < 700 ? 845 : 900 });
       assert.equal(await p.evaluate(() => document.body.scrollWidth <= innerWidth), true);
       if (w === 390 || w === 1280)
@@ -56,7 +90,7 @@ const local = (p) => pathToFileURL(p).href;
       await section.click();
     }
     for (const [i, id] of [
-      [0, "#name"],
+      [0, "#title"],
       [1, "#label"],
     ]) {
       await p.locator(".choice").nth(i).click();
@@ -65,9 +99,32 @@ const local = (p) => pathToFileURL(p).href;
       if (i === 0) assert(await p.getByRole("textbox", { name: "Try typing here" }).isVisible());
       await p.goto(home);
     }
+    const cards = await p.locator(".themes a").evaluateAll(list => list.map(a => a.innerText));
+    assert.equal(new Set(cards).size, 5);
+    await p.addInitScript(() => {
+      function firstCard() {
+        const pressed = document.querySelector('#themes [aria-pressed="true"]');
+        if (!pressed || getComputedStyle(pressed).visibility === "hidden") {
+          requestAnimationFrame(firstCard);
+          return;
+        }
+        window.openedWith = pressed.textContent;
+      }
+      if (location.hash.startsWith("#write/")) requestAnimationFrame(firstCard);
+    });
+    for (const [index, name] of cards.entries()) {
+      await p.locator(".themes a").nth(index).click();
+      const selected = p.locator('#themes [aria-pressed="true"]');
+      await p.waitForFunction(() => document.querySelector("#writing")?.disabled === false);
+      await p.waitForFunction(() => window.openedWith);
+      assert.equal(await p.evaluate(() => window.openedWith), name);
+      assert.equal(await selected.textContent(), name);
+      assert(await p.getByRole("textbox", { name: "Try typing here" }).isVisible());
+      await p.goto(home);
+    }
     assert.deepEqual(errors, []);
     console.log(
-      "Preview and gallery links passed. Five local files, seven layout widths and no external requests.",
+      "Welcome page opened all five themes and the cursor gallery. Eleven widths and no external requests.",
     );
   } finally {
     await browser.close();

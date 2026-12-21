@@ -9,6 +9,33 @@ namespace WispDesktop
 {
     internal sealed partial class FocusRules
     {
+        internal static void VerifyOwnerLoss()
+        {
+            using (var parent = new ContextMenuStrip())
+            {
+                var prefs = new Preferences(null, null);
+                var rules = new FocusRules(parent, prefs, delegate { });
+                prefs.SetAppRule("editor", 1);
+                prefs.SetAppRule("browser", 2);
+                foreach (string owner in new[] { "editor", "browser", "cs2", "other" })
+                {
+                    for (int i = 0; i < 2; i++)
+                    {
+                        rules.ResolveOwner(10, owner + ".exe", "Window");
+                        bool denied = owner == "editor" || owner == "cs2";
+                        if (Quiet(rules.name, rules.game, false, false, 0, rules.app) != denied ||
+                            rules.Target != owner)
+                            throw new InvalidOperationException("Incorrect app policy for " + owner);
+                        rules.ResolveOwner(10, "", "Window");
+                        if (rules.Switching || rules.app != 0 || rules.Target.Length != 0 ||
+                            !Quiet(rules.name, rules.game, false, false, 0, rules.app) ||
+                            !Quiet(rules.name, rules.game, true, false, 2, rules.app))
+                            throw new InvalidOperationException("Unresolved owner after " + owner);
+                    }
+                }
+            }
+        }
+
         internal static int Verify()
         {
             using (var parent = new ContextMenuStrip())

@@ -16,11 +16,14 @@ namespace WispDesktop
         readonly Font accent = new Font("Segoe UI", 10, FontStyle.Bold);
         readonly float scale;
         readonly bool contrast = SystemInformation.HighContrast;
-        readonly Color paper = Color.FromArgb(27, 23, 44);
-        readonly Color ink = Color.FromArgb(238, 234, 250);
-        readonly Color gold = Color.FromArgb(249, 214, 151);
-        readonly Color plum = Color.FromArgb(47, 41, 70);
         int tab;
+        internal Size Available { get; private set; }
+
+        internal static string EffectLabel(string action, string title)
+        {
+            return string.IsNullOrEmpty(action) || title.IndexOf(action, StringComparison.OrdinalIgnoreCase) >= 0
+                       ? title : action + "  ·  " + title;
+        }
 
         internal int Px(int n)
         {
@@ -38,22 +41,39 @@ namespace WispDesktop
             scale = body.GetHeight() / body.GetHeight(96f);
             if (!contrast)
             {
-                BackColor = paper;
-                ForeColor = ink;
+                BackColor = StudioArt.Paper;
+                ForeColor = StudioArt.Text;
             }
             var space = Screen.FromPoint(Cursor.Position).WorkingArea;
+            Available = new Size(space.Width - 28, space.Height - Px(59));
             AutoScroll = true;
-            ClientSize =
-                new Size(Math.Min(Px(width), space.Width - 28), Math.Min(Px(height), space.Height - Px(59)));
+            Fit(width, height);
+        }
+
+        protected void Fit(int width, int height)
+        {
             AutoScrollMinSize = new Size(Px(width - 5), Px(height - 5));
+            ClientSize = new Size(Math.Min(Px(width), Available.Width), Math.Min(Px(height), Available.Height));
+        }
+
+        protected void Box(Control c, int x, int y, int w, int h)
+        {
+            int left = Px(x), top = Px(y);
+            int right = Px(x + w), bottom = Px(y + h);
+            if (c.Parent != this)
+            {
+                right = Math.Min(right, c.Parent.ClientSize.Width);
+                bottom = Math.Min(bottom, c.Parent.ClientSize.Height);
+            }
+            c.SetBounds(left, top, right - left, bottom - top);
         }
 
         internal T Put<T>(T c, Control parent, int x, int y, int w, int h)
             where T : Control
         {
-            c.SetBounds(Px(x), Px(y), Px(w), Px(h));
             c.TabIndex = tab++;
             parent.Controls.Add(c);
+            Box(c, x, y, w, h);
             return c;
         }
 
@@ -62,7 +82,7 @@ namespace WispDesktop
             var note =
                 new Label { Text = value, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft };
             if (!contrast)
-                note.ForeColor = Color.FromArgb(209, 204, 229);
+                note.ForeColor = Color.FromArgb(199, 205, 226);
             return Put(note, parent, x, y, w, h);
         }
 
@@ -71,7 +91,7 @@ namespace WispDesktop
             var heading = Copy(parent, value, x, y, w, 40);
             heading.Font = title;
             if (!contrast)
-                heading.ForeColor = gold;
+                heading.ForeColor = StudioArt.Text;
             return heading;
         }
 
@@ -82,12 +102,12 @@ namespace WispDesktop
 
         internal CheckBox Check(Control parent, string value, int x, int y, int w)
         {
-            return Put(new CheckBox { Text = value, UseMnemonic = false }, parent, x, y, w, 29);
+            return Put(new StudioCheck { Text = value }, parent, x, y, w, 28);
         }
 
         internal Button ActionButton(Control parent, string text, int x, int y, int w, Action action)
         {
-            var key = Put(new Button { Text = text }, parent, x, y, w, 36);
+            var key = Put(new StudioButton { Text = text }, parent, x, y, w, 36);
             if (action != null)
                 key.Click += delegate
                 {
@@ -99,16 +119,11 @@ namespace WispDesktop
 
         internal void SelectButton(Button key, bool on)
         {
-            key.AccessibleDescription = on ? "Selected" : "";
-            if (!contrast)
-            {
-                key.FlatStyle = FlatStyle.Flat;
-                key.FlatAppearance.BorderSize = 1;
-                key.BackColor = on ? gold : plum;
-                key.ForeColor = on ? paper : ink;
-                key.FlatAppearance.BorderColor = on ? gold : Color.FromArgb(88, 78, 119);
-            }
-            key.Font = on ? accent : body;
+            var button = (StudioButton)key;
+            button.Selected = on;
+            button.AccessibleDescription = on ? "Selected" : "";
+            button.Font = on ? accent : body;
+            button.Invalidate();
         }
 
         internal Button[] Presets(Control parent, int x, int y, int w, Action<int> select)

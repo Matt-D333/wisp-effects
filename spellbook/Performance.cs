@@ -1,7 +1,7 @@
 // Wisp by @Matt-D333
 // SPDX-License-Identifier: GPL-3.0-only
 // Preserve the attribution in NOTICE under GPLv3 section 7(b).
-// A synthetic writing session using the desktop renderer and sound mixer.
+// Five matched typing studies with the desktop renderer and the Mist mix.
 // No real window, keyboard, mouse, microphone, speaker or capture API.
 using System;
 using System.Drawing;
@@ -15,78 +15,185 @@ namespace WispDesktop
 {
     internal static class Performance
     {
-        const int Width = 1280, Height = 720, Rate = 50, End = 20 * Rate, Send = 866;
-        const int X = 195, Y = 263, Cell = 15, HeightOfLine = 43;
-        static readonly string[] lines = { "At the edge of the page, the first thread of light stirs.",
-                                           "It follows the ink across the paper and waits.",
-                                           "With every word the spell grows a little brighter.",
-                                           "A breath. A flicker. A single spark.",
-                                           "Then I let the stars go." };
-        // Scheduled strokes in the mock document. The last paragraph
-        // condenses sustained typing into a short demonstration.
-        static readonly int[] start = { 164, 319, 441, 584, 717 };
-        static readonly int[] stop = { 300, 428, 569, 693, 801 };
+        const int Width = 1920, Height = 1080, Rate = 50, Frames = 6 * Rate, Send = 209;
+        const int X = 194, Y = 531, Cell = 34, CX = 1415, CY = 493;
         static readonly Rectangle frame = new Rectangle(0, 0, Width, Height);
+        static readonly Color midnight = Color.FromArgb(12, 12, 25);
 
-        static float Ease(double v)
+        static float Ease(double x)
         {
-            v = Math.Max(0, Math.Min(1, v));
-            return (float)(v * v * (3 - 2 * v));
+            x = Math.Max(0, Math.Min(1, x));
+            return (float)(x * x * (3 - 2 * x));
         }
 
-        static Point Interpolate(Point a, Point b, float v)
+        static void Label(Graphics g, string value, Font font, Color hue, int x, int y, bool centre = false)
         {
-            return new Point(a.X + (int)((b.X - a.X) * v), a.Y + (int)((b.Y - a.Y) * v));
-        }
-
-        static Point Mouse(int n)
-        {
-            Point from = new Point(1117, 537), to = new Point(1015, 283);
-            if (n < 60)
-                return Interpolate(from, to, Ease(n / 55.0));
-            if (n < 112)
-                return Interpolate(to, new Point(206, 276), Ease((n - 63) / 48.0));
-            if (n < 145)
-                return Interpolate(new Point(206, 276), new Point(560, 276), Ease((n - 112) / 30.0));
-            return Interpolate(new Point(560, 276), new Point(1093, 510), Ease((n - 153) / 42.0));
-        }
-
-        static int Count(int i, int n)
-        {
-            double u = (n - start[i]) / (double)(stop[i] - start[i]);
-            u = Math.Max(0, Math.Min(1, u));
-            double progress = u + .014 * Math.Sin(u * Math.PI * 6);
-            return Math.Min(lines[i].Length, (int)(progress * lines[i].Length + .01));
-        }
-
-        static void Label(Graphics g, string value, Font font, Brush ink, float x, float y)
-        {
-            g.DrawString(value, font, ink, x, y, StringFormat.GenericTypographic);
-        }
-
-        static void EnvironmentArt(Bitmap picture)
-        {
-            using (var g = Graphics.FromImage(picture))
-            using (var clear = new LinearGradientBrush(frame, Color.FromArgb(17, 16, 33),
-                                                      Color.FromArgb(28, 24, 45), 36f))
-            using (var mono = new Font("Consolas", 16, GraphicsUnit.Pixel))
-            using (var book = new Font("Georgia", 51, GraphicsUnit.Pixel))
-            using (var gold = new SolidBrush(Color.FromArgb(242, 206, 144)))
-            using (var muted = new SolidBrush(Color.FromArgb(177, 171, 202)))
-            using (var paper = new SolidBrush(Color.FromArgb(250, 240, 220)))
-            using (var line = new Pen(Color.FromArgb(70, 199, 171, 136)))
+            using (var format = new StringFormat(StringFormat.GenericTypographic))
+            using (var brush = new SolidBrush(hue))
             {
+                if (centre)
+                    format.Alignment = StringAlignment.Center;
+                g.DrawString(value, font, brush, x, y, format);
+            }
+        }
+
+        static void Paper(Bitmap image, Font small)
+        {
+            var theme = Themes.Current;
+            var hue = theme.Accent;
+            var ivory = Color.FromArgb(250, 245, 239);
+            var tint = Themes.Original ? Color.FromArgb(135, 88, 255) : hue;
+            using (var g = Graphics.FromImage(image))
+            using (var book = new Font("Georgia", 105, GraphicsUnit.Pixel))
+            using (var mark = new Font("Georgia", 52, GraphicsUnit.Pixel))
+            using (var path = new GraphicsPath())
+            {
+                g.Clear(midnight);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                g.FillRectangle(clear, frame);
-                Label(g, "W I S P     /     M A G I C", mono, gold, X, 114);
-                Label(g, "P R A C T I C E   •   0 1", mono, muted, 860, 114);
-                g.DrawLine(line, X, 153, Width - X, 153);
-                Label(g, "A note from the observatory", book, paper, X - 2, 176);
-                Label(g, "Illustrated session   /   Charge accelerated", mono, muted, X, 586);
-                Inlay.Draw(g, new Rectangle(0, 663, Width, 57), 1.25f,
-                           new[] { new Rectangle(196, 0, 365, 57), new Rectangle(719, 0, 365, 57) }, false);
-                Label(g, "W I S P", mono, gold, 610, 681);
+                path.AddEllipse(CX - 1390, CY - 1180, 2780, 2360);
+                using (var glow = new PathGradientBrush(path))
+                {
+                    glow.CenterColor = Color.FromArgb(45, tint);
+                    glow.SurroundColors = new[] { Color.FromArgb(0, tint) };
+                    g.FillRectangle(glow, frame);
+                }
+                var stars = new Random(543);
+                using (var light = new SolidBrush(hue))
+                    for (int i = 0; i < 1040; i++)
+                    {
+                        float x = stars.Next(Width), y = stars.Next(Height);
+                        if (x < 1030 && x > 138 && y < 893 && y > 151)
+                            continue;
+                        light.Color = Color.FromArgb(stars.Next(18, 134), hue);
+                        float d = 1 + (float)Math.Pow(stars.NextDouble(), 4) * 2;
+                        g.FillEllipse(light, x, y, d, d);
+                    }
+
+                StudioArt.Compass(g, X + 30, 227, 63, hue, midnight);
+                Label(g, "Wisp", mark, ivory, X + 81, 195);
+                Label(g, "W I N D O W S    E F F E C T S", small, Color.FromArgb(176, ivory), X + 247, 218);
+                Label(g, theme.Name, book, ivory, X - 5, 360);
+                Label(g, "Simulated typing   /   Accelerated charge", small, Color.FromArgb(186, ivory), X, 846);
+                Label(g, "C T R L   +   S     /     S L O W   M O T I O N", small, Color.FromArgb(206, hue),
+                      CX, 844, true);
+            }
+        }
+
+        static void Dial(Graphics g, Bitmap paper, int n)
+        {
+            var hue = Themes.Current.Accent;
+            Seal(g, paper, n);
+            var state = g.Save();
+            g.TranslateTransform(CX, CY);
+            using (var pen = new Pen(Color.FromArgb(51, hue), 1.3f))
+            {
+                g.DrawEllipse(pen, -283, -283, 566, 566);
+                g.DrawEllipse(pen, -305, -305, 610, 610);
+                pen.Color = Color.FromArgb(144, hue);
+                g.DrawArc(pen, -305, -305, 610, 610, -90, n * 360f / Frames);
+                for (int j = 0; j < 180; j++)
+                {
+                    int offset = j % 15 == 0 ? 16 : j % 5 == 0 ? 10 : 5;
+                    pen.Color = Color.FromArgb(offset * 10, hue);
+                    g.DrawLine(pen, 0, -301, 0, -301 + offset);
+                    g.RotateTransform(2);
+                }
+            }
+            g.Restore(state);
+        }
+
+        static void Seal(Graphics g, Bitmap paper, int n)
+        {
+            var view = SpellScenes.View(10);
+            float width = Themes.Current.Id == ThemeId.Warlord ? 566 : 489;
+            float scale = width / Math.Max(view.Width, view.Height);
+            float y = (float)Math.Round(CY - (view.Top + view.Height / 2 - SpellScenes.Side / 2) * scale);
+            double u = .17 + n * .63 / Frames;
+            if (!Themes.Original)
+            {
+                Lumen.Paint(g, Rite.Seal, u, CX, y, 3.65f * scale);
+                return;
+            }
+
+            // Magic uses a finite sequence. Blend adjacent samples over the same background
+            // so the slow-motion close-up preserves brightness between frames.
+            int last = Lumen.Shared.library[(int)Rite.Seal].sequence.Length - 1;
+            double source = u * last;
+            var box = new Rectangle(CX - 260, CY - 260, 520, 520);
+            Lumen.Paint(g, Rite.Seal, Math.Floor(source) / last, CX, y, 3.65f * scale);
+            using (var next = paper.Clone(box, paper.PixelFormat))
+            using (var fade = new ImageAttributes())
+            {
+                using (var layer = Graphics.FromImage(next))
+                    Lumen.Paint(layer, Rite.Seal, Math.Ceiling(source) / last,
+                                CX - box.X, y - box.Y, 3.65f * scale);
+                fade.SetColorMatrix(new ColorMatrix { Matrix33 = (float)(source - Math.Floor(source)) });
+                g.DrawImage(next, box, 0, 0, box.Width, box.Height, GraphicsUnit.Pixel, fade);
+            }
+        }
+
+        static string Phrase(int n)
+        {
+            string text = Themes.Current.Motto;
+            int first = text.IndexOf(' ');
+            if (n < 51)
+                return text.Substring(0, Math.Max(0, (n - 9) * first / 41));
+            if (n < 85)
+            {
+                int dots = Math.Min(3, Math.Min(1 + (n - 51) / 5, (85 - n) / 5));
+                return text.Substring(0, first) + new string('.', dots);
+            }
+            int length = first + (n - 85) * (text.Length - first) / 84;
+            return text.Substring(0, Math.Min(length, text.Length));
+        }
+
+        static void Step(Rehearsal run, int n)
+        {
+            // The caption is a short illustration. Run a longer typing passage through the real meter
+            // while the motion of the light and the Enter release stay on the film clock.
+            int count = (n >= 14 && n < 63) || (n >= 88 && n <= 172) ? 14 : 1;
+            double phase = run.Meter.phase;
+            for (int k = 0; k < count; k++)
+            {
+                var pulse = n == Send ? Rehearsal.Pulse.Enter
+                            : count > 1 && (n * count + k) % 3 == 0 ? Rehearsal.Pulse.Type
+                                                                     : Rehearsal.Pulse.Rest;
+                run.Advance(1.0 / Rate, pulse);
+            }
+            run.Meter.phase = phase + (run.Meter.phase - phase) / count;
+            run.Capture();
+            if (n == Send)
+            {
+                Console.Error.WriteLine("{0} / {1:F3}", Themes.Current.Name, run.Strength);
+                if (run.Strength < .97)
+                    throw new InvalidDataException("Undercharged");
+            }
+        }
+
+        static void Write(Graphics g, Font body, Font small, LetterDust dust, string text, int n, Rehearsal run)
+        {
+            var hue = Themes.Current.Accent;
+            double t = n / (double)Rate;
+            var white = Color.FromArgb(241, 239, 251);
+            Label(g, text, body, white, X, Y);
+            int caret = X + Cell * text.Length;
+            if (n < Send && (n < 179 || n >= 196))
+                using (var cursor = new SolidBrush(hue))
+                    g.FillRectangle(cursor, caret + 1, Y + 4, 3, 63);
+            dust.Paint(g, t, false);
+            string cue = n >= Send ? Themes.Current.Release.ToUpperInvariant()
+                         : n >= 169 ? "ENTER"
+                         : n >= 67 && n < 93 ? "BACKSPACE"
+                                             : "TYPING";
+            Label(g, cue, small, hue, X, 666);
+            using (var line = new Pen(Color.FromArgb(56, hue), 2))
+            {
+                g.DrawLine(line, X + 211, 680, X + 683, 680);
+                line.Color = hue;
+                float x = X + 211 + 472 * (float)run.Level;
+                g.DrawLine(line, X + 211, 680, x, 680);
+                StudioArt.Compass(g, x, 680, 24, hue, midnight);
             }
         }
 
@@ -94,131 +201,60 @@ namespace WispDesktop
         {
             using (var picture = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb))
             using (var bg = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb))
-            using (var body = new Font("Consolas", 27, GraphicsUnit.Pixel))
-            using (var mono = new Font("Consolas", 17, GraphicsUnit.Pixel))
-            using (var warm = new SolidBrush(Color.FromArgb(246, 215, 160)))
-            using (var paper = new SolidBrush(Color.FromArgb(223, 220, 239)))
-            using (var field = new Field())
+            using (var body = new Font("Consolas", 61.8f, GraphicsUnit.Pixel))
+            using (var small = new Font("Consolas", 24, GraphicsUnit.Pixel))
             using (var raw = Console.OpenStandardOutput())
             using (var sound = new BinaryWriter(File.Create("performance.pcm")))
             {
-                EnvironmentArt(bg);
                 var block = new short[MagicMix.Block * 2];
-                var mix = new MagicMix();
-                var dust = new LetterDust();
                 var data = new byte[Width * Height * 4];
-                var charge = new Charge();
-                double phase = 0, strength = 0, held = 0;
-                Point pos = Mouse(0);
-                for (int n = 0; n < End; n++)
+                foreach (var theme in Themes.All)
                 {
-                    bool tick = false, back = n >= 699 && n <= 710 && (n - 699) % 5 == 0;
-                    var pt = Mouse(n);
-                    double t = n / (double)Rate;
-                    using (var g = Graphics.FromImage(picture))
+                    Themes.Use(theme.Id);
+                    Paper(bg, small);
+                    var mix = new MagicMix();
+                    var dust = new LetterDust();
+                    var run = new Rehearsal();
+                    int length = 0;
+                    for (int n = 0; n < Frames; n++)
                     {
-                        g.SmoothingMode = SmoothingMode.AntiAlias;
-                        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                        g.DrawImageUnscaled(bg, 0, 0);
-                        if (n < 164)
+                        Step(run, n);
+                        string text = Phrase(n);
+                        int diff = text.Length - length;
+                        length = text.Length;
+                        double t = n / (double)Rate;
+                        if (diff != 0)
                         {
-                            int w = pt.X - 205;
-                            if (n >= 112)
-                            {
-                                var selection = new Rectangle(201, Y + 1, w, 32);
-                                using (var b = new SolidBrush(Color.FromArgb(128, 78, 63, 158)))
-                                    g.FillRectangle(b, selection);
-                                SelectionLight.Draw(g, new[] { selection }, t - 2.24, 1, 1.2f, false);
-                            }
-                            Label(g, "An unfinished thought...", body, paper, X, Y);
+                            int index = diff > 0 ? text.Length - 1 : text.Length;
+                            dust.Break(new Rectangle(X + Cell * index, Y + 4, Cell, 66), t, diff > 0);
                         }
-                        Point caret = new Point(X, Y);
-                        for (int i = 0; i < lines.Length; i++)
+                        double light = Ease((Frames - n) / 13.0);
+                        if (theme.Id != ThemeId.Magic)
+                            light *= Ease(n / 11.0);
+                        using (var g = Graphics.FromImage(picture))
                         {
-                            if (n < start[i])
-                                break;
-                            int count = Count(i, n), y = Y + i * HeightOfLine;
-                            string text = lines[i].Substring(0, count);
-                            if (i == 3 && n >= 694 && n < 709)
-                                text += new string('.', n < 699 ? 3 : n < 704 ? 2 : 1);
-                            Label(g, text, body, paper, X, y);
-                            caret = new Point(X + Cell * text.Length, y);
-                            if (count > Count(i, n - 1))
-                            {
-                                tick = true;
-                                dust.Break(new Rectangle(caret.X - Cell, caret.Y, Cell, 31), t, true);
-                            }
-                            if (i == 3 && back)
-                                dust.Break(new Rectangle(caret.X, caret.Y, Cell, 31), t, false);
+                            g.SmoothingMode = SmoothingMode.AntiAlias;
+                            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                            g.DrawImageUnscaled(bg, 0, 0);
+                            Dial(g, bg, n);
+                            Write(g, body, small, dust, text, n, run);
+                            Practice.Frame(g, frame, 1.78f, run, false);
+                            if (light < 1)
+                                using (var fade = new SolidBrush(Color.FromArgb((int)(255 * (1 - light)), midnight)))
+                                    g.FillRectangle(fade, frame);
                         }
-                        if (n >= 164 && n < Send && (tick || n % 44 < 30))
-                            g.FillRectangle(warm, caret.X, caret.Y + 2, 2, 28);
-                        dust.Paint(g, t, false);
-                        var stage = n < 63     ? "SCROLL LIGHTNING"
-                                    : n < 164  ? "SELECT & DRAG"
-                                    : n < 694  ? "TYPING"
-                                    : n < 717  ? "BACKSPACE"
-                                    : n < 810  ? "FULL CHARGE"
-                                    : n < Send ? "ENTER"
-                                               : "STARFALL";
-                        Label(g, stage, mono, warm, 1080 - stage.Length * 9.4f, 586);
-                        if (n == 112)
-                            field.Click(pt, 1.38f, t, false);
-                        field.silk.Step(pt, 1.25f, t, n >= 112 && n < 146, n == 112, false);
-                        if (pt != pos && !(n >= 112 && n < 146))
-                            field.Stroke(pos, pt, 1.2f, t, .02, false);
-                        pos = pt;
-                        field.Area(t, pt, 1.2f);
-                        field.Paint(g, t);
-                        for (int k = 0; k < 2; k++)
-                            Lumen.Paint(g, Rite.Lightning, (n - 20 - 17 * k) / (.55 * Rate), pt.X, pt.Y,
-                                        1.35f);
-                        if (n < 197)
+                        mix.Strike(t, diff > 0, diff < 0, run.Level, run.Strike, MagicMix.Default);
+                        for (int j = 0; j < MagicMix.Rate / (Rate * MagicMix.Block); j++)
                         {
-                            using (var brush = new SolidBrush(
-                                       Color.FromArgb((int)(245 * Ease((197 - n) / 12.0)), 239, 226, 255)))
-                                g.FillPolygon(brush, new[] { pt, new Point(pt.X + 7, pt.Y + 21),
-                                                             new Point(pt.X + 11, pt.Y + 11),
-                                                             new Point(pt.X + 22, pt.Y + 8) });
+                            mix.Render(block, run.Level, .72, MagicMix.Default);
+                            foreach (short value in block)
+                                sound.Write((short)(value * light));
                         }
-                        double trigger = 0;
-                        double simulated = t + Math.Min(t, 16.0) * 1.85;
-                        if (n < Send)
-                        {
-                            charge.Advance(simulated, tick ? 3 : 0);
-                            phase = charge.phase;
-                            held = charge.beat;
-                        }
-                        if (n == Send)
-                        {
-                            trigger = strength = charge.Spend(simulated);
-                            Console.Error.WriteLine("Released {0:F3} at {1:F2}s", strength, t);
-                            if (strength < .90)
-                                throw new InvalidDataException("Undercharged");
-                        }
-                        for (int k = 0; k < 4; k++)
-                        {
-                            float zoom = 1.24f;
-                            if (n < Send)
-                                Starlight.Paint(g, Aurora.Band(frame, k, zoom), k, zoom, phase, charge.power,
-                                                held, false);
-                            else
-                                Starlight.ReleaseEdge(g, Aurora.ReleaseBand(frame, k, zoom, strength, false),
-                                                      k, zoom, (n - Send) / (Rate * Starlight.Span(strength)),
-                                                      strength, false, phase, held);
-                        }
-                        mix.Strike(t, tick, back, charge.power, trigger, MagicMix.All);
-                        for (int j = 0; j < 2; j++)
-                        {
-                            mix.Render(block, charge.power, .65, MagicMix.All);
-                            foreach (var value in block)
-                                sound.Write(value);
-                        }
+                        var view = picture.LockBits(frame, ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+                        Marshal.Copy(view.Scan0, data, 0, data.Length);
+                        picture.UnlockBits(view);
+                        raw.Write(data, 0, data.Length);
                     }
-                    var view = picture.LockBits(frame, ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
-                    Marshal.Copy(view.Scan0, data, 0, data.Length);
-                    picture.UnlockBits(view);
-                    raw.Write(data, 0, data.Length);
                 }
             }
             Starlight.Release();

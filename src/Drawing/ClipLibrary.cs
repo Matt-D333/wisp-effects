@@ -268,6 +268,15 @@ namespace WispDesktop
                               float dpi, bool subtle)
         {
             var c = library[(int)kind];
+            if (!Themes.Original)
+            {
+                float scale = dpi * (subtle ? .78f : 1);
+                var area = Marks.Bounds(kind, center, scale, dir);
+                double t = frame / (double)Math.Max(1, c.sequence.Length - 1);
+                Marks.Gesture(panel.Begin(area), kind, t, center.X, center.Y, scale, 1, dir, reflect);
+                panel.Present(area, subtle ? (byte)145 : (byte)255);
+                return panel.Displayed;
+            }
             var f = c.sequence[frame];
             if (f.size == 0)
             {
@@ -297,6 +306,11 @@ namespace WispDesktop
         {
             if (u < 0 || u > 1 || opacity < .004f || scale <= 0)
                 return;
+            if (!Themes.Original)
+            {
+                Marks.Gesture(g, kind, u, x, y, scale, opacity, 0, false, stretch);
+                return;
+            }
             var art = Shared;
             var clip = art.library[(int)kind];
             var frame = clip.sequence[art.Nearest(kind, u)];

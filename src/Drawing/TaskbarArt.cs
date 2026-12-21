@@ -67,8 +67,7 @@ namespace WispDesktop
             var save = g.Save();
             g.TranslateTransform(root, 0);
             float a = Math.Min(1, x / 86), h = 9.2f * a;
-            using (var veil = new GraphicsPath())
-            using (var thread = new GraphicsPath())
+            using (var veil = new GraphicsPath()) using (var thread = new GraphicsPath())
             {
                 veil.AddBezier(0, -1, .23f * x, -h * 1.51f, .41f * x, h * 1.26f, .60f * x, h * .07f);
                 veil.AddBezier(.60f * x, h * .07f, .76f * x, -h * .85f, .85f * x, -h * .1f, x, 0);
@@ -175,23 +174,29 @@ namespace WispDesktop
             }
         }
 
-        internal static void Draw(Graphics g, Rectangle r, float scale, Rectangle[] gaps, bool subtle)
+        internal static void Draw(Graphics g, Rectangle r, float scale, Rectangle[] gaps, bool subtle,
+                                  double phase = 0)
         {
             var save = g.Save();
             g.TranslateTransform(r.X, r.Y);
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             float w = r.Width / scale;
             g.ScaleTransform(scale, scale);
-            using (var mist = new LinearGradientBrush(new PointF(0, 0), new PointF(0, 4),
-                                                      A(iris, subtle ? 32 : 77), A(ink, 0)))
-                g.FillRectangle(mist, 0, 0, w, 4);
-            using (var rail = new LinearGradientBrush(new PointF(0, 0), new PointF(w, 0), iris, ivory))
+            if (Themes.Original)
             {
-                rail.InterpolationColors =
-                    new ColorBlend { Positions = new[] { 0f, .20f, .37f, .5f, .63f, .80f, 1f },
-                                     Colors = new[] { A(brass, 153), A(iris, 192), A(mint, 148), A(iris, 191),
-                                                      A(mint, 148), A(iris, 192), A(brass, 153) } };
-                g.FillRectangle(rail, 0, 0, w, subtle ? .58f : .89f);
+                using (var mist = new LinearGradientBrush(new PointF(0, 0), new PointF(0, 4),
+                                                          A(iris, subtle ? 32 : 77), A(ink, 0)))
+                    g.FillRectangle(mist, 0, 0, w, 4);
+                using (var rail = new LinearGradientBrush(new PointF(0, 0), new PointF(w, 0), iris, ivory))
+                {
+                    rail.InterpolationColors =
+                        new ColorBlend { Positions = new[] { 0f, .20f, .37f, .5f, .63f, .80f, 1f },
+                                         Colors =
+                                             new[] { A(brass, 153), A(iris, 192), A(mint, 148), A(iris, 191),
+                                                     A(mint, 148), A(iris, 192), A(brass, 153) } };
+                    g.FillRectangle(rail, 0, 0, w, subtle ? .58f : .89f);
+                }
             }
             foreach (Rectangle gap in gaps)
             {
@@ -205,7 +210,10 @@ namespace WispDesktop
                 float fit = Math.Min(subtle ? .76f : 1f, r.Height / scale / 36f);
                 if (fit < 1)
                     g.ScaleTransform(fit, fit);
-                Badge(g, len, gap.Left + gap.Width * .5f < r.Width * .5f);
+                if (Themes.Original)
+                    Badge(g, len, gap.Left + gap.Width * .5f < r.Width * .5f);
+                else
+                    using (var m = new Marks(g)) m.Badge(len, phase, subtle);
                 g.Restore(saved);
             }
             g.Restore(save);

@@ -1,17 +1,40 @@
 name: Report a bug
-description: Share a small, safe example of something that went wrong.
+description: Show us a small example we can repeat.
 title: "[Bug] "
 body:
   - type: markdown
     attributes:
-      value: Please omit private windows, account information, real typing and personal files. For security, use private reporting.
+      value: |
+        Issues are public. Use made-up text and leave out personal files, screenshots of private windows and preferences.
+        For input privacy or security concerns, [report privately](https://github.com/Matt-D333/wisp-effects/security/advisories/new).
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did you try Wisp?
+      options:
+        - Windows desktop
+        - First launch, Settings or the tray menu
+        - Browser demo (online)
+        - Spellbook.html (offline)
+        - Optional pointers
+        - Somewhere else
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Which themes did you try?
+      multiple: true
+      options:
+        - Magic
+        - Fiery Warlord
+        - Matrix Glitch
+        - Blossom
+        - Kaleidoscope
   - type: input
     id: version
     attributes:
-      label: Wisp version or Moonsteel version
+      label: Wisp version or browser, if known
       description: Right-click the tray star and choose About Wisp, or check the ZIP name.
-    validations:
-      required: true
+      placeholder: Wisp 2.0.0 or Firefox on Windows 11
   - type: textarea
     id: steps
     attributes:
@@ -28,5 +51,5 @@ body:
   - type: input
     id: display
     attributes:
-      label: Windows version, screen scale and app
-      placeholder: Windows 11, laptop at 150%, Notepad, Arcane, sound off
+      label: App, display and effect settings, if useful
+      placeholder: Notepad, laptop at 150%, Arcane, sound off

@@ -15,12 +15,23 @@ namespace WispDesktop
         struct Cue
         {
             internal int mask;
+            internal ThemeId style;
             internal Accent accent;
             internal bool tick, back;
             internal double now, power, release, gain;
         }
 
         readonly object gate = new object();
+        readonly Func<ISoundSink> create;
+        volatile int generation;
+
+        internal SoundTrack() : this(() => new WaveOutput()) {}
+
+        internal SoundTrack(Func<ISoundSink> factory)
+        {
+            create = factory;
+        }
+
         Thread worker;
         AutoResetEvent notice;
         Cue pending;
@@ -81,6 +92,7 @@ namespace WispDesktop
                     pending.accent = accent;
                 pending.tick |= tick;
                 pending.back |= back;
+                pending.style = Themes.Current.Id;
                 pending.now = now;
                 pending.release = Math.Max(pending.release, release);
                 pending.power = power;
@@ -100,6 +112,7 @@ namespace WispDesktop
                 if (worker == null || closing)
                     return;
                 pending = new Cue();
+                generation++;
                 cancel = true;
                 busy = false;
                 notice.Set();
@@ -110,13 +123,15 @@ namespace WispDesktop
         {
             try
             {
-                var mix = new MagicMix();
+                MagicMix mix = null;
                 var pcm = new short[MagicMix.Block * 2];
                 using (var done = new AutoResetEvent(false))
                 {
                     WaitHandle[] signals = { notice, done };
                     while (true)
                     {
+                        ThemeId style;
+                        int batch;
                         // Stop and a fresh note may share a single wake-up.
                         // Always recheck the mailbox before waiting again.
                         while (true)
@@ -127,13 +142,17 @@ namespace WispDesktop
                                     return;
                                 if (busy)
                                 {
+                                    style = pending.style;
+                                    batch = generation;
                                     cancel = false;
                                     break;
                                 }
                             }
                             notice.WaitOne();
                         }
-                        using (var output = new WaveOutput())
+                        if (mix == null || mix.Style != style)
+                            mix = new MagicMix(style);
+                        using (var output = create())
                         {
                             if (!output.Open(done))
                                 throw new InvalidOperationException();
@@ -145,7 +164,7 @@ namespace WispDesktop
                                 {
                                     if (closing)
                                         return;
-                                    if (cancel)
+                                    if (cancel || (busy && pending.style != style))
                                         break;
                                     // No stuck pad if the UI thread is interrupted.
                                     if (Stopwatch.GetTimestamp() - published > Stopwatch.Frequency / 2)
@@ -166,7 +185,14 @@ namespace WispDesktop
                                 for (int j = 0;
                                      j < 3 && output.Available && (cue.power > .095 || mix.Playing); j++)
                                 {
+                                    // A pause or a theme change can race a slow
+                                    // driver. No additional blocks from the old
+                                    // batch should be sent when that call returns.
+                                    if (batch != generation)
+                                        break;
                                     mix.Render(pcm, cue.power, cue.gain, cue.mask);
+                                    if (batch != generation)
+                                        break;
                                     if (!output.Write(pcm))
                                         throw new InvalidOperationException();
                                 }
@@ -198,6 +224,7 @@ namespace WispDesktop
             {
                 if (closing)
                     return;
+                generation++;
                 closing = true;
                 busy = false;
                 if (worker == null)

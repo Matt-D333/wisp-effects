@@ -14,6 +14,15 @@ namespace WispDesktop
         double quick, pace, run, last, previous, stored;
         int energy;
 
+        // The indicator reads the same pulse counter and level as Spend.
+        // A faded short phrase may still contribute its pulses to the next burst.
+        internal bool Armed
+        {
+            get {
+                return energy >= 9 && power >= .062;
+            }
+        }
+
         internal void Reset()
         {
             power = beat = phase = quick = pace = run = last = previous = stored = 0;

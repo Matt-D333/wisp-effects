@@ -1,0 +1,425 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Diagnostics;
+
+namespace WispDesktop
+{
+    internal sealed partial class Aurora
+    {
+        internal static void VerifySourceFrame()
+        {
+            using (var model = new Aurora())
+            {
+                for (int i = 0; i < 153; i++)
+                    model.Advance(i * .07, 1, false);
+                model.shownLevel = model.charge.power;
+                model.shownPhase = model.charge.phase;
+                model.shownBeat = model.charge.beat;
+                model.showing = true;
+                double visible = model.shownLevel;
+                model.Advance(10.708, 1, true, 1);
+                if (model.force != visible || model.carry != model.shownPhase ||
+                    model.accentAtRelease != model.shownBeat || model.charge.power <= 0)
+                    throw new InvalidOperationException(
+                        "Release lost the presented pattern or the next paragraph");
+                model.Stop();
+                if (model.Busy || model.shownLevel != 0)
+                    throw new InvalidOperationException("Stale frame after stop");
+            }
+        }
+    }
+
+    internal static class ThemeFrames
+    {
+        internal static int[] Read(Bitmap bmp)
+        {
+            var region = new Rectangle(0, 0, bmp.Width, bmp.Height);
+            var data = bmp.LockBits(region, ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+            try
+            {
+                var result = new int[bmp.Width * bmp.Height];
+                Marshal.Copy(data.Scan0, result, 0, result.Length);
+                return result;
+            }
+            finally
+            {
+                bmp.UnlockBits(data);
+            }
+        }
+
+        static void Check(bool yes, string what)
+        {
+            if (!yes)
+                throw new InvalidOperationException(Themes.Current.Name + " / " + what);
+        }
+
+        static void BlossomSeams()
+        {
+            const int width = 759, depth = 183;
+            var band = new EdgeCanvas();
+            var pixels = new int[width * depth];
+            foreach (double cast in new[] { 0, .22, .46 })
+            {
+                band.Bind(pixels, 1, width, 0, width, depth, 2, 1.375, 1.83, 1, .81, false, cast);
+                Array.Clear(pixels, 0, pixels.Length);
+                band.Paint(ThemeId.Blossom);
+                var expected = (int[])pixels.Clone();
+                Check(Array.Exists(expected, p => p != 0), "empty blossom reference");
+                Array.Clear(pixels, 0, pixels.Length);
+                // Split through flowers even on machines that use only one worker.
+                for (int x = 0; x < width; x += 37)
+                    band.Clip(x, Math.Min(width, x + 37)).Paint(ThemeId.Blossom);
+                Check(pixels.SequenceEqual(expected), "a split petal changed colour at its seam");
+            }
+        }
+
+        static void ReleaseMargins(double power, bool whisper)
+        {
+            var desktop = new Rectangle(0, 0, 1440, 960);
+            var band = Aurora.ReleaseBand(desktop, 2, 1, power, whisper);
+            band.Location = Point.Empty;
+            using (var image = new Bitmap(band.Width, band.Height, PixelFormat.Format32bppPArgb))
+            using (var draw = Graphics.FromImage(image))
+                foreach (double u in new[] { .42, .60, .64, .78 })
+                {
+                    draw.Clear(Color.Transparent);
+                    Starlight.ReleaseEdge(draw, band, 2, 1, u, power, whisper, whisper ? 5.17 : .32, .72);
+                    var pixels = Read(image);
+                    for (int x = 0; x < band.Width; x++)
+                        Check(((uint)pixels[x] >> 24) < 32, "release clipped at the inner edge");
+                }
+        }
+
+        static void Join(Theme style, Rectangle box, float scale, double q, bool subtle)
+        {
+            using (var rim = new Starlight.Perimeter())
+            using (var image = new Bitmap(box.Width, box.Height, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(image))
+            {
+                int[] before = null;
+                foreach (double u in new[] { -1.0, 0, .13, .32, .58, .92 })
+                {
+                    g.Clear(Color.Transparent);
+                    rim.Frame(null, box, scale, 5.31, q, .68, subtle, u, 0, 0, 0);
+                    rim.CopyTo(g);
+                    int[] data = Read(image);
+                    double sum = 0;
+                    for (int j = 0; j < data.Length; j++)
+                    {
+                        if (data[j] == 0)
+                            continue;
+                        int x = j % box.Width, y = j / box.Width;
+                        Check(x <= box.Width / 4 || x >= 3 * box.Width / 4 || y <= box.Height / 4 ||
+                                  y >= 3 * box.Height / 4,
+                              "energy entered the protected centre");
+                        sum += (uint)data[j] >> 24;
+                    }
+                    if (u < 0)
+                        before = data;
+                    if (u <= 0 && q > .20)
+                        Check(sum > 60, "empty edge");
+                    if (u == 0 && style.Id != ThemeId.Magic)
+                    {
+                        int changes = 0;
+                        for (int i = 0; i < data.Length; i++)
+                            if (before[i] != data[i])
+                                changes++;
+                        Check(changes == 0, "first release frame changed " + changes + " pixels at " + box +
+                                                " " + scale + "x " + q);
+                    }
+
+                    g.Clear(Color.Transparent);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        if ((i & 1) != 0 && q < .17)
+                            continue;
+                        if (u < 0)
+                            Starlight.Paint(g, Aurora.Band(box, i, scale), i, scale, 5.31, q, .68, subtle);
+                        else
+                            Starlight.ReleaseEdge(g, Aurora.ReleaseBand(box, i, scale, q, subtle), i, scale,
+                                                  u, q, subtle, 5.31, .68);
+                    }
+                    var desktop = Read(image);
+                    for (int j = 0; j < data.Length; j++)
+                        if (desktop[j] != data[j])
+                            throw new InvalidOperationException("Practice differed at " + style.Name + " " +
+                                                                box + " " + u);
+                }
+            }
+        }
+
+        static void LetterMargins()
+        {
+            using (var tile = new Bitmap(260, 260, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(tile))
+            foreach (int h in new[] { 14, 22, 38 })
+            foreach (bool writing in new[] { false, true })
+            {
+                var dust = new LetterDust();
+                dust.Break(new Rectangle(126, 120, h / 2, h), 0, writing);
+                double duration = writing ? LetterDust.Glint : LetterDust.Life;
+                foreach (double fraction in new[] { .17, .45, .72 })
+                {
+                    g.Clear(Color.Transparent);
+                    double t = fraction * duration;
+                    var bounds = dust.Area(t);
+                    dust.Paint(g, t, false);
+                    int[] pixels = Read(tile);
+                    bool onLight = false, onDark = false;
+                    for (int i = 0; i < pixels.Length; i++)
+                    {
+                        int p = pixels[i];
+                        if (p == 0)
+                            continue;
+                        Check(bounds.Contains(i % tile.Width, i / tile.Width), "cropped letter effect");
+                        int alpha = (int)((uint)p >> 24);
+                        int r = (p >> 16) & 255, green = (p >> 8) & 255, b = p & 255;
+                        onLight |= alpha - Math.Min(r, Math.Min(green, b)) > 10;
+                        onDark |= Math.Max(r, Math.Max(green, b)) > 10;
+                    }
+                    Check(onLight && onDark, "invisible letter effect");
+                }
+                Check(dust.Area(duration).IsEmpty, "letter effect lingered past its last frame");
+            }
+        }
+
+        static void TaskbarGaps()
+        {
+            foreach (float scale in new[] { 1, 1.25f, 1.5f, 2 })
+            using (var image = new Bitmap((int)(460 * scale), (int)(48 * scale), PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(image))
+            {
+                var bar = new Rectangle(Point.Empty, image.Size);
+                var small = new Rectangle(20, 0, (int)(44 * scale), bar.Height);
+                var wide = new Rectangle((int)(90 * scale), 0, (int)(320 * scale), bar.Height);
+                foreach (bool whisper in new[] { false, true })
+                {
+                    g.Clear(Color.Transparent);
+                    Inlay.Draw(g, bar, scale, new[] { small, wide }, whisper, 1.9);
+                    int[] data = Read(image);
+                    bool left = false, right = false;
+                    for (int i = (int)Math.Ceiling(5 * scale) * bar.Width; i < data.Length; i++)
+                    {
+                        if (data[i] == 0)
+                            continue;
+                        int x = i % bar.Width;
+                        if (small.Contains(x, 0))
+                            left = true;
+                        else if (wide.Contains(x, 0))
+                            right = true;
+                        else
+                            Check(false, "taskbar inlay reached an icon");
+                    }
+                    Check(left && right, "missing inlay in a narrow or wide gap");
+                }
+            }
+        }
+
+        static void ClickVariations()
+        {
+            using (var image = new Bitmap(160, 160, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(image))
+            {
+                var strokes = new int[6][];
+                for (int i = 0; i < strokes.Length; i++)
+                {
+                    g.Clear(Color.Transparent);
+                    Magic.Cast(g, 80, 80, 1.5f, .34f, false, i);
+                    strokes[i] = Read(image);
+                    Check(Array.Exists(strokes[i], p => (uint)p >> 24 > 30), "empty click " + i);
+                    for (int earlier = 0; earlier < i; earlier++)
+                        Check(!strokes[i].SequenceEqual(strokes[earlier]), "duplicate click " + i);
+                }
+                for (int i = strokes.Length - 1; i >= 0; i--)
+                {
+                    Lumen.Paint(g, Rite.Gate, .4, 80, 80, 1.5f);
+                    g.Clear(Color.Transparent);
+                    Magic.Cast(g, 80, 80, 1.5f, .34f, false, i);
+                    Check(strokes[i].SequenceEqual(Read(image)), "previous effect bled into a click");
+                }
+            }
+        }
+
+        static void InspectCues(Theme style)
+        {
+            if (style.Id == ThemeId.Magic)
+                return;
+            foreach (Rite rite in Enum.GetValues(typeof(Rite)))
+            {
+                if (rite == Rite.Rift)
+                    continue;
+                foreach (int dir in new[] { 0, 1, 2, 3, -1 })
+                {
+                    var center = new Point(196, 196);
+                    Rectangle visible = Marks.Bounds(rite, center, 1.54f, dir);
+                    using (var image = new Bitmap(392, 392, PixelFormat.Format32bppPArgb))
+                    using (var g = Graphics.FromImage(image))
+                    {
+                        for (int j = 1; j < 21; j++)
+                            Marks.Gesture(g, rite, j / 21.0, center.X, center.Y, 1.54f, 1, dir, dir < 0);
+                        var pixels = Read(image);
+                        int count = 0;
+                        for (int p = 0; p < pixels.Length; p++)
+                            if (pixels[p] != 0)
+                            {
+                                count++;
+                                if (!visible.Contains(p % 392, p / 392))
+                                    throw new InvalidOperationException(style.Name + " " + rite + " crop " +
+                                                                        dir);
+                            }
+                        Check(count > 12, "empty " + rite);
+                    }
+                }
+            }
+        }
+
+        static void CheckPoster(Bitmap page, int scene)
+        {
+            Rectangle view = SpellScenes.View(scene);
+            Check(new Rectangle(Point.Empty, page.Size).Contains(view), "preview outside the image");
+            Check(((view.X | view.Y | view.Width | view.Height) & 1) == 0, "uneven video crop");
+            int visible = 0;
+            int[] data = Read(page);
+            for (int p = 0; p < data.Length; p++)
+            {
+                int color = data[p] & 0xffffff;
+                if (color == 0x0a0915)
+                    continue;
+                int light = Math.Abs((color >> 16) - 10) + Math.Abs((color >> 8 & 255) - 9) +
+                            Math.Abs((color & 255) - 21);
+                if (light < 10)
+                    continue;
+                Check(view.Contains(p % page.Width, p / page.Width), "cropped poster");
+                visible++;
+            }
+            Check(visible >= 10, "empty gallery frame " + scene);
+        }
+
+        static void Gallery(string folder, Theme style)
+        {
+            const int size = SpellScenes.Side;
+            int frames = 0;
+            using (var page = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(page))
+            using (var sheet = new Bitmap(4 * 320, 4 * 266))
+            using (var tiles = Graphics.FromImage(sheet))
+            using (var font = new Font("Segoe UI Semibold", 13, FontStyle.Regular, GraphicsUnit.Pixel))
+            {
+                tiles.Clear(Color.FromArgb(19, 20, 32));
+                tiles.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                for (int j = 0; j < SpellPreview.Scenes.Length; j++)
+                {
+                    int scene = SpellPreview.Scenes[j];
+                    int n = SpellScenes.Length[scene];
+                    using (var field = new Field())
+                    using (var hud = new VitalHud())
+                    {
+                        int capture = SpellScenes.Still[scene];
+                        for (int f = Math.Min(0, capture); f < n; f++)
+                        {
+                            SpellScenes.Draw(scene, f, g, hud, field);
+                            if (f >= 0)
+                                frames++;
+                            if (f == capture)
+                            {
+                                g.Flush(FlushIntention.Sync);
+                                int x = j % 4 * 320, y = j / 4 * 266;
+                                tiles.DrawString((j + 1).ToString("00") + "    " + style.Titles[j], font,
+                                                 Brushes.Gainsboro, x + 8, y + 8);
+                                var box = new Rectangle(x + 6, y + 30, 307, 229);
+                                var state = tiles.Save();
+                                tiles.SetClip(box);
+                                var fit = SpellScenes.Fit(scene, box.Width, box.Height);
+                                fit.Offset(box.Location);
+                                tiles.DrawImage(page, fit);
+                                tiles.Restore(state);
+                                CheckPoster(page, scene);
+                            }
+                        }
+                    }
+                }
+                sheet.Save(Path.Combine(folder, style.Id + "-gallery.png"), ImageFormat.Png);
+            }
+            Console.WriteLine("{0} / {1} native gallery frames and 24 edge checks passed", style.Name,
+                              frames);
+        }
+
+        static void SelectionMargins()
+        {
+            using (var image = new Bitmap(196, 132, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(image))
+            foreach (float scale in new[] { 1f, 1.25f, 1.5f, 2f })
+            foreach (bool reverse in new[] { true, false })
+            foreach (int h in new[] { 8, (int)Math.Round(17 * scale) })
+            {
+                var rows = new[] {
+                    new Rectangle(41, 19, 96, h), new Rectangle(41, 19 + h, 6, h),
+                    new Rectangle(59, 19 + 2 * h, 76, h)
+                };
+                g.Clear(Color.Transparent);
+                SelectionLight.Draw(g, rows, .52, 1, scale, reverse);
+                int[] pixels = Read(image);
+                int ink = 0;
+                foreach (int pixel in pixels)
+                    if ((uint)pixel >> 24 > 32)
+                        ink++;
+                Check(ink > 20, "empty selection outline");
+                foreach (var r in rows)
+                {
+                    int gap = (int)Math.Ceiling(1.8 * scale);
+                    for (int y = r.Top + h / 3; y < r.Bottom - h / 3; y++)
+                    for (int x = 0; x < image.Width; x++)
+                    {
+                        uint alpha = (uint)pixels[y * image.Width + x] >> 24;
+                        if (x > r.Left && x < r.Right - 1)
+                            Check(alpha == 0, "selection covered the text");
+                        else if (x < r.Left - gap || x > r.Right + gap)
+                            Check(alpha < 16, "selection overlapped a neighbouring letter");
+                    }
+                }
+            }
+        }
+
+        internal static void Run(string folder)
+        {
+            try
+            {
+                foreach (var style in Themes.All)
+                {
+                    Themes.Use(style.Id);
+                    if (style.Id == ThemeId.Blossom)
+                        BlossomSeams();
+                    if (!Themes.Original)
+                        Aurora.VerifySourceFrame();
+                    Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);
+                    Join(style, new Rectangle(0, 0, 990, 510), 1.25f, .62, true);
+                    Join(style, new Rectangle(0, 0, 640, 966), 1.5f, .61, false);
+                    Join(style, new Rectangle(0, 0, 1280, 645), 1.25f, 1, false);
+                    if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom)
+                    {
+                        ReleaseMargins(.61, false);
+                        ReleaseMargins(1, true);
+                    }
+                    ClickVariations();
+                    TaskbarGaps();
+                    LetterMargins();
+                    InspectCues(style);
+                    SelectionMargins();
+                    Gallery(folder, style);
+                }
+            }
+            finally
+            {
+                Themes.Use(ThemeId.Magic);
+            }
+        }
+    }
+}

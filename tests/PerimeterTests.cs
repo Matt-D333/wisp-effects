@@ -20,15 +20,18 @@ namespace WispDesktop
             var panels = new Layer[4];
             try
             {
-                using (var rim = new Starlight.Perimeter())
-                using (var reference = new Layer("Wisp reference"))
+                using (var rim = new Starlight.Perimeter()) using (var reference =
+                                                                       new Layer("Wisp reference"))
                 {
-                    foreach (var test in new[] { new Rectangle(-12300, -10050, 960, 540),
-                                                 new Rectangle(-14990, -12150, 1920, 1200),
-                                                 new Rectangle(-14990, -12150, 3840, 2160),
-                                                 new Rectangle(-12930, -12420, 688, 972) })
+                    var sizes = new[] {
+                        new { w = 960, h = 540, scale = 1f }, new { w = 1920, h = 1200, scale = 1.5f },
+                        new { w = 3840, h = 2160, scale = 1.5f }, new { w = 3073, h = 1791, scale = 1.875f },
+                        new { w = 688, h = 972, scale = 1.25f }
+                    };
+                    foreach (var size in sizes)
                     {
-                        float dpi = test.Width == 960 ? 1 : test.Width == 688 ? 1.25f : 1.5f;
+                        var test = new Rectangle(-11000 - size.w, -10240 - size.h, size.w, size.h);
+                        float dpi = size.scale;
                         foreach (double u in new[] { -1.0, 0, .117, .309, .586, .823 })
                         {
                             bool cast = u >= 0;
@@ -67,7 +70,11 @@ namespace WispDesktop
                     if (e != null)
                         e.Dispose();
             }
-            File.WriteAllText(Path.Combine(folder, "Perimeter-check.txt"),
+            string report =
+                Themes.Original ? "Perimeter-check.txt" : "Perimeter-" + Themes.Current.Id + ".txt";
+            Console.WriteLine("{0} / {1} native edge uploads, max channel difference {2}",
+                              Themes.Current.Name, frames, worst);
+            File.WriteAllText(Path.Combine(folder, report),
                               frames + " edge comparisons, maximum channel difference " + worst);
             return worst > 1 ? 372 : 0;
         }
@@ -113,8 +120,8 @@ namespace WispDesktop
                 c.Advance(8 + i / 60.0, i % 5 == 0 ? 1 : 0);
             if (c.Spend(46.02) < .97 || c.power != 0)
                 return 148;
-            using (var sheet = new Bitmap(1560, 1320, PixelFormat.Format32bppPArgb))
-            using (var g = Graphics.FromImage(sheet))
+            using (var sheet = new Bitmap(1560, 1320, PixelFormat.Format32bppPArgb)) using (
+                var g = Graphics.FromImage(sheet))
             {
                 g.Clear(Color.FromArgb(20, 15, 38));
                 double[] phases = { 0, .09, .155, .248, .373, .58 };
@@ -135,8 +142,8 @@ namespace WispDesktop
             }
             // An actual release starts pixel-for-pixel on the live path. Any
             // centre pixels mean a wide layer or a leaking transform has returned.
-            using (var b = new Bitmap(640, 400, PixelFormat.Format32bppPArgb))
-            using (var g = Graphics.FromImage(b))
+            using (var b = new Bitmap(640, 400, PixelFormat.Format32bppPArgb)) using (
+                var g = Graphics.FromImage(b))
             {
                 var area = new Rectangle(0, 0, 640, 400);
                 foreach (float s in new[] { 1, 1.25f, 1.5f, 2, 2.25f })

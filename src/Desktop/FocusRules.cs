@@ -10,7 +10,6 @@ using System.Windows.Forms;
 
 namespace WispDesktop
 {
-    // Foreground policy is local and fail-quiet in unknown fullscreen windows.
     // Match only the foreground image name and its install directory. Never read
     // window titles, scan processes, access a game's memory or inject an overlay.
     internal sealed partial class FocusRules
@@ -159,9 +158,8 @@ namespace WispDesktop
         // borderless apps. The user can make a persistent exception by basename.
         internal static bool Quiet(string name, bool game, bool fullscreen, bool exclusive, int mode, int app)
         {
-            if (app == 1)
-                return true;
-            if (exclusive)
+            // A failed lookup cannot establish that an app is outside the exclusion list.
+            if (string.IsNullOrEmpty(name) || app == 1 || exclusive)
                 return true;
             if (app == 2)
                 return false;
@@ -199,7 +197,7 @@ namespace WispDesktop
         int mode, app;
         bool game, exclusive, quiet;
         IntPtr recent;
-        uint lastPid;
+        internal uint OwnerId { get; private set; }
         double recheck, probe, identity;
         string name = "", target = "", menuTarget = "";
         bool chooser;
@@ -213,6 +211,8 @@ namespace WispDesktop
         internal string Reason
         {
             get {
+                if (name.Length == 0)
+                    return "Waiting to identify this app";
                 return game ? "Paused for game" : app == 1 ? "Paused for this app" : "Paused for full screen";
             }
         }
@@ -224,6 +224,13 @@ namespace WispDesktop
             for (int i = 0; i < 3; i++)
                 choices[i].Checked = i == choice;
             recheck = -1;
+        }
+
+        // Target is the last app displayed in the exclusions menu. A navigation
+        // decision must refer to the actual foreground owner instead.
+        internal string ForegroundName(IntPtr front)
+        {
+            return front != IntPtr.Zero && front == recent && !quiet ? name : "";
         }
 
         internal string Target
@@ -313,42 +320,43 @@ namespace WispDesktop
             Set(prefs.FullMode());
         }
 
+        internal void ResolveOwner(uint pid, string path, string group)
+        {
+            OwnerId = pid;
+            name = "";
+            try
+            {
+                name = Path.GetFileNameWithoutExtension(path);
+            }
+            catch (ArgumentException)
+            {
+            }
+            game = Game(name, path, group);
+            chooser = shell.Contains(name) &&
+                      (group == "MultitaskingViewFrame" || group == "TaskSwitcherWnd" ||
+                       group == "XamlExplorerHostIslandWindow");
+            if (!shell.Contains(name))
+                target = name.Length <= 180 && name.IndexOfAny(new[] { '=', '\r', '\n' }) < 0 ? name : "";
+            app = Rule(name);
+        }
+
         internal bool Check(IntPtr front, double now)
         {
             if (front == IntPtr.Zero)
                 return quiet;
-            if (front == recent && now < recheck)
-                return quiet;
-            bool change = front != recent;
-            recheck = now + .24;
             uint pid;
             GetWindowThreadProcessId(front, out pid);
-            if (change || pid != lastPid || now >= identity)
+            bool change = front != recent || pid != OwnerId;
+            if (!change && now < recheck)
+                return quiet;
+            recheck = now + .24;
+            if (change || now >= identity)
             {
                 recent = front;
-                lastPid = pid;
-                identity = now + 30;
                 var c = new StringBuilder(128);
                 Native.GetClassName(front, c, c.Capacity);
-                string path = ImagePath(pid);
-                if (path.Length == 0)
-                    identity = now + 3;
-                name = "";
-                try
-                {
-                    name = Path.GetFileNameWithoutExtension(path);
-                }
-                catch (ArgumentException)
-                {
-                }
-                game = Game(name, path, c.ToString());
-                chooser = shell.Contains(name) &&
-                          (c.ToString() == "MultitaskingViewFrame" || c.ToString() == "TaskSwitcherWnd" ||
-                           c.ToString() == "XamlExplorerHostIslandWindow");
-                if (!shell.Contains(name) && name.Length > 0 && name.IndexOf('=') < 0 &&
-                    name.IndexOfAny(new[] { '\r', '\n' }) < 0 && name.Length <= 180)
-                    target = name;
-                app = prefs.AppRule(name);
+                ResolveOwner(pid, ImagePath(pid), c.ToString());
+                identity = now + (name.Length == 0 ? 3 : 30);
             }
             bool covered = Native.Fullscreen(front, Native.MonitorFromWindow(front, 2));
             if (!covered)

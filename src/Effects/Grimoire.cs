@@ -83,7 +83,8 @@ namespace WispDesktop
             return NativeCell(front, out blocked);
         }
 
-        internal static Rectangle NativeCell(IntPtr front, out bool blocked)
+        internal static Rectangle NativeCell(IntPtr front, out bool blocked,
+                                             IntPtr expected = default(IntPtr))
         {
             blocked = false;
             var q = new FocusInfo();
@@ -95,6 +96,8 @@ namespace WispDesktop
                 blocked = true;
                 return Rectangle.Empty;
             }
+            if (expected != IntPtr.Zero && (q.focus != expected || q.caret != expected))
+                return Rectangle.Empty;
             int height = q.rect.bottom - q.rect.top;
             if (height < 4 || height > 155)
                 return Rectangle.Empty;
@@ -137,16 +140,25 @@ namespace WispDesktop
             return true;
         }
 
-        readonly Chords chords = new Chords();
+        readonly Chords chords;
         readonly WheelRush rush = new WheelRush();
         readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
 
-        internal void ConfigurePad(Buttons mouse)
+        internal void ConfigurePad(Buttons mouse, ToolStripMenuItem reading = null)
         {
-            mouse.SetPad(rain.Checked);
+            Action refreshPad = delegate
+            {
+                mouse.SetPad(rain.Checked || (reading != null && reading.Checked));
+            };
+            refreshPad();
+            if (reading != null)
+                reading.CheckedChanged += delegate
+                {
+                    refreshPad();
+                };
             rain.CheckedChanged += delegate
             {
-                mouse.SetPad(rain.Checked);
+                refreshPad();
                 rush.Reset();
                 mouse.TakeScroll();
                 foreach (var f in live)
@@ -166,10 +178,12 @@ namespace WispDesktop
             }
         }
         bool tourPending;
-        internal readonly ToolStripMenuItem Menu, tourItem, one;
+        internal readonly ToolStripMenuItem Menu, Previews;
+        readonly ToolStripMenuItem one;
 
-        internal Grimoire(ContextMenuStrip menu, Preferences prefs, Action resume)
+        internal Grimoire(ContextMenuStrip menu, Preferences prefs, Action resume, Func<int, short> keys = null)
         {
+            chords = new Chords(keys);
             art = Lumen.Shared;
             live = new[] { new Flash(art, 1), new Flash(art, 2), new Flash(art, 3) };
             crystal = new Flash(art, 4);
@@ -186,35 +200,17 @@ namespace WispDesktop
             erase = prefs.Option(sub, "Backspace sparks", true);
             // Keep the original preference keys stable when the labels evolve.
             sub.ShowItemToolTips = true;
-            Guide(transfer, "Arcane transfer", "Ctrl+C / Ctrl+V",
-                  "Copy winds threads into a small light beside the pointer. Paste releases two sprays of " +
-                      "ice and violet at the text cursor, or beside the pointer.");
-            Guide(rewind, "Time reversal", "Ctrl+Z",
-                  "A violet dial runs backwards and nearby trail sparks retrace their path.");
-            Guide(seal, "Golden seal", "Ctrl+S",
-                  "A small seal of gold and violet closes around a star. The shortcut alone cannot confirm " +
-                      "that the file was saved.");
-            Guide(rift, "Dimension rift", "Alt+Tab",
-                  "Release Alt to open a thin, brief seam of light across the destination screen.");
-            Guide(erase, "Letter dust", "Backspace",
-                  "The cell at the text cursor dissolves into dust. Hold Backspace to leave a trail. No " +
-                      "effect appears if the app hides its cursor position.");
-            Guide(rain, "Scroll lightning", "Scroll",
-                  "Turn the wheel or slide two fingers vertically on a supported precision touchpad. " +
-                      "Two small forks of lightning travel beside the pointer.");
-            Guide(
-                gate, "Portals", "Cross monitors",
-                "A split violet and blue portal opens where the pointer travels between adjacent monitors.");
-            sub.Items.Add(new ToolStripSeparator());
-            tourItem = new ToolStripMenuItem("Preview all seven", null, delegate {
+            Previews = new ToolStripMenuItem("Preview on desktop");
+            menu.Items.Add(Previews);
+            var tourItem = new ToolStripMenuItem("All seven spells", null, delegate {
                 if (resume != null)
                     resume();
                 tourPending = true;
             });
-            sub.Items.Add(tourItem);
-            one = new ToolStripMenuItem("Preview one");
-            sub.Items.Add(one);
-            ToolStripMenuItem[] items = { transfer, rewind, seal, rift, rain, gate, erase };
+            Previews.DropDownItems.Add(tourItem);
+            one = new ToolStripMenuItem("One spell");
+            Previews.DropDownItems.Add(one);
+            var items = Effects;
             for (int i = 0; i < items.Length; i++)
             {
                 int start = i == 0 ? 1 : i + 2;
@@ -224,22 +220,33 @@ namespace WispDesktop
                     selected = start;
                 });
             }
+            Describe(Themes.Current);
         }
 
-        static void Guide(ToolStripMenuItem item, string name, string shortcut, string details)
+        internal void Describe(Theme style)
         {
-            item.Text = name;
-            item.ShowShortcutKeys = true;
-            item.ShortcutKeyDisplayString = shortcut;
-            item.ToolTipText = details;
+            var entries = Effects;
+            int[] scenes = { 2, 3, 4, 5, 9, 10, 1 };
+            string[] actions = { "Ctrl+C / Ctrl+V", "Ctrl+Z", "Ctrl+S", "Alt+Tab", "Scroll", "Cross displays",
+                                 "Backspace / Delete" };
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var item = entries[i];
+                item.Text = item == erase ? actions[i] : style.Titles[scenes[i]];
+                item.ShowShortcutKeys = item != erase;
+                item.ShortcutKeyDisplayString = actions[i];
+                item.ToolTipText = style.Notes[scenes[i]];
+                one.DropDownItems[i].Text = item.Text;
+            }
         }
 
         int selected, limit;
         int Enabled
         {
             get {
-                return (transfer.Checked ? 3 : 0) | (rewind.Checked ? 4 : 0) | (seal.Checked ? 8 : 0) |
-                       (rift.Checked ? 16 : 0) | (erase.Checked || HearErase ? 32 : 0);
+                return (transfer.Checked ? Chords.Copy | Chords.Paste : 0) |
+                       (rewind.Checked ? Chords.Undo : 0) | (seal.Checked ? Chords.Save : 0) |
+                       (rift.Checked ? Chords.Switch : 0) | (erase.Checked || HearErase ? Chords.Erase : 0);
             }
         }
 
@@ -357,7 +364,9 @@ namespace WispDesktop
                 cell.X -= cell.Width;
             bool changed = previousCell.IsEmpty || Math.Abs(previousCell.X - cell.X) > 1 ||
                            Math.Abs(previousCell.Y - cell.Y) > 2;
-            if (!changed)
+            // Delete removes the next letter without moving the caret. Only a fresh
+            // erase pulse may reuse the cell, never a second lookup for the same pulse.
+            if (!changed && (writing || lastPress <= lastEmission))
                 return;
             // Fill a gap left by a fast burst. Never bridge a word jump or line wrap.
             if (!previousCell.IsEmpty && now - lastEmission < .155 &&
@@ -459,7 +468,7 @@ namespace WispDesktop
             else if (!locator.Request(focus, t, writing))
                 return;
             again = t + (native ? .013 : .035);
-            // Allow for delayed redraw after a pulse. Stationary cells never retrigger.
+            // Allow for a delayed redraw after a pulse.
             lookup = held ? t + (native ? .021 : .04) : t - lastPress < .045 ? t + .053 : -1;
         }
 
@@ -496,18 +505,36 @@ namespace WispDesktop
 
         internal void Collect(ref InputFrame input)
         {
-            chords.Poll(Enabled);
+            int enabled = Enabled;
+            chords.Poll(enabled);
+            // Shortcut polling can be active without the typing listener.
+            if (enabled != 0 && !chords.Switching && chords.TabDown)
+                input.navigation = true;
             input.commands = chords.Take();
             input.deleting = chords.Deleting;
         }
 
-        internal void DropPreviews()
+        internal bool RedirectedPointer(bool clickWaiting, bool scrollWaiting)
         {
+            // With all keyboard effects off, only check Tab for an outstanding pointer effect.
+            return (clickWaiting || (scrollWaiting && rain.Checked)) && Enabled == 0 && chords.TabDown;
+        }
+
+        internal void ApplySwitches(ref InputFrame input)
+        {
+            int enabled = Enabled;
+            input.commands &= enabled;
+            input.deleting &= (enabled & Chords.Erase) != 0;
+        }
+
+        internal void DiscardPending()
+        {
+            chords.Clear(sampled: true);
             selected = 0;
             tourPending = false;
         }
 
-        internal void Stop()
+        internal void Stop(bool sampled = false)
         {
             SoundCue = Accent.None;
             Erasing = Blocked = false;
@@ -517,7 +544,7 @@ namespace WispDesktop
             switchDue = -1;
             CancelDust();
             crystal.Stop();
-            chords.Clear();
+            chords.Clear(sampled);
             rush.Reset();
             active = tracking = false;
             screen = new PanelMetric();
@@ -685,8 +712,7 @@ namespace WispDesktop
                 }
                 switchDue = -1;
             }
-            TrackDust(focus, t, (commands & Chords.Erase) != 0, input.deleting, inkOn,
-                      inkPulse && commands == 0);
+            TrackDust(focus, t, input.ErasePulse, input.deleting, inkOn, inkPulse && commands == 0);
             int dirRain = rain.Checked ? rush.Add(delta, t) : 0;
             if (dirRain != 0)
             {

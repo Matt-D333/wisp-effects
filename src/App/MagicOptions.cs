@@ -148,6 +148,7 @@ namespace WispDesktop
             hum = prefs.Option(sounds.DropDown, "Charge harmony", true);
             cast = prefs.Option(sounds.DropDown, "Enter release", true);
             dust = prefs.Option(sounds.DropDown, "Backspace", true);
+            dust.Text = "Backspace / Delete";
             pointer = prefs.Option(sounds.DropDown, "Mouse and scroll", false);
             shortcuts = prefs.Option(sounds.DropDown, "Shortcut spells", false);
             sounds.DropDownItems.Add(new ToolStripSeparator());
@@ -173,16 +174,26 @@ namespace WispDesktop
                 part.CheckedChanged += delegate
                 {
                     Stop();
+                    Labels();
                 };
             Volume = prefs.Number("Sound volume", 35, 100);
             Mode = prefs.Number("Intensity", legacy.Checked ? 0 : 1, 2);
             Labels();
         }
 
+        internal string SoundLabel(bool previewFailed = false)
+        {
+            if (!sound.Checked)
+                return "Sound off";
+            if (!Enabled)
+                return "Sound muted";
+            return Failed || previewFailed ? "Sound unavailable" : "Sound " + Volume + "%";
+        }
+
         void Labels()
         {
             intensity.Text = "Intensity    " + (AutoQuiet ? "Whisper (auto)" : Names[Mode]);
-            sounds.Text = "Sound    " + (!sound.Checked ? "Off" : Failed ? "Unavailable" : Volume + "%");
+            sounds.Text = SoundLabel();
             timbre.Text = "Mix    " + MixNames[Mix];
             for (int i = 0; i < mixes.Length; i++)
                 mixes[i].Checked = i == Mix;
@@ -191,6 +202,22 @@ namespace WispDesktop
                 choices[i].Checked = i == Mode;
             foreach (var item in levels)
                 item.Checked = item.Text == Volume + "%";
+        }
+
+        internal event Action Switching;
+        internal event Action Selected;
+
+        internal void SetTheme(ThemeId id)
+        {
+            if (Themes.Current.Id == id || (uint)id >= Themes.All.Length)
+                return;
+            Stop();
+            if (Switching != null)
+                Switching();
+            Themes.Use(id);
+            prefs.Theme = id;
+            if (Selected != null)
+                Selected();
         }
 
         internal void ChooseMix(int id)
@@ -244,10 +271,15 @@ namespace WispDesktop
             if (now < nextCheck)
                 return;
             nextCheck = now + 3;
+            ApplyLimits(motion.Checked && MotionLimited(),
+                        battery.Checked && SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline);
+        }
+
+        internal void ApplyLimits(bool reducedMotion, bool conserveBattery)
+        {
             bool old = AutoQuiet;
-            Reduced = motion.Checked && MotionLimited();
-            AutoQuiet = Reduced || (battery.Checked &&
-                                    SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline);
+            Reduced = reducedMotion;
+            AutoQuiet = reducedMotion || conserveBattery;
             if (old != AutoQuiet || Failed)
             {
                 Labels();
@@ -324,6 +356,7 @@ namespace WispDesktop
 
         internal void Defaults()
         {
+            SetTheme(ThemeId.Magic);
             sound.Checked = battery.Checked = pointer.Checked = shortcuts.Checked = false;
             ChooseMix(0);
             keys.Checked = hum.Checked = cast.Checked = dust.Checked = motion.Checked = true;

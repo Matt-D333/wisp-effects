@@ -5,10 +5,16 @@
 
 import re
 import stat
+import sys
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "art"))
+from theme_sound import NAMES  # noqa: E402
+
+THEME_BANKS = ("Magic", *NAMES)
 
 CURSORS = [
     "Arrow.ani",
@@ -28,6 +34,7 @@ CURSORS = [
     "Hand.ani",
     "Pin.cur",
     "Person.cur",
+    *(name + ".cur" for name in THEME_BANKS),
 ]
 
 
@@ -62,14 +69,17 @@ def source_files(root: Path):
             "tools/package.py",
             "art/forge.cpp",
             "art/sound.py",
-            "docs/media/magic.js",
+            "docs/play/catalog.js",
+            "spellbook/standalone.py",
             "docs/index.html",
-            "docs/letter-magic.js",
+            "docs/play/app.js",
             "cursors/moonsteel.py",
+            "cursors/pointers.py",
+            "cursors/inspect_set.py",
         )
     ):
         raise ValueError("Incomplete source list.")
-    for folder, pattern in (("src", "*.cs"), ("docs/media", "*"), ("tests", "*.cs")):
+    for folder, pattern in (("src", "*.cs"), ("docs/play", "*"), ("tests", "*.cs")):
         for file in (root / folder).rglob(pattern):
             if file.is_file() and file.relative_to(root).as_posix() not in sources:
                 raise ValueError(f"Missing in source manifest: {file.name}")
@@ -87,17 +97,22 @@ def receipt_paths(root, build, stage):
             root / "tools/icon.py",
             assets / "Wisp.ico",
             assets / "lumen.wfx",
+            root / "art/sound.py",
+            root / "art/theme_sound.py",
+            *(assets / (name + ".wav") for name in THEME_BANKS),
         ]
     if stage == "book":
         return [
             root / "docs/index.html",
-            root / "docs/letter-magic.js",
-            *sorted((root / "docs/media").glob("*")),
+            root / "spellbook/standalone.py",
+            *sorted(p for p in (root / "docs/play").rglob("*") if p.is_file()),
             assets / "Spellbook.html",
         ]
     if stage == "cursors":
         return [
             root / "cursors/moonsteel.py",
+            root / "cursors/pointers.py",
+            root / "cursors/inspect_set.py",
             root / "cursors/gallery.html.in",
             *(assets / "cursors" / name for name in (*CURSORS, "Moonsteel.html")),
         ]
@@ -204,7 +219,7 @@ def pack(root, build):
         != (build / "assets/Spellbook.html").read_bytes()
     ):
         raise ValueError("Spellbook changed. Run the build step again.")
-    if "Field notes · " + version not in app["Spellbook.html"].read_text(
+    if f'<meta name="version" content="{version}">' not in app["Spellbook.html"].read_text(
         encoding="utf-8"
     ):
         raise ValueError("Spellbook and application versions differ.")

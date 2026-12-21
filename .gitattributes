@@ -2,6 +2,12 @@
 *.webm binary
 *.webp binary
 *.gif binary
+*.jpg binary
 *.png binary
 *.ico binary
-docs/media/magic.js -diff linguist-generated=true
+docs/play/media/**/*.js -diff linguist-generated=true
+docs/play/catalog.js linguist-generated=true
+docs/play/images/* linguist-generated=true
+docs/showcase/*.jpg linguist-generated=true
+docs/showcase/*.png linguist-generated=true
+docs/showcase/*.webp linguist-generated=true

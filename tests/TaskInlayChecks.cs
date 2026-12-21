@@ -13,6 +13,41 @@ namespace WispDesktop
 {
     internal sealed partial class TaskInlay
     {
+        // Stand in for an existing layout without creating a window or contacting Explorer.
+        internal Func<bool> SeedLayout()
+        {
+            active = true;
+            var layout = bars = new List<Target>();
+            return () => active && ReferenceEquals(bars, layout);
+        }
+
+        internal static void VerifySurveyLifetime()
+        {
+            using (var inlay = new TaskInlay())
+            {
+                inlay.SeedLayout();
+                var old = inlay.pending = new Survey { expires = 6 };
+                inlay.Step(1.05, false, false);
+                inlay.TakeSurvey(1.1);
+                if (inlay.pending != old || inlay.bars != null)
+                    throw new InvalidOperationException("Overlapping shell queries after pause");
+                old.result = new List<Target> { new Target() };
+                inlay.TakeSurvey(1.11);
+                if (inlay.pending != null || inlay.bars != null)
+                    throw new InvalidOperationException("Reused taskbar gaps after pause");
+
+                var gaps = new List<Target> { new Target() };
+                inlay.pending = new Survey { result = gaps, expires = 6.2 };
+                inlay.TakeSurvey(1.3);
+                if (inlay.bars != gaps || inlay.expires != 6.2)
+                    throw new InvalidOperationException("Fresh taskbar layout lost");
+                inlay.pending = new Survey { result = old.result, expires = 8 };
+                inlay.TakeSurvey(8.1);
+                if (inlay.bars != gaps || inlay.expires != 6.2)
+                    throw new InvalidOperationException("Accepted expired taskbar layout");
+            }
+        }
+
         internal static int Test(string folder)
         {
             var list = new List<Rectangle> { new Rectangle(15, 0, 66, 72), new Rectangle(432, 0, 992, 72),
@@ -25,11 +60,11 @@ namespace WispDesktop
             list.Add(new Rectangle(1370, 0, 228, 72));
             if (Spaces(1920, 72, 1.5f, list).Length != 0)
                 throw new InvalidOperationException("Occluded taskbar still has a clear space");
-            var lookup = new TaskInlay();
-            Thread task = new Thread(lookup.Scan);
+            var survey = new Survey();
+            Thread task = new Thread(Scan);
             task.IsBackground = true;
             task.SetApartmentState(ApartmentState.MTA);
-            task.Start(null);
+            task.Start(survey);
             if (!task.Join(4800))
                 return 124;
             List<string> lines = new List<string>();
@@ -38,7 +73,7 @@ namespace WispDesktop
             {
                 g.Clear(Color.FromArgb(30, 27, 39));
                 int y = 0;
-                foreach (var t in lookup.ready)
+                foreach (var t in survey.result)
                 {
                     string info = t.area + " " + t.scale + " ";
                     foreach (var z in t.gaps)
@@ -73,7 +108,6 @@ namespace WispDesktop
                 image.Save(Path.Combine(folder, "Inlay-proof.png"), ImageFormat.Png);
             }
             File.WriteAllLines(Path.Combine(folder, "Inlay-layout.txt"), lines.ToArray());
-            lookup.Dispose();
             return 0;
         }
     }

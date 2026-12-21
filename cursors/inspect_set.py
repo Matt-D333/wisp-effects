@@ -9,6 +9,7 @@ import struct
 import sys
 from pathlib import Path
 
+import pointers
 from moonsteel import CYCLES, ROLES, SIZES, art, hotspot, png
 
 
@@ -72,6 +73,7 @@ def uncur(role, frame):
             mask = b[n * n * 4 + j * stride : n * n * 4 + (j + 1) * stride]
             for q, alpha in enumerate(row[3::4]):
                 assert bool(mask[q // 8] & (128 >> (q % 8))) == (alpha == 0)
+            assert not any(mask[n // 8 :]), "nonzero mask padding"
         alpha = data[3::4]
         assert (
             len(data) == n * n * 4
@@ -108,10 +110,22 @@ def uri_svg(doc):
 def inspect(base):
     out = []
     count = 0
-    for role in ROLES:
+    for role in (*ROLES, *pointers.DRAW):
+        variant = role in pointers.DRAW
+        shape = pointers.selection_role(role) if variant else role
         n = CYCLES.get(role, 1)
         p = base / (role + (".ani" if n > 1 else ".cur"))
-        a = [uncur(role, f) for f in frames(p)]
+        a = [uncur(shape, f) for f in frames(p)]
+        if variant:
+            if role == "Magic":
+                assert p.read_bytes() == next(frames(base / "Arrow.ani")), "Aster must match frame one"
+            for size, rgba in a[0].items():
+                alpha = rgba[3::4]
+                aim = size // 2 if role == "Glitch" else 0
+                assert hotspot(shape, size) == (aim, aim)
+                assert alpha[aim * size + aim] == 255, (role, size, "faint tip")
+                assert sum(v > 128 for v in alpha) < .145 * size * size
+                assert all(v or not any(rgba[i * 4 : i * 4 + 3]) for i, v in enumerate(alpha))
         assert len(a) == n
         count += n * len(SIZES)
         if n > 1:
@@ -143,9 +157,15 @@ def inspect(base):
             {
                 "role": role,
                 "count": n,
-                "hot": hotspot(role, 48),
+                "hot": hotspot(shape, 32),
+                "preview": uri(32, 32, a[0][32]),
+                "file": p.name,
+                "variant": variant,
                 "crop": uri(64, 64 * n, b"".join(f[64] for f in a)),
-                "detail": [uri_svg(art(role, k / n)) for k in range(n)]
+                "detail": [
+                    uri_svg(pointers.vector(role, 64) if variant else art(role, k / n))
+                    for k in range(n)
+                ]
                 if "--gallery" in sys.argv
                 else [],
                 "actual": uri(48, 48 * n, b"".join(f[48] for f in a)),
@@ -153,7 +173,9 @@ def inspect(base):
         )
     print(
         len(ROLES),
-        "roles",
+        "roles and",
+        len(pointers.DRAW),
+        "themed pointers at",
         len(SIZES),
         "native sizes",
         count,
@@ -163,6 +185,8 @@ def inspect(base):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        sys.exit("Use Python without -O to check the cursor data.")
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
     checked = inspect(folder)
     if "--gallery" in sys.argv:

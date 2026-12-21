@@ -23,7 +23,38 @@ const path = require("node:path");
       return route.abort();
     });
     await page.goto(pathToFileURL(path.resolve("Moonsteel.html")).href);
-    await page.locator("[aria-pressed=true]").waitFor({ timeout: 5000 });
+    const selected = page.locator(".slot[aria-pressed=true]");
+    await selected.waitFor({ timeout: 5000 });
+    assert.equal(await page.locator(".slot").count(), 5);
+    assert.equal(await page.locator("#motion").isVisible(), false);
+    const pad = page.locator("#pad");
+    await page.screenshot({ path: "../proof/choices.png", fullPage: true });
+    for (const name of ["Magic", "Warlord", "Glitch", "Blossom", "Kaleidoscope"]) {
+      assert.equal(await selected.count(), 1);
+      assert((await page.locator("#native").textContent()).startsWith(name + ".cur"));
+      const image = await pad.evaluate(async (node) => {
+        const css = getComputedStyle(node).cursor;
+        const match = css.match(/^url\("(.+)"\) (\d+) (\d+), auto$/);
+        if (!match) throw Error("Missing hotspot on practice grid");
+        const icon = new Image();
+        icon.src = match[1];
+        await icon.decode();
+        return [icon.naturalWidth, icon.naturalHeight, Number(match[2]), Number(match[3])];
+      });
+      const tip = name === "Glitch" ? 16 : 0;
+      assert.deepEqual(image, [32, 32, tip, tip]);
+      await page.keyboard.press("ArrowRight");
+    }
+    assert.equal(await selected.innerText(), "Magic");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await selected.innerText(), "Kaleidoscope");
+    for (const width of [930, 768, 601, 570, 480, 390, 350, 320]) {
+      await page.setViewportSize({ width, height: 820 });
+      if (width === 390) await page.screenshot({ path: "../proof/choices-phone.png", fullPage: true });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await page.setViewportSize({ width: 1250, height: 865 });
+    await page.locator("#roles").click();
     assert.equal(await page.locator(".slot").count(), 17);
     const x = () => page.locator("#large").evaluate((e) => e.toDataURL());
     const first = await x();
@@ -33,7 +64,7 @@ const path = require("node:path");
     for (let i = 0; i < 17; i++) {
       await page.locator(".slot").nth(i).click();
       labels.add(await page.locator("#label").innerText());
-      assert.equal(await page.locator("[aria-pressed=true]").count(), 1);
+      assert.equal(await selected.count(), 1);
       assert((await x()).length > 3900);
     }
     assert.equal(labels.size, 17);
@@ -56,7 +87,7 @@ const path = require("node:path");
     assert.deepEqual(errors, []);
     assert.deepEqual(outside, []);
     console.log(
-      "All 17 selections, live animation, reduced motion, keyboard, light and dark, no external requests, seven widths OK.",
+      "All five theme pointers, grid hotspots, 17 roles, animation, reduced motion, keyboard and narrow screens passed.",
     );
   } finally {
     await browser.close();

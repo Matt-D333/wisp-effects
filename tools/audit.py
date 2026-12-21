@@ -12,8 +12,8 @@ from urllib.parse import unquote
 from package import source_files
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "art"))
-from sound import read_bank  # noqa: E402
+sys.path.insert(0, str(ROOT / "spellbook"))
+from standalone import audio_payload  # noqa: E402
 
 SECRET = re.compile(
     r"-----BEGIN [\w ]*PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{32,}"
@@ -49,11 +49,12 @@ def check():
             for item in sorted(set(index[:-1]) ^ set(sources)):
                 problems.append(f"Git/source manifest mismatch: {item}")
     for name, path in sources.items():
-        if name == "docs/media/magic.js":
-            read_bank(path)
+        if name.startswith("docs/play/media/") and name.endswith(".js"):
+            audio_payload(path)
             continue
-        if path.suffix in {".png", ".webp", ".webm", ".wav"}:
+        if path.suffix in {".jpg", ".png", ".webp", ".webm", ".wav"}:
             prefix = {
+                ".jpg": b"\xff\xd8\xff",
                 ".png": b"\x89PNG",
                 ".webp": b"RIFF",
                 ".wav": b"RIFF",
@@ -80,7 +81,9 @@ def check():
             if "Process.Start(" in text and name != "src/App/Tray.cs":
                 problems.append(f"{name}: review new executable launch site")
         if name.endswith(".md"):
-            for dest in re.findall(r"\]\(([^)\s]+)\)", text):
+            links = re.findall(r"\]\(([^)\s]+)\)", text)
+            links.extend(re.findall(r'(?:href|src|srcset)="([^"]+)"', text))
+            for dest in links:
                 if dest.startswith(("https://", "#")):
                     continue
                 target = (path.parent / unquote(dest.split("#")[0])).resolve()
@@ -90,12 +93,18 @@ def check():
                 ):
                     problems.append(f"{name}: unresolved documentation link {dest}")
         if name.endswith((".html", ".html.in")):
+            if name == "docs/index.html":
+                text = text.replace(
+                    '<a id="windows" href="https://github.com/Matt-D333/wisp-effects/releases" '
+                    'target="_blank" rel="noopener noreferrer">',
+                    "<a>",
+                )
             if re.search(
                 r'(?:src|href)="(?:https?:)?//|(?:fetch|XMLHttpRequest|WebSocket)\(',
                 text,
             ):
                 problems.append(f"{name}: external resource or network call")
-            if "Content-Security-Policy" not in text and name != "tools/cover.html":
+            if "Content-Security-Policy" not in text:
                 problems.append(f"{name}: missing offline content policy")
     if problems:
         sys.exit("\n".join(problems))
