@@ -1,13 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="218" height="56" viewBox="0 0 218 56" fill="none" role="img" aria-label="Download Wisp for Windows">
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="76" viewBox="0 0 270 76" fill="none" role="img" aria-label="Download the Wisp preview ZIP for Windows 11 x64">
   <defs>
     <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
       <stop stop-color="#392658"/>
       <stop offset="1" stop-color="#1d1638"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="3" width="214" height="50" rx="11" fill="url(#wash)" stroke="#8875ae"/>
-  <g transform="translate(25 28)" stroke="#ffe3af" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="2" y="3" width="266" height="70" rx="14" fill="url(#wash)" stroke="#8875ae"/>
+  <g transform="translate(32 38)" stroke="#ffe3af" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     <path d="M0-10V3M-5-2 0 3 5-2M-9 3v6H9V3"/>
   </g>
-  <text x="121" y="34" text-anchor="middle" fill="#fff2df" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="600">Get for Windows</text>
+  <g text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" fill="#fff2df">
+    <text x="151" y="34" font-size="17" font-weight="600">Download for Windows</text>
+    <text x="151" y="54" font-size="13" opacity=".88">Windows 11 x64 · Preview ZIP</text>
+  </g>
 </svg>

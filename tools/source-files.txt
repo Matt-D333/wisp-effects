@@ -210,6 +210,8 @@ docs/showcase/Moonsteel-strip.webp
 docs/showcase/Moonsteel.png
 docs/showcase/Pointers.png
 docs/showcase/Studio.png
+docs/showcase/Themes-mobile.jpg
+docs/showcase/Themes.jpg
 docs/showcase/Try.svg
 docs/showcase/Wisp-card.jpg
 docs/showcase/Wisp-motion.webp

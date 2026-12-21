@@ -14,4 +14,4 @@ Tag the reviewed commit. Prepare a draft release with the Windows ZIP, optional 
 
 The classic Windows compiler emits a new timestamp and module identifier on each build. Verify the exact files being distributed and calculate the checksums from those files. Keep the matching source alongside each binary release.
 
-After publication, check the README links, the live demo and each asset as a signed-out visitor. Compare the downloaded checksums. Use a new version for a correction so a released filename always refers to one set of bytes.
+After publication, update the README download button and its alt text for the new Windows ZIP. Check the README links, the live demo and each asset as a signed-out visitor. Compare the downloaded checksums. Use a new version for a correction so a released filename always refers to one set of bytes.

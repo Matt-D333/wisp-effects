@@ -20,6 +20,18 @@ On Windows, right-click the star and choose **Theme studio…** to compare theme
 - **Desktop** needs an approved position to mark letters and exposed rectangles to outline a selection. App switches can briefly hide the edges. Two-finger scrolling depends on the device. Taskbar artwork needs visible gaps. The HUD shows live readings only when enabled.
 - **Browser** gives you live typing and charge in its own box. Quick charge starts on. Turn it off under **Effects and sound settings** to compare with desktop timing. The gallery replays are recorded from synthetic Windows scenes. Some effects flash.
 
+## Compare the Save effect
+
+Each image opens the corresponding replay. Wisp reacts to **Ctrl+S** while your app handles the save.
+
+<p align="center">
+  <a href="https://matt-d333.github.io/wisp-effects/#book/magic/seal"><img src="showcase/magic.png" width="18%" alt="Magic · A golden seal held in a violet thread"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/warlord/seal"><img src="showcase/warlord.png" width="18%" alt="Fiery Warlord · A die stamp in hot iron"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/glitch/seal"><img src="showcase/glitch.png" width="18%" alt="Matrix Glitch · A circuit locks into place"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/blossom/seal"><img src="showcase/blossom.png" width="18%" alt="Blossom · A pressed flower opens between gold leaves"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/kaleidoscope/seal"><img src="showcase/kaleidoscope.png" width="18%" alt="Kaleidoscope · A ribbon folds into a luminous knot"></a>
+</p>
+
 ## Charge and release
 
 [Practice](../src/App/Practice.cs) counts printable keystrokes. Desktop input uses activity notifications, which can arrive at a different rate. [Charge](../src/Effects/Charge.cs) combines typing speed and duration. Nine pulses and enough remaining energy arm Enter. Backspace or Delete lets the light fade without adding charge. Shift+Enter leaves it unspent.
