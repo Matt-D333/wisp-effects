@@ -307,7 +307,11 @@
       #gather {
         border-radius: 50%;
       }
-      #gather:hover {
+      #gather:disabled {
+        cursor: default;
+        pointer-events: none;
+      }
+      #gather:enabled:hover {
         filter: brightness(1.24);
       }
       #sigil {
@@ -425,6 +429,10 @@
       .charge button:disabled {
         opacity: 0.66;
         cursor: default;
+      }
+      #editHint {
+        color: var(--muted);
+        text-wrap: balance;
       }
       #hint {
         position: relative;
@@ -907,7 +915,7 @@
             <video id="footage" muted playsinline preload="none" hidden></video>
             <canvas id="light" aria-hidden="true"></canvas>
             <div id="ritual">
-              <button id="gather" title="Tap the moon to charge" aria-label="Tap the moon to charge">
+              <button id="gather" disabled aria-label="Tap the moon to charge">
                 <svg id="sigil" viewBox="-77 -77 154 154" aria-hidden="true">
                   <defs>
                     <linearGradient id="metal" x1="0" y1="0" x2="0.2" y2="1">
@@ -960,7 +968,7 @@
                   class="lines"
                   id="writing"
                   aria-label="Try typing here"
-                  aria-describedby="hint here"
+                  aria-describedby="editHint here"
                   placeholder="Type a few words here…"
                   spellcheck="false"
                   autocomplete="off"
@@ -970,10 +978,11 @@
                 ></textarea>
                 <div class="lines" id="mirror" aria-hidden="true" inert></div>
                 <div class="charge">
-                  <div id="pips" role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
-                  <span id="phrase">Type to charge</span>
+                  <span id="editHint"><kbd>Backspace</kbd> turns letters to dust.</span>
+                  <div id="pips" hidden role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+                  <span id="phrase" hidden>Type to charge</span>
                   <button id="clear" disabled>Clear</button>
-                  <button id="cast" class="btn" disabled>
+                  <button id="cast" class="btn" hidden disabled>
                     Cast
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M20 5V14H4M10 8L4 14L10 20" />
@@ -981,7 +990,7 @@
                   </button>
                 </div>
               </div>
-              <p id="hint">Backspace turns letters to dust. <kbd>Enter</kbd> releases the light.</p>
+              <p id="hint" hidden>Type or tap the moon. Press <kbd>Enter</kbd> to cast.</p>
             </div>
           </div>
           <div class="transport">
@@ -1077,12 +1086,12 @@
     <dialog id="about" aria-labelledby="aboutTitle">
       <h2 id="aboutTitle">Inside the Spellbook</h2>
       <p>
-        Type in the box or tap the moon to light up the edges. Backspace turns letters to dust. Press Enter or choose
-        <b>Cast</b> to release the light. Shift+Enter adds a line. Clear erases the text.
+        <b>Letter magic.</b> Type a few words and try Backspace. Enter starts a new line. Clear empties
+        the box. Choose a spell in the index to see its replay.
       </p>
       <p>
-        Practice is a fast illustration. The desktop takes a sustained paragraph to reach full power. Replays
-        use sample data and Wisp’s own rendering code.
+        <b>Starfall.</b> Choose Try Starfall after the replay. Type or tap the moon, then press Enter
+        or choose Cast. Shift+Enter adds a line. Charging is faster here than on Windows.
       </p>
       <p>
         The box displays what you type. Try made-up words. The page doesn’t save or send your text, and
@@ -1331,7 +1340,8 @@
         light = $("light"),
         pips = $("pips"),
         writing = $("writing");
-      const letters = letterMagic(writing, $("mirror"), light, act, reduced);
+      let charging = false;
+      const letters = letterMagic(writing, $("mirror"), light, act, reduced, () => charging);
       const golden = "#ffdfa1";
       const tint = ["#8754f8", "#ac90ff", "#72acff", "#e7c6ff", golden];
       const pi = Math.PI,
@@ -1561,8 +1571,10 @@
         const lettering = letters.paint(now, tuning[preset]);
         c.globalAlpha = 1;
         c.globalCompositeOperation = "source-over";
-        sounds.level(energy);
-        showCharge(fire);
+        if (charging) {
+          sounds.level(energy);
+          showCharge(fire);
+        }
         if (energy > 0.001 || fire || motes.length || lettering) request();
       }
       function act(kind) {
@@ -1576,7 +1588,7 @@
           energy = stored = 0;
           sounds.event(kind, force);
         } else {
-          if (kind === "tap") {
+          if (kind === "tap" && charging) {
             energy = stored = clamp(energy + 0.108);
             last = now;
           }
@@ -1590,20 +1602,20 @@
           "Typing and keys",
           [
             [
-              9,
-              "Starfall",
-              "Enter",
-              "Type, then Enter",
-              "Build light with a paragraph. Press Enter to send it through the edges of the screen. The browser demo charges in about ten letters.",
-              "M12 1L14.5 9.5L22 12L14.5 14.5L12 23L9.5 14.5L2 12L9.5 9.5ZM3 4L6 7M18 17L21 20M21 4L18 7M3 20L6 17",
-            ],
-            [
               6,
               "Letter magic",
               "Type / Delete",
               "Type or delete",
               "Glints gather beneath your text cursor. Backspace scatters them into dust. Apps that hide the caret keep their text clear.",
               "M4 3H8L12 6L16 3H20M12 6V18M4 21H8L12 18L16 21H20M17 9V13M15 11H19M5 13H7",
+            ],
+            [
+              9,
+              "Starfall",
+              "Enter",
+              "Type, then Enter",
+              "Build light with a paragraph. Press Enter to send it through the edges of the screen. The browser demo charges in about ten letters.",
+              "M12 1L14.5 9.5L22 12L14.5 14.5L12 23L9.5 14.5L2 12L9.5 9.5ZM3 4L6 7M18 17L21 20M21 4L18 7M3 20L6 17",
             ],
             [
               0,
@@ -1707,8 +1719,9 @@
         ],
       ];
       const entries = index.flatMap((section) => section[1]);
-      const practiceIndex = entries.findIndex(([clip]) => clip === 6);
-      let active = 0,
+      const letterIndex = entries.findIndex(([clip]) => clip === 6);
+      const starfallIndex = entries.findIndex(([clip]) => clip === 9);
+      let active = letterIndex,
         tour = false,
         loop = false,
         generation = 0;
@@ -1810,11 +1823,18 @@
         const [clip, name, , action, explain] = entries[id];
         $("name").textContent = name;
         $("pronounce").textContent = interactive ? "Live practice" : action;
-        $("description").textContent = interactive
-          ? "Each letter catches a spark. Type about ten letters for a full Starfall, then press Enter. On Windows, a longer paragraph builds the same charge."
+        charging = interactive && id === starfallIndex;
+        $("description").textContent = interactive && !charging
+          ? "Watch a spark trace each new letter. On Windows, it follows the text cursor in supported apps."
           : explain;
         $("here").hidden = !interactive;
         $("try").hidden = interactive;
+        $("try").firstElementChild.textContent = id === starfallIndex ? "Try Starfall" : "Try typing";
+        $("editHint").hidden = charging;
+        for (const key of ["pips", "phrase", "cast", "hint"]) $(key).hidden = !charging;
+        $("gather").disabled = !charging;
+        $("gather").title = charging ? "Tap the moon to charge" : "";
+        writing.setAttribute("aria-describedby", charging ? "hint here" : "editHint here");
         nodes.forEach((el, i) => el.setAttribute("aria-pressed", i === id));
         stage.classList.toggle("ready", interactive);
         $("ritual").hidden = !interactive;
@@ -1831,7 +1851,7 @@
       }
       function practice(focus = true) {
         tour = loop = false;
-        select(practiceIndex, false, true);
+        select(active === starfallIndex ? starfallIndex : letterIndex, false, true);
         if (focus) writing.focus({ preventScroll: true });
       }
       function run() {
@@ -1945,12 +1965,13 @@
         if (matchMedia("(pointer: fine)").matches) writing.focus({ preventScroll: true });
       };
       writing.onpointerdown = (e) => {
+        if (!charging) return;
         const area = light.getBoundingClientRect();
         scatter(e.clientX - area.left, e.clientY - area.top, 8);
       };
       stage.onpointermove = (e) => {
         const now = performance.now();
-        if (now - lastPointer < 22 || !stage.classList.contains("ready") || e.pointerType === "touch") return;
+        if (!charging || now - lastPointer < 22 || e.pointerType === "touch") return;
         lastPointer = now;
         const area = light.getBoundingClientRect();
         scatter(e.clientX - area.left, e.clientY - area.top, 2);
