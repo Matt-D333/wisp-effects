@@ -42,6 +42,8 @@ Right-click the star and choose **Theme studio**. Pick a theme and choose **Use 
 
 Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pause Wisp in specific apps. Try **Spellbook** to replay an effect.
 
+Want a spark when the text cursor moves? Right-click the star and turn on **Typing and pointer → Silent text navigation**. Try **Left** or **Ctrl+Left** a few times on one line in Notepad or Windows Terminal.
+
 [Explore the five themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
@@ -76,6 +78,8 @@ To **remove Wisp**, quit the app, restore your previous cursors if you changed t
 
 <details>
 <summary>Build Wisp or contribute</summary>
+
+I built Wisp with help from Codex.
 
 The desktop overlay uses C# and Win32. A C++ renderer creates animation clips at build time. [Follow a keystroke](docs/ARCHITECTURE.md) from a timing pulse to a spark and a sound.
 
