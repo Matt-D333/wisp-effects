@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
 """Moonsteel. Rebuild the Windows cursors from original vector artwork.
 Python 3.10+, librsvg 2 and GdkPixbuf. No fonts, web requests or runtime DLLs.
 Run the generator in an empty build folder, never over a live cursor.

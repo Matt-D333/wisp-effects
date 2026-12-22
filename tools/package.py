@@ -104,6 +104,7 @@ def receipt_paths(root, build, stage):
     if stage == "book":
         return [
             root / "docs/index.html",
+            root / "spellbook/media.py",
             root / "spellbook/standalone.py",
             *sorted(p for p in (root / "docs/play").rglob("*") if p.is_file()),
             assets / "Spellbook.html",

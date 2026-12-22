@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
 """Synthesize 24-second stereo banks from first principles.
 
 The instruments are deliberately dry near the key and diffuse in the margins.
 Only deterministic PCM travels to the executable. No samples, plugins or online
-services are required. Copyright 2026 @Matt-D333. SPDX-License-Identifier: GPL-3.0-only.
+services are required. Copyright 2026 @Matt-D333.
 """
 
 import random
