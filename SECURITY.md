@@ -18,9 +18,9 @@ A matching hash identifies the bytes in the published list. Someone who controls
 
 Keep each copy in its own folder. The tray command opens the adjacent `Spellbook.html` with the browser selected by Windows. Treat replacements for that file with the same caution as a new download.
 
-## Check where a future download was built
+## Check where the download was built
 
-The v1.20.2 and v2.0.0 previews predate GitHub attestations. For releases built by the [new workflow](.github/workflows/release.yml), replace `<zip>` below with the downloaded filename. Use the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) in the same folder.
+The v1.20.2 and v2.0.0 previews predate GitHub attestations. For 2.1.0 and later previews built by the [release workflow](.github/workflows/release.yml), replace `<zip>` below with the downloaded filename. Use the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) in the same folder.
 
 ```text
 gh attestation verify <zip> -R Matt-D333/wisp-effects

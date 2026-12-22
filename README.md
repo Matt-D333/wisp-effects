@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://matt-d333.github.io/wisp-effects/"><img src="docs/showcase/Try.svg" alt="Try Wisp in your browser. No download needed."></a>
-  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.0.0/Wisp-2.0.0-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.0.0 for Windows 11 x64. Unsigned preview ZIP."></a>
+  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.1.0/Wisp-2.1.0-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.1.0 for Windows 11 x64. Unsigned preview ZIP."></a>
 </p>
 
 <p align="center">
@@ -21,14 +21,14 @@
 <p align="center">
   <picture>
     <source media="(max-width: 640px), (min-width: 768px) and (max-width: 919px)" srcset="docs/showcase/Themes-mobile.jpg">
-    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five themes. Magic glows with moonlight, Fiery Warlord scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
+    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five browser themes. Magic glows with moonlight, Fiery Warlord scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
   </picture>
 </p>
 
 ### Get started on Windows
 
 1. Right-click the ZIP in **Downloads** and choose **Extract All**.
-2. Open the **Wisp** folder. Double-click **Wisp.exe** to try the five themes.
+2. Open the **Wisp** folder. Double-click **Wisp.exe** to try all six themes, including Monsoon.
 3. Choose **Start Wisp** and confirm to turn on desktop effects.
 
 Click the **star by the clock** to pause or resume. Right-click for settings or to quit.
@@ -42,9 +42,9 @@ Right-click the star and choose **Theme studio**. Pick a theme and choose **Use 
 
 Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pause Wisp in specific apps. Try **Spellbook** to replay an effect.
 
-For arrow effects in the **2.0.0 download**, choose **Typing and pointer → Silent text navigation** from the tray menu. Try a few left or right arrows on one line in Notepad.
+In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+Right in Notepad. New profiles have it on by default. Turn it off in **Settings → Effects → Typing magic → Caret movement**.
 
-[Explore the themes](docs/THEMES.md) · [See the Windows studio in development](docs/showcase/Studio.png)
+[Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
 
@@ -81,7 +81,7 @@ To **remove Wisp**, quit the app, restore your previous cursors if you changed t
 
 I built Wisp with OpenAI Codex. I designed the interactions and tested how they felt on Windows. Codex wrote the implementation and automated tests.
 
-**Building from source?** The development version includes a sixth Windows theme, Monsoon. Try it in the [practice-only Studio](docs/CREATE-A-THEME.md) with desktop effects off. [Find an effect in Settings](docs/THEMES.md#find-an-effect-on-windows) or [suggest a theme](https://github.com/Matt-D333/wisp-effects/issues/new?template=theme.yml).
+**Making a theme?** [Build your own design](docs/CREATE-A-THEME.md) and test it in the practice-only Studio. [Find an effect in Settings](docs/THEMES.md#find-an-effect-on-windows) or [suggest a theme](https://github.com/Matt-D333/wisp-effects/issues/new?template=theme.yml).
 
 The desktop overlay uses C# and Win32. A C++ renderer creates animation clips at build time. [Follow a keystroke](docs/ARCHITECTURE.md) from a timing pulse to a spark and a sound.
 

@@ -23,7 +23,7 @@ From the tray star, open **Settings → Effects**. Choose what reacts, then open
   <img src="showcase/Practice.png" width="48%" alt="Practice tab with a sample line, its live glow, intensity controls and the light page switch">
 </p>
 
-Using the public **2.0.0** build? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are in **2.1.0**.
+Still using **2.0.0**? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are in **2.1.0**.
 
 | Group | Controls |
 | --- | --- |

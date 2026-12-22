@@ -1,6 +1,6 @@
 # What’s next
 
-The [browser playground](https://matt-d333.github.io/wisp-effects/) and Windows 2.0.0 offer five themes.
+The [browser playground](https://matt-d333.github.io/wisp-effects/) offers five themes. Windows 2.1.0 adds Monsoon.
 
 ## In the Windows 2.1.0 preview
 
@@ -24,8 +24,8 @@ Download, launch and typing effects passed a brief check on two Windows setups. 
 
 A port to another operating system would need its own input, privacy and overlay design. For now the desktop work focuses on Windows.
 
-## Next release
+## Checking releases
 
-Use [GitHub Actions](RELEASING.md) to build and attest the Windows, source and cursor ZIPs and their checksum list. The first tagged run still needs a maintainer to verify the downloaded draft and test it on Windows before publication.
+[Wisp 2.1.0](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.1.0) is the first preview built and attested by GitHub Actions. We verified all three ZIPs and the checksum list against the tag and source commit. [Check a download](../SECURITY.md#check-where-the-download-was-built) or [review the release process](RELEASING.md).
 
 [Share a result or idea](https://github.com/Matt-D333/wisp-effects/issues/new/choose). Name the Wisp version, app, theme and display scale. Use fictional text and omit private screenshots. [Report a sensitive issue privately](../SECURITY.md).
