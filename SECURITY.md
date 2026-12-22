@@ -18,6 +18,16 @@ A matching hash identifies the bytes in the published list. Someone who controls
 
 Keep each copy in its own folder. The tray command opens the adjacent `Spellbook.html` with the browser selected by Windows. Treat replacements for that file with the same caution as a new download.
 
+## Check where a future download was built
+
+The v1.20.2 and v2.0.0 previews predate GitHub attestations. For releases built by the [new workflow](.github/workflows/release.yml), replace `<zip>` below with the downloaded filename. Use the [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) in the same folder.
+
+```text
+gh attestation verify <zip> -R Matt-D333/wisp-effects
+```
+
+Repeat for the source ZIP, optional cursors and `SHA256SUMS.txt`. Check that the reported workflow is `.github/workflows/release.yml` and the tag and commit match the version you chose. The [maintainer checks](docs/RELEASING.md#verify-the-draft-before-publishing) enforce those details. If a check fails, stop and report the mismatch. Build provenance links files to a GitHub workflow. Windows code signing and reviewing application behaviour are separate checks.
+
 ## Reporting a concern
 
 [Report a vulnerability privately](https://github.com/Matt-D333/wisp-effects/security/advisories/new). If that option is unavailable, ask the maintainer to enable private reporting without posting sensitive details. Keep credentials, personal files, real typing and preferences out of reports.
