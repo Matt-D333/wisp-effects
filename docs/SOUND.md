@@ -4,19 +4,19 @@
 
 ## What to listen for in Magic
 
-- **Key glints** pick one of five soft, filtered wisps with small pitch, level and stereo variations. They are deliberately easy to miss. The note carries no information about which letter you typed.
-- **Charge harmony** follows the energy already visible around the screen. A low resonance enters first. Brighter harmonics emerge as you sustain your rhythm. Stop typing and the layers recede with the same charge.
-- **Enter release** in Mist opens into a soft rush of air with a brief trail of light. Veil and Halo add a brighter crack and a low pulse. A short reply gets a smaller release.
+- **New letters** uses one of five soft, filtered wisps with small pitch, level and stereo variations. They are deliberately easy to miss. The note carries no information about which letter you typed.
+- **Charge while typing** follows the energy already visible around the screen. A low resonance enters first. Brighter harmonics emerge as you sustain your rhythm. Stop typing and the layers recede with the same charge.
+- **Release on Enter** in Mist opens into a soft rush of air with a brief trail of light. Veil and Halo add a brighter crack and a low pulse. A short reply gets a smaller release.
 - **Backspace / Delete** lifts two alternating fragments in reverse. Holding the key triggers at most one new accent every 395 ms in Mist or every 360 ms in Veil and Halo. Corrections add no charge.
-- **Mouse and scroll** adds quiet cues for clicks, drags, a confirmed selection, scroll lightning and portals. **Shortcut spells** covers copy, paste, undo, save and window switches. Both start off. Use **Spells** to try them without performing a real shortcut.
+- **Cursor magic** adds quiet cues for clicks, drags, a confirmed selection, scroll lightning and portals. **Spell magic** covers copy, paste, undo, save and window switches. Both start off. Use **Spells** to try them without performing a real shortcut.
 
 The controls are independent. For a quiet desk, try just the harmony and Enter. Keep the volume low enough that the release is comfortable.
 
 ## From generator to output
 
-[Magic](../art/sound.py) and the [four other sound banks](../art/theme_sound.py) are generated offline with Python’s standard library. Windows plays stereo PCM samples on the default output device. The [web exporter](../spellbook/media.py) splits those samples into small Opus files for [Web Audio](play/sound.js). The online demo loads them on demand. The offline Spellbook includes them all. Neither uses a microphone.
+[Magic](../art/sound.py) and the [other sound banks](../art/theme_sound.py) are generated offline with Python’s standard library. Windows plays stereo PCM samples on the default output device. The [web exporter](../spellbook/media.py) splits those samples into small Opus files for [Web Audio](play/sound.js). The online demo loads them on demand. The offline Spellbook includes them all. Neither uses a microphone.
 
-Magic uses these sample positions. The other four themes use seconds 0–18 for their own glints, corrections, harmony and release, followed by ten cues at 18–24 seconds.
+Magic uses these sample positions. The other themes use seconds 0–18 for their own glints, corrections, harmony and release, followed by ten cues at 18–24 seconds.
 
 | Seconds in the bank | Material |
 | --- | --- |

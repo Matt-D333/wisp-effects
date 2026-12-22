@@ -29,6 +29,8 @@ body:
         - Matrix Glitch
         - Blossom
         - Kaleidoscope
+        - Monsoon (Windows source build)
+        - Another theme
   - type: input
     id: version
     attributes:
