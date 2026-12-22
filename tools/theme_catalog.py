@@ -34,9 +34,14 @@ def _unique(fields):
     return dict(fields)
 
 
+def valid_key(name):
+    # Exclude reserved Windows device names even when working on Linux.
+    return bool(KEY.fullmatch(name) and not re.fullmatch(r"(?i:CON|PRN|AUX|NUL|COM\d|LPT\d)", name))
+
+
 def load(folder):
     """A theme's identity is its folder name, independent of the Studio display order."""
-    if not KEY.fullmatch(folder.name) or folder.is_symlink() or not folder.is_dir():
+    if not valid_key(folder.name) or folder.is_symlink() or not folder.is_dir():
         raise ValueError(f"Invalid theme folder {folder.name}")
     for name in ("theme.json", "Design.cs", "sound.py"):
         file = folder / name

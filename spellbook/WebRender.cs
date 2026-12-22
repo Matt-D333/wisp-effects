@@ -25,13 +25,13 @@ namespace WispDesktop
                 Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4},{5},{6},{7},{8},{9}",
                                   theme.Id, theme.Name, theme.Motto, theme.Release,
                                   m.Tap, m.Erase, m.Bed, m.Rush, m.Body, m.Accents);
-                for (int j = 0; j < theme.Titles.Length; j++)
+                foreach (var action in EffectPreview.InOrder)
                 {
-                    int scene = EffectPreview.ById[j].Scene;
+                    int j = (int)action.Id, scene = action.Scene;
                     var view = SpellScenes.View(scene);
-                    Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}", scene, SpellScenes.Length[scene],
-                                      theme.Titles[j], EffectPreview.ById[j].Trigger, theme.Notes[j],
-                                      view.Width, view.Height);
+                    Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}",
+                                      action.Id, scene, SpellScenes.Length[scene], action.Name,
+                                      theme.Titles[j], action.Trigger, theme.Notes[j], view.Width, view.Height);
                 }
             }
         }

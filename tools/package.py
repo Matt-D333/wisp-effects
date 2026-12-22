@@ -44,19 +44,31 @@ def source_files(root: Path):
     if names != sorted(set(names)):
         raise ValueError("Keep tools/source-files.txt sorted without duplicates.")
     sources = {}
+    verified_dirs = set()
     for name in names:
         file = root / name
         if (
             not re.fullmatch(r"[A-Za-z0-9_. /-]+", name)
             or ".." in name
-            or file.is_symlink()
-            or not file.is_file()
-            or file.resolve().relative_to(root).as_posix() != name
+            or file.relative_to(root).as_posix() != name
             or name.startswith((".git/", ".build/"))
             or file.suffix.lower()
             in {".exe", ".dll", ".lnk", ".ps1", ".tmp", ".pdb", ".key", ".env", ".zip"}
         ):
             raise ValueError(f"Unexpected source file: {name}")
+        # A mounted Windows checkout makes repeated resolution of the same
+        # parents expensive. Verify each directory once per manifest walk.
+        parent = file.parent
+        if parent not in verified_dirs:
+            if parent.resolve() != parent:
+                raise ValueError(f"Unexpected source directory: {name}")
+            verified_dirs.add(parent)
+        try:
+            regular = stat.S_ISREG(file.lstat().st_mode)
+        except FileNotFoundError:
+            regular = False
+        if not regular:
+            raise ValueError(f"Expected a regular source file: {name}")
         sources[name] = file
     if not all(
         x in sources
@@ -90,20 +102,35 @@ def source_files(root: Path):
 
 # These local receipts catch stale build steps, including replacements with an
 # old executable. They document a build, not an identity or trust signature.
+def art_groups():
+    return ("visuals", *("audio-" + key for key in THEME_BANKS))
+
+
 def receipt_paths(root, build, stage):
     assets = build / "assets"
     if stage == "art":
+        # One complete receipt travels from the Linux job to the Windows job.
+        files = (path for group in art_groups() for path in receipt_paths(root, build, group))
+        return list(dict.fromkeys(files))
+    if stage == "visuals":
         return [
             root / "art/forge.cpp",
             root / "art/continuity.cpp",
+            root / "art/verify.py",
             root / "tools/icon.py",
             assets / "Wisp.ico",
             assets / "lumen.wfx",
+        ]
+    if stage.startswith("audio-") and stage[6:] in THEME_BANKS:
+        key = stage[6:]
+        theme = root / "src/Themes" / key
+        return [
             root / "art/sound.py",
             root / "art/theme_sound.py",
             root / "tools/theme_catalog.py",
-            *(theme.folder / file for theme in catalog(root) for file in ("sound.py", "theme.json")),
-            *(assets / (name + ".wav") for name in THEME_BANKS),
+            theme / "sound.py",
+            theme / "theme.json",
+            assets / (key + ".wav"),
         ]
     if stage == "book":
         return [

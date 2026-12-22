@@ -189,7 +189,17 @@ async function links(browser, kind) {
   await mode("charge");
   await address("charge/blossom");
   await mode("book");
-  await click("#scenes button:nth-child(5)");
+  await address("book/blossom/letters");
+  await click("#tryLive");
+  await address("write/blossom");
+  await mode("book");
+  await click("#scenes [data-key=starfall]");
+  await click("#tryLive");
+  await address("charge/blossom");
+  assert.equal(await p.inputValue("#writing"), "Sample line");
+  await mode("book");
+  await click("#scenes [data-key=seal]");
+  assert(await p.locator("#tryLive").isHidden());
   await address("book/blossom/seal");
   await choose("kaleidoscope");
   await address("book/kaleidoscope/seal");
@@ -511,6 +521,7 @@ async function audio(browser, kind) {
   await click("#shortcutAudio");
   await click("#settings .end .close");
   await mode("book");
+  await click("#scenes [data-key=starfall]");
   await p.evaluate(() => audioCheck.starts.length = 0);
   await click("#play");
   await p.waitForFunction(
@@ -519,7 +530,7 @@ async function audio(browser, kind) {
   await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 16 && a.offset === 14 && !a.loop));
   await press("Escape");
   await silence();
-  await click("#scenes button:nth-child(3)");
+  await click("#scenes [data-key=transfer]");
   await click("#play");
   await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 6 && a.offset === 3));
   assert(await p.evaluate(() => audioCheck.starts.some(a => a.length === 6 && a.offset === 2.4)));
@@ -696,7 +707,33 @@ async function layout(browser, kind) {
       assert.deepEqual(result, [], mode + " overflows at " + width + "px: " + result.join(","));
     }
   }
+  await p.locator("nav [data-page=charge]").tap();
+  for (const [width, height] of [[320, 568], [375, 635], [390, 690]]) {
+    await p.setViewportSize({width, height});
+    await p.evaluate(() => scrollTo(0, 0));
+    const box = await p.locator("#cast").boundingBox();
+    assert(box.y + box.height <= height, "Release below fold at " + width + " x " + height +
+        " (" + Math.ceil(box.y + box.height) + ")");
+  }
+  await p.locator("#gather").tap();
+  assert(await p.locator("#clear").isEnabled(), "Empty charge needs a touch stop");
+  await p.locator("#clear").tap();
+  assert(await p.locator("#cast").isDisabled());
+  assert(await p.locator("#clear").isDisabled());
+  await p.locator("#writing").tap();
+  await p.keyboard.insertText("Small stage");
+  await p.setViewportSize({width : 390, height : 350});
+  await p.waitForFunction(() => document.querySelector("#stage").style.getPropertyValue("--editor-room"));
+  const fits = await p.evaluate(() => {
+    const input = document.querySelector("#writing").getBoundingClientRect();
+    const release = document.querySelector("#cast").getBoundingClientRect();
+    return input.y >= 0 && input.height >= 100 && release.bottom <= innerHeight;
+  });
+  assert(fits, "The typing box and release must fit a simulated short viewport");
+  assert.equal(await p.inputValue("#writing"), "Small stage");
   await p.setViewportSize({width : 320, height : 568});
+  await p.waitForFunction(() => !document.querySelector("#stage").style.getPropertyValue("--editor-room"));
+  await p.locator("#clear").tap();
   await p.locator("#tune").tap();
   assert(await p.locator("#settings").evaluate(el => el.scrollWidth <= el.clientWidth));
   await p.locator("#settings .end .close").tap();

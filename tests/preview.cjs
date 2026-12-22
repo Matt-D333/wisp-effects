@@ -105,7 +105,7 @@ const local = (p) => pathToFileURL(p).href;
     ]) {
       await p.locator(".choice").nth(i).click();
       await p.waitForSelector(id);
-      assert.equal(await p.locator(id).innerText(), i === 0 ? "Letter magic" : "Aster");
+      assert.equal(await p.locator(id).innerText(), i === 0 ? "Type and erase" : "Aster");
       if (i === 0) assert(await p.getByRole("textbox", { name: "Try typing here" }).isVisible());
       await p.goto(home);
     }
@@ -129,6 +129,20 @@ const local = (p) => pathToFileURL(p).href;
       await p.waitForFunction(() => window.openedWith);
       assert.equal(await p.evaluate(() => window.openedWith), name);
       assert.equal(await selected.textContent(), name);
+      assert.equal(await p.locator("#title").innerText(), "Type and erase");
+      const scenes = await p.evaluate(() => Object.values(Wisp.catalog).map(theme => theme.scenes));
+      const actions = scenes[0].map(item => item.name);
+      assert.equal(new Set(actions).size, 13);
+      assert.deepEqual(actions, [
+        "Type and erase", "Text selection", "Charge and release", "Pointer trail",
+        "Clicks", "Drag trail", "Scroll", "Cross displays", "Copy and paste",
+        "Undo", "Save", "Switch apps", "Taskbar artwork"
+      ]);
+      for (const list of scenes) {
+        assert.deepEqual(list.map(item => item.name), actions);
+        assert(list.every(item => item.caption && item.note));
+      }
+      assert.equal(new Set(scenes.map(list => list.find(scene => scene.key === "seal").caption)).size, scenes.length);
       assert(await p.getByRole("textbox", { name: "Try typing here" }).isVisible());
       await p.goto(home);
     }

@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "tools"))
 from theme_catalog import catalog, write_registry  # noqa: E402
-from themes import new, sync  # noqa: E402
+from themes import check as check_files, new, sync  # noqa: E402
 
 
 def check(root):
@@ -39,6 +39,9 @@ def check(root):
             raise AssertionError(f"Expected a refusal from {fn.__name__} for {args}")
 
     new(root, "TestTide42")
+    check_files(root)
+    check_files(root, "TestTide42")
+    refused(check_files, root, "Missing")
     theme = base / "TestTide42"
     design = theme / "Design.cs"
     if "class TestTide42Design" not in design.read_text(encoding="utf-8"):
@@ -48,9 +51,16 @@ def check(root):
     extra = theme / "Sketch.bmp"
     extra.write_text("draft", encoding="utf-8")
     refused(sync, root, "TestTide42")
+    refused(check_files, root)
     extra.rename(theme / "Brush.cs")
     (theme / "Brush.cs").write_text("// Additional artwork", encoding="utf-8")
+    refused(check_files, root, "TestTide42")
     sync(root, "TestTide42")
+    check_files(root)
+    brush = theme / "Brush.cs"
+    brush.rename(root / brush.name)
+    refused(check_files, root)
+    (root / brush.name).rename(brush)
     if "src/Themes/TestTide42/Brush.cs" not in manifest.read_text(encoding="utf-8"):
         raise AssertionError("sync missed an additional file")
     config = theme / "theme.json"
@@ -63,6 +73,12 @@ def check(root):
         refused(sync, root, "TestTide42")
     config.write_text(good, encoding="utf-8")
     (theme / "sound.py").write_text("raise AssertionError('No code during discovery')", encoding="utf-8")
+    check_files(root)
+    # A copied theme can be prepared and reviewed before registration.
+    shutil.copytree(theme, base / "Unregistered")
+    refused(check_files, root)
+    check_files(root, "TestTide42")
+    (base / "Unregistered").rename(root / "Unregistered")
     registry = root / "registered.cs"
     write_registry(registry, catalog(root))
     data = registry.read_text(encoding="utf-8")
@@ -73,9 +89,11 @@ def check(root):
     sync(root, "TestTide42", unlist=True)
     if manifest.read_bytes() != before or [item.key for item in catalog(root)] != [first.key]:
         raise AssertionError("Removing one theme changed another")
-    print("Theme starter, update, discovery, removal and 16 invalid cases passed.")
+    check_files(root)
+    print("Theme starter, discovery, registration, file changes, removal and invalid cases passed.")
 
 
 if __name__ == "__main__":
+    check_files(PROJECT)
     with TemporaryDirectory() as scratch:
         check(Path(scratch))

@@ -11,7 +11,11 @@ python3 -B tools/themes.py new TidePool
 python3 -B tools/build.py studio
 ```
 
-Open `.build/studio/ThemeStudio.exe` from Windows. Pick **TidePool** or pass the exact name when starting the executable. Try **Fast replay**, **Light page**, **Arrow keys** and **Spellbook**. Studio starts muted and closes with **Done**. It does not start desktop mode or load your saved settings.
+Open `.build/studio/ThemeStudio.exe` from Windows and pick **TidePool**. You can also pass the folder name as the first argument. Type a few words in **Practice**, erase a letter and press **Full charge** then **Enter**. Switch to Magic or Kaleidoscope and compare the same words on a light page. Studio starts muted, ignores your desktop settings and closes with **Done**.
+
+## Iterate on one design
+
+Close the preview and rerun `python3 -B tools/build.py studio` after each edit. C# drawings always recompile. The build checks its cached sounds and artwork by content. Changing one theme’s sound or seed rebuilds just that sound bank. The separate Studio cache under `.build/studio/assets` can be regenerated at any time. The release build still regenerates and verifies the complete set.
 
 **Review source before building it.** A theme includes C# that becomes part of Wisp and Python that runs when you build the artwork. Treat it like any other code contribution. There is no runtime theme installer.
 
@@ -24,7 +28,14 @@ Open `.build/studio/ThemeStudio.exe` from Windows. Pick **TidePool** or pass the
 | `theme.json` | Keep format version 1. Set the order in Studio and the seed for repeatable audio. The folder name is the saved identity. |
 | Optional `card.jpg` | Add a landscape illustration for the tile. Keep the left side clear for text. Without one, Studio draws your Save gesture and charged edge. |
 
-Run `python3 -B tools/themes.py sync TidePool` after adding or renaming files, then rebuild Studio. For edits to existing code, just rebuild Studio. The [catalogue](../tools/theme_catalog.py) registers the folders in the [source list](../tools/source-files.txt) when compiling. Use `python3 -B tools/themes.py list` to see their order. To remove your own trial, move its folder out of the source tree and use `python3 -B tools/themes.py unlist TidePool`.
+The [catalogue](../tools/theme_catalog.py) registers the folders in the [source list](../tools/source-files.txt). These commands inspect file names and metadata without running any theme code.
+
+| From the repository root | What it does |
+| --- | --- |
+| `python3 -B tools/themes.py list` | Show the Windows picker order. |
+| `python3 -B tools/themes.py check TidePool` | Find forgotten files or stale names. Omit the name to check every folder. |
+| `python3 -B tools/themes.py sync TidePool` | Update the list for this folder after reviewing added, renamed or removed files. |
+| `python3 -B tools/themes.py unlist TidePool` | Remove the entries after you move a trial folder out of the tree. |
 
 ## Find an action
 
@@ -48,6 +59,8 @@ Keep timing, input, permissions and preferences in Wisp. Draw from the supplied 
 python3 -B tests/theme_catalog_check.py
 python3 -B tools/build.py all --ci
 ```
+
+In Studio, compare the same phrase on both surfaces at Whisper and Unleashed. Try fast corrections, replay the release and check that the charge clears without hiding the text. Test **Arrow keys**, the **Spellbook** actions and a switch to another theme mid-effect. Keep the same controls and shortcuts across themes.
 
 Review the synthetic pictures in `.build/tests/` and listen at low volume. Stage your folder and `tools/source-files.txt` together, then run `python3 -B tools/audit.py`. A Windows theme can stand alone. The [browser playground](BUILD.md#changing-the-visuals) needs its own JavaScript brush, card, audio and recorded previews. Optional Windows cursor files are separate too.
 
