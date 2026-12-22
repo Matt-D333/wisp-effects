@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
 """Render Magic's original stereo instruments offline using only the standard library.
 
-Copyright 2026 @Matt-D333. SPDX-License-Identifier: GPL-3.0-only.
+Copyright 2026 @Matt-D333.
 The WAV is a sample bank. See docs/SOUND.md for the layout and gain structure.
 """
 
