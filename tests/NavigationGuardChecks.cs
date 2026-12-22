@@ -25,9 +25,9 @@ namespace WispDesktop
             {
                 var top = (IntPtr)71;
                 var child = (IntPtr)81;
-                CheckTravel(!app.caretMovement.Checked && !rhythm.follow && !rhythm.Listening, "opt in");
+                CheckTravel(app.caretMovement.Checked && !rhythm.follow && !rhythm.Listening,
+                            "default must wait for an approved app");
                 app.chargeWhileTyping.Checked = app.newLetters.Checked = false;
-                app.caretMovement.Checked = true;
                 CheckTravel(app.Destination(top, 0, false, false) && rhythm.Listening && rhythm.follow,
                             "sole listener");
                 var f = new InputFrame();
@@ -65,8 +65,10 @@ namespace WispDesktop
                 CheckTravel(rhythm.RemovalPending && !rhythm.Listening && !rhythm.TakeStep().Valid &&
                                 !rhythm.TakeActivity(),
                             "input while paused after refused removal");
+                app.caretMovement.Checked = false;
                 app.RestoreDefaults();
-                CheckTravel(!app.caretMovement.Checked && !rhythm.follow, "reset enables navigation");
+                CheckTravel(app.caretMovement.Checked && app.pause.Checked && !rhythm.follow && !rhythm.Listening,
+                            "reset should restore movement while respecting pause");
             }
 
             foreach (int k in new[] { 33, 34, 35, 36, 37, 38, 39, 40 })

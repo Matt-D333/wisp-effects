@@ -66,13 +66,13 @@ The [practice editor](../src/App/PracticeEditor.cs) sends [Practice](../src/App/
 
 ## Caret movement (arrows)
 
-| Action | Practice | Optional desktop path |
+| Action | Practice | Desktop |
 | --- | --- | --- |
 | Arrows, Ctrl+arrows in either axis, Home, End and their Ctrl variants | Interactive sample | Confirmed movement in a supported editor only. A new or idle position may need a first step to establish its origin. |
 | Shift and Ctrl+Shift selection, mouse selection | Grow or retract on the page | Requires approved selection geometry. No text is read. Missing, stale or moved geometry discards the decoration. |
 | Page Up and Page Down | Change sample page | Brief directional edge sweep in supported apps with permission. Modified Page chords are skipped. |
 
-In the source build, turn on **Settings → Effects → Typing magic → Caret movement (arrows)**. Try the **Arrow keys** page in Studio to preview it with desktop effects off. Keep selection and drag effects enabled for the outline. Each theme uses the same 230 ms arrow stroke, 320 ms word jump and 255 ms page sweep. Arcane and Unleashed add a brief accent where the caret lands. Whisper keeps a single quiet trail. Repeats steer one stroke. The outline settles after 850 ms. None of this adds charge or sound. See [navigation timing](../src/Effects/NavigationMotion.cs), [input decisions](../src/Effects/DesktopNavigation.cs), [selection](../src/Effects/SelectionGlow.cs) and [artwork](../src/Themes/NavigationArt.cs).
+Caret movement starts on when you enable desktop effects. A saved choice to turn it off carries over with your preferences. Change it in **Settings → Effects → Typing magic → Caret movement (arrows)**. Try the **Arrow keys** page in Studio to preview it with desktop effects off. Keep selection and drag effects enabled for the outline. Each theme uses the same 230 ms arrow stroke, 320 ms word jump and 255 ms page sweep. Arcane and Unleashed add a brief accent where the caret lands. Whisper keeps a single quiet trail. Repeats steer one stroke. The outline settles after 850 ms. None of this adds charge or sound. See [navigation timing](../src/Effects/NavigationMotion.cs), [input decisions](../src/Effects/DesktopNavigation.cs), [selection](../src/Effects/SelectionGlow.cs) and [artwork](../src/Themes/NavigationArt.cs).
 
 Notepad, Notepad++ and WordPad use a confirmed native caret. In Windows Terminal and Preview, [Left/Right and Ctrl+Left/Right](../src/Effects/TerminalNavigation.cs) follow confirmed movement on the same line in the same pane. The first press after a pause may establish the starting position. Up/Down, Shift selections and line wraps skip the terminal trail.
 
