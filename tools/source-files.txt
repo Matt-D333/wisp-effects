@@ -314,6 +314,12 @@ src/Themes/Magic/Selection.cs
 src/Themes/Magic/sound.py
 src/Themes/Magic/theme.json
 src/Themes/Marks.cs
+src/Themes/Monsoon/Charge.cs
+src/Themes/Monsoon/Design.cs
+src/Themes/Monsoon/Interactions.cs
+src/Themes/Monsoon/Typing.cs
+src/Themes/Monsoon/sound.py
+src/Themes/Monsoon/theme.json
 src/Themes/NavigationArt.cs
 src/Themes/ThemeDesign.cs
 src/Themes/Themes.cs
