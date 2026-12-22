@@ -29,6 +29,7 @@ cursors/pointers.py
 docs/.nojekyll
 docs/ARCHITECTURE.md
 docs/BUILD.md
+docs/CREATE-A-THEME.md
 docs/RELEASING.md
 docs/ROADMAP.md
 docs/SOUND.md

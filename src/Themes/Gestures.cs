@@ -65,11 +65,11 @@ namespace WispDesktop
         // halves of a display crossing. No input or clipboard dependency.
         internal static void Gesture(Graphics target, GestureKind kind, double u, float x, float y, float scale,
                                      double amount, int direction = 0, bool reflect = false,
-                                     float stretch = 1)
+                                     float stretch = 1, ThemeDesign design = null)
         {
             if (u < 0 || u >= 1 || amount <= .001 || scale <= 0)
                 return;
-            using (var art = new Marks(target))
+            using (var art = new Marks(target, design))
             {
                 target.TranslateTransform(x, y);
                 target.RotateTransform(90 * GestureClips.Angle(kind, direction));

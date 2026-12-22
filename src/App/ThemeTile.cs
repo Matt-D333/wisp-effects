@@ -159,6 +159,14 @@ namespace WispDesktop
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g.DrawImage(landscape, Width - w, Height - h, w, h);
             }
+            else if (profile.Design.Vectors != null)
+            {
+                // Show the design's own Save gesture even before the author adds
+                // a card. Painting a different tile must never switch themes.
+                float size = Math.Min(Width / 142f, Height / 70f);
+                Marks.Gesture(g, GestureKind.Save, .49, Width * .77f, Height * .62f, size, .98,
+                              design: profile.Design);
+            }
             var ink = profile.Ink;
             using (var shade = new LinearGradientBrush(ClientRectangle, ink, Color.Transparent, 0f))
             {
