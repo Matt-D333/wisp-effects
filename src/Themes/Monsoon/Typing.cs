@@ -69,6 +69,15 @@ namespace WispDesktop
                 Ripple(m, x, y + s * 3.9, 8.2 * s, .19, s, .88);
         }
 
+        internal override int CaretShadow { get { return Lake; } }
+
+        internal override void DrawCaretLanding(Marks m, CaretLanding p)
+        {
+            p.Glow(m, CaretShadow, Tide, Pearl);
+            while (p.Next())
+                Drop(m, p.Px, p.Py, (1.4 - .7 * p.Phase) * p.Scale, p.Fade, p.Dx * .25);
+        }
+
         internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny,
                                                  double tail, double s, double t, double a,
                                                  bool page, bool quiet)

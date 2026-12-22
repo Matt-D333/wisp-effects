@@ -124,12 +124,10 @@ namespace WispDesktop
             {
                 options.Stop();
                 options.Defaults();
-                caretMovement.Checked = false;
                 pinned.Checked = atTop.Checked = false;
                 foreach (var group in groups)
                     foreach (var item in group.Items)
-                        if (item != caretMovement)
-                            item.Checked = true;
+                        item.Checked = true;
                 focusRules.Restore();
                 prefs.SavePause(pause.Checked, pauseUntil);
             }

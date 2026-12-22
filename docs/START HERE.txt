@@ -41,7 +41,7 @@ Look for the star near the clock
 Inside Settings
   Effects          Typing magic covers letters, arrows and selection.
                    Cursor magic covers the pointer. Spell magic covers
-                   shortcuts. Turn on Caret movement (arrows) here.
+                   shortcuts. Caret movement starts on. Turn it off\n                   under Typing magic to hide the silent trail.
   Practice         Try a line of text and adjust the intensity.
   Sound            Starts off. Choose a mix and listen at low volume.
   Workspace        View or remove saved app rules.

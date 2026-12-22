@@ -11,7 +11,7 @@ python3 -B tools/themes.py new TidePool
 python3 -B tools/build.py studio
 ```
 
-Open `.build/studio/ThemeStudio.exe` from Windows and pick **TidePool**. You can also pass the folder name as the first argument. Type a few words in **Practice**, erase a letter and press **Full charge** then **Enter**. Switch to Magic or Kaleidoscope and compare the same words on a light page. Studio starts muted, ignores your desktop settings and closes with **Done**.
+Open `.build/studio/ThemeStudio.exe` from Windows and pick **TidePool**. You can also pass the folder name as the first argument. Type a few words in **Practice**, erase a letter, try Ctrl+Left and press **Full charge** then **Enter**. Switch to Magic or Kaleidoscope and compare the same words on a light page. Studio starts muted, ignores your desktop settings and closes with **Done**.
 
 ## Iterate on one design
 
@@ -42,7 +42,7 @@ The [catalogue](../tools/theme_catalog.py) registers the folders in the [source 
 | In Settings | In a new design |
 | --- | --- |
 | Typing magic · New letters and Backspace / Delete | `DrawLetters` receives a position and cell size. Use `writing` to distinguish insertion from removal. `DrawPracticeMark` draws the placeholder in Studio. |
-| Typing magic · Caret movement and Text selection | `DrawCaretMovement` and `DrawSelectionLine` |
+| Typing magic · Caret movement and Text selection | `DrawCaretMovement`, optional `DrawCaretLanding` and `DrawSelectionLine` |
 | Typing magic · Charge while typing and Release on Enter | `DrawCharge` uses one continuous wave of energy. At the start of release the shape should still match the last charged frame. |
 | Cursor magic · Pointer trail and Drag trail | `DrawPointerTrail` and `DrawDragTrail` |
 | Cursor magic · Clicks, Scroll and Cross displays | `DrawGesture` receives a [GestureKind](../src/Drawing/GestureClips.cs), including six click variants. |

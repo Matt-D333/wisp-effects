@@ -54,11 +54,12 @@ namespace WispDesktop
     // spawning a trail per repeat. Page turns stay inside one narrow margin.
     internal sealed class NavigationMotion
     {
-        internal const double Arrow = .146, Sweep = .205, Turn = .255, Settle = .85;
+        internal const double Arrow = .230, Sweep = .320, Turn = .255, Settle = .85;
         PointF from, to;
         double began, span;
         int direction;
-        bool page;
+        const double TravelFraction = .41;
+        bool page, jump;
 
         internal bool Active(double now)
         {
@@ -82,7 +83,7 @@ namespace WispDesktop
 
         internal PointF Head(double now)
         {
-            double t = Marks.Smooth((now - began) / (span * .56));
+            double t = Marks.Smooth((now - began) / (span * TravelFraction));
             return new PointF((float)(from.X + (to.X - from.X) * t), (float)(from.Y + (to.Y - from.Y) * t));
         }
 
@@ -95,7 +96,8 @@ namespace WispDesktop
             double dx = from.X - to.X, dy = from.Y - to.Y;
             double f = Math.Min(1, scale * (step.Jump ? 72 : 27) / Math.Max(1, Math.Sqrt(dx * dx + dy * dy)));
             from = new PointF(to.X + (float)(dx * f), to.Y + (float)(dy * f));
-            span = step.Jump ? Sweep : Arrow;
+            jump = step.Jump;
+            span = jump ? Sweep : Arrow;
             page = false;
             began = now;
         }
@@ -130,12 +132,18 @@ namespace WispDesktop
             if (!Active(now))
                 return;
             double u = (now - began) / span;
-            double t = Marks.Smooth(u / (page ? 1 : .56));
-            double alpha = intensity == 0 ? .40 : intensity == 2 ? 1 : .84;
+            double t = Marks.Smooth(u / (page ? 1 : TravelFraction));
+            double alpha = intensity == 0 ? .40 : intensity == 2 ? 1 : page ? .84 : .93;
             alpha *= (1 - Marks.Smooth((u - (page ? .68 : .39)) / (page ? .32 : .61)));
             if (page)
                 alpha *= Marks.Smooth(u / .22);
-            using (var marks = new Marks(g)) marks.Follow(from, to, t, alpha, scale, page, intensity == 0);
+            using (var marks = new Marks(g))
+            {
+                double settle = page || intensity == 0 ? 0 : Marks.Smooth((u - .40) / .49);
+                marks.Follow(from, to, t, alpha, scale, page, intensity == 0, settle);
+                if (!page && intensity > 0)
+                    marks.Landing(from, to, u, scale, jump, intensity == 2);
+            }
         }
     }
 }

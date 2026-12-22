@@ -97,6 +97,22 @@ namespace WispDesktop
             Kaleidoscope.Panel(m);
         }
 
+        internal override int CaretShadow { get { return 0x5422B1; } }
+
+        internal override void DrawCaretLanding(Marks m, CaretLanding p)
+        {
+            const int flash = 0xFFF2FF;
+            p.Glow(m, CaretShadow, Kaleidoscope.Hue(p.Phase + .7), flash);
+            while (p.Next())
+            {
+                int hue = Kaleidoscope.Hue(p.Phase + p.Index * .23);
+                double x = p.Px, y = p.Py, dx = p.Dx, dy = p.Dy, s = p.Scale;
+                m.Facet(x, y, x - (3.9 * dx + dy) * s, y - (3.9 * dy - dx) * s,
+                        x - (2 * dx - dy) * s, y - (2 * dy + dx) * s, hue, p.Fade);
+                m.Line(x, y, x - dx * s * 2, y - dy * s * 2, .59 * s, flash, p.Fade);
+            }
+        }
+
         internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny, double tail,
                                       double s, double t, double amount, bool page, bool quiet)
         {

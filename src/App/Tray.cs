@@ -176,7 +176,7 @@ namespace WispDesktop
             pointerTrail = Check("Stardust trail", true);
             dragTrail = Check("Drag threads", true);
             textSelection = Check("Selection shimmer", true);
-            caretMovement = Check("Silent text navigation", false);
+            caretMovement = Check("Silent text navigation", true);
             caretMovement.Text = "Caret movement (arrows)";
             caretMovement.ToolTipText = "Follow the text cursor with arrows. Windows Terminal supports " +
                                   "Left/Right and Ctrl+Left/Right. Page Up and Page Down light the edge. " +

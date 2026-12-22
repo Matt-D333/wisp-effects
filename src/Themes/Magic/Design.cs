@@ -91,6 +91,19 @@ namespace WispDesktop
             return Rectangle.Empty;
         }
 
+        internal override int CaretShadow { get { return 0x5422B1; } }
+
+        internal override void DrawCaretLanding(Marks m, CaretLanding p)
+        {
+            p.Glow(m, CaretShadow, 0x9D6AFF, 0xFFF0B9);
+            while (p.Next())
+                p.Spark(m);
+            double ray = p.Scale * (3.6 + p.Open * 4);
+            double l = p.X - 1.5 * p.Scale, r = p.X + 1.5 * p.Scale;
+            m.Facet(p.X, p.Y - ray, r, p.Y, l, p.Y, 0xFFF0B9, p.Amount);
+            m.Facet(p.X, p.Y + ray, r, p.Y, l, p.Y, 0xFFF0B9, p.Amount);
+        }
+
         internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny, double tail,
                                       double s, double t, double amount, bool page, bool quiet)
         {

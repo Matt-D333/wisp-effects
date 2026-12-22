@@ -29,7 +29,7 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 
 ## Where a sample goes
 
-- **Practice in Windows** uses a [local text box](../src/App/PracticeEditor.cs) shared by [Studio](../src/App/Studio.cs) and [Settings](../src/App/Settings/SettingsWindow.cs). The editor draws its own text. Only the kind of edit and a rectangle go to [Practice](../src/App/Practice.cs). The [replay](../src/App/Rehearsal.cs) has its own synthetic sequence. Leaving the page clears the text and its undo history.
+- **Practice in Windows** uses a [local text box](../src/App/PracticeEditor.cs) shared by [Studio](../src/App/Studio.cs) and [Settings](../src/App/Settings/SettingsWindow.cs). The editor draws its own text. Only actions and local rectangles go to [Practice](../src/App/Practice.cs). The [replay](../src/App/Rehearsal.cs) has its own synthetic sequence. Leaving the page clears the text and its undo history.
 - **Desktop mode** uses the timing and position path above. It has no need for the sample text. A new theme implements [drawing methods](../src/Themes/ThemeDesign.cs) and provides a sound bank. It gets no keyboard packet or editor reference from Wisp.
 - **Browser practice** uses the page's own editor. Write shows typing and deletion. Charge & release adds the edge animation. Spellbook replays clips by stable action key. The [exporter](../spellbook/media.py) joins that key to the native scene, so reordering the list preserves clip, sound and shared URL.
 

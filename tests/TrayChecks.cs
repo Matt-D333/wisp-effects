@@ -86,7 +86,7 @@ namespace WispDesktop
                     }
                     if (!app.prefs.Loaded || Themes.Current.Id != ThemeId.Warlord || app.options.Enabled ||
                         app.options.Mode != 2 || app.options.Mix != 2 || app.options.Volume != 15 ||
-                        app.options.sound.Checked || app.caretMovement.Checked || app.rhythm.Listening ||
+                        app.options.sound.Checked || !app.caretMovement.Checked || app.rhythm.Listening ||
                         app.buttons.Registered || app.options.Started)
                         throw new InvalidOperationException("Studio choices or safe defaults lost");
                 }
@@ -100,6 +100,9 @@ namespace WispDesktop
                                             "Intensity=0", "Sound mix=1", "Shortcut spells=1",
                                             "Fullscreen policy=2", "app.sample-terminal=pause",
                                             "Pause until UTC=" + until.Ticks });
+                // Missing keys inherit the current default. Both saved choices must survive
+                // restarts and theme changes, including a choice made in an older version.
+                bool follow = true;
                 foreach (var style in Themes.All)
                 {
                     Themes.Use(ThemeId.Blossom);
@@ -111,22 +114,26 @@ namespace WispDesktop
                             app.prefs.FullMode() != 2 || app.focusRules.Rule("Sample-Terminal") != 1 ||
                             !app.pause.Checked || app.pauseUntil != until || app.options.Started ||
                             app.rhythm.Listening || app.buttons.Registered ||
-                            app.caretMovement.Checked != (style.Id != ThemeId.Magic))
+                            app.caretMovement.Checked != follow)
                             throw new InvalidOperationException(style.Name + " lost saved settings");
-                        app.caretMovement.Checked = true;
+                        follow = !follow;
+                        app.caretMovement.Checked = follow;
                         app.options.SetTheme((ThemeId)(((int)style.Id + 1) % Themes.All.Length));
                     }
                 }
+                Welcome.Write(path, new[] { "Theme=Magic", "Silent text navigation=0", "app.sample-terminal=pause" });
                 using (var app = OfflineTray(path))
                 {
+                    if (app.caretMovement.Checked || app.focusRules.Rule("sample-terminal") != 1)
+                        throw new InvalidOperationException("The previous navigation opt-out was lost");
                     app.options.SetTheme(ThemeId.Glitch);
                     app.PauseFor(0, DateTime.UtcNow);
                     app.RestoreDefaults();
                 }
                 using (var app = OfflineTray(path))
                 {
-                    if (Themes.Current.Id != ThemeId.Magic || !app.pause.Checked || app.caretMovement.Checked ||
-                        app.options.Enabled || app.options.Started ||
+                    if (Themes.Current.Id != ThemeId.Magic || !app.pause.Checked || !app.caretMovement.Checked ||
+                        app.options.Enabled || app.options.Started || app.rhythm.Listening || app.rhythm.follow ||
                         app.focusRules.Rule("sample-terminal") != 0)
                         throw new InvalidOperationException("Reset lost pause or kept a custom setting");
                 }
@@ -135,7 +142,7 @@ namespace WispDesktop
                     if (Themes.Current.Id != ThemeId.Magic || app.focusRules.Rule("synthetic") != 1)
                         throw new InvalidOperationException("Unknown theme affected other settings");
                 Console.WriteLine("Studio, cancellation, sound defaults, 1.20.2 upgrade, all " +
-                                  "theme restarts, exclusions and saved pauses passed");
+                                  "theme restarts, caret defaults, saved choices, exclusions and saved pauses passed");
             }
             finally
             {

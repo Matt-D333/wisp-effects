@@ -24,7 +24,7 @@ namespace WispDesktop
         {
             this.stage = stage;
             AccessibleName = "Practice typing";
-            AccessibleDescription = "Type and erase a few words. Enter releases charge. " +
+            AccessibleDescription = "Type, erase and use the arrow keys. Enter releases charge. " +
                                     "Shift plus Enter starts a new line. Escape clears your text.";
             Multiline = WordWrap = true;
             AcceptsTab = ShortcutsEnabled = false;
@@ -56,6 +56,7 @@ namespace WispDesktop
             }
             if (data == (Keys.Control | Keys.A))
             {
+                stage.StopTravel();
                 SelectAll();
                 return true;
             }
@@ -90,6 +91,37 @@ namespace WispDesktop
             return new Rectangle(point.X, point.Y, width, face.Height);
         }
 
+        // An edit control only reports character positions, not the empty
+        // cell after the last letter. Allow a wrap or a trailing line break.
+        Rectangle CaretCell(int index)
+        {
+            if (index < TextLength || index == 0)
+                return Cell(index);
+            var last = Cell(index - 1);
+            if (GetLineFromCharIndex(index) != GetLineFromCharIndex(index - 1))
+                return new Rectangle(0, last.Bottom, advance, face.Height);
+            return new Rectangle(last.Right, last.Top, advance, face.Height);
+        }
+
+        void MoveCaret(ref Message m, int key)
+        {
+            // Let the native editor move first. Recognise a word jump by
+            // distance so there's no need to poll the physical Ctrl key.
+            int before = SelectionStart;
+            bool range = SelectionLength != 0;
+            base.WndProc(ref m);
+            int after = SelectionStart;
+            if (before == after || range || SelectionLength != 0)
+            {
+                stage.StopTravel();
+                return;
+            }
+            var start = CaretCell(before);
+            var end = CaretCell(after);
+            bool jump = start.Y == end.Y && Math.Abs(after - before) > 1;
+            stage.Travel(new NavigationStep(key, jump, false), start, end);
+        }
+
         protected override void WndProc(ref Message m)
         {
             // Let Windows install the normal edit font, brushes and caret.
@@ -104,6 +136,18 @@ namespace WispDesktop
             }
             if (m.Msg == BeginComposition || m.Msg == EndComposition)
                 composing = m.Msg == BeginComposition;
+            if (m.Msg == KeyDownMessage && !composing)
+            {
+                int key = (int)m.WParam;
+                if (key >= (int)Keys.PageUp && key <= (int)Keys.Down)
+                {
+                    MoveCaret(ref m, key);
+                    return;
+                }
+            }
+            const int PrimaryDown = 0x201;
+            if (m.Msg == BeginComposition || m.Msg == PrimaryDown)
+                stage.StopTravel();
             bool back = m.Msg == Character && m.WParam == (IntPtr)Keys.Back;
             bool erase = back || (m.Msg == KeyDownMessage && m.WParam == (IntPtr)Keys.Delete);
             bool insert = m.Msg == Character && m.WParam.ToInt64() >= 32;

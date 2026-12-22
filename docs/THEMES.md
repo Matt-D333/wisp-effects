@@ -40,7 +40,7 @@ In the Windows studio and Settings, **Ctrl+Tab** moves to the next page and **Ct
 
 On Windows, right-click the star and choose **Theme studio…** to compare themes. **Use this theme** applies just the theme. Open **Settings…** to change the saved intensity, sound and app rules. **Spellbook…** opens the replay list. The [optional pointer pack](../cursors/READ%20ME.txt) works separately.
 
-- **Practice** lets you type and erase your own sample. Press **Enter** to release the charge without losing the words. **Shift+Enter** starts a new line. **Light page** and **Dark page** help compare the same phrase. **Full charge** skips the climb. **Fast replay** runs the same fictional sequence in every theme. **Clear** erases the sample.
+- **Practice** lets you type and erase your own sample. Move through it with the arrows or Ctrl+Left and Ctrl+Right. The trail stays silent and adds no charge. Press **Enter** to release the charge without losing the words. **Shift+Enter** starts a new line. **Light page** and **Dark page** help compare the same phrase. **Full charge** skips the climb. **Fast replay** runs the same fictional sequence in every theme. **Clear** erases the sample.
 - **Desktop** needs an approved position to mark letters and exposed rectangles to outline a selection. App switches can briefly hide the edges. Two-finger scrolling depends on the device. Taskbar artwork needs visible gaps. The HUD shows live readings only when enabled.
 - **Browser** gives you live typing and charge in its own box. Quick charge starts on. Turn it off under **Effects and sound settings** to compare with desktop timing. The gallery replays are recorded from synthetic Windows scenes. Some effects flash.
 
@@ -66,13 +66,13 @@ The [practice editor](../src/App/PracticeEditor.cs) sends [Practice](../src/App/
 
 ## Caret movement (arrows)
 
-| Action | Practice | Optional desktop path |
+| Action | Practice | Desktop |
 | --- | --- | --- |
 | Arrows, Ctrl+arrows in either axis, Home, End and their Ctrl variants | Interactive sample | Confirmed movement in a supported editor only. A new or idle position may need a first step to establish its origin. |
 | Shift and Ctrl+Shift selection, mouse selection | Grow or retract on the page | Requires approved selection geometry. No text is read. Missing, stale or moved geometry discards the decoration. |
 | Page Up and Page Down | Change sample page | Brief directional edge sweep in supported apps with permission. Modified Page chords are skipped. |
 
-In the source build, turn on **Settings → Effects → Typing magic → Caret movement (arrows)**. Try the **Arrow keys** page in Studio to preview it with desktop effects off. Keep selection and drag effects enabled for the outline. Each theme uses the same 146 ms arrow stroke, 205 ms word jump and 255 ms page sweep. Repeats steer one stroke. The outline settles after 850 ms. None of this adds charge or sound. See [navigation timing](../src/Effects/NavigationMotion.cs), [input decisions](../src/Effects/DesktopNavigation.cs), [selection](../src/Effects/SelectionGlow.cs) and [artwork](../src/Themes/NavigationArt.cs).
+Caret movement starts on when you enable desktop effects. A saved choice to turn it off carries over with your preferences. Change it in **Settings → Effects → Typing magic → Caret movement (arrows)**. Try the **Arrow keys** page in Studio to preview it with desktop effects off. Keep selection and drag effects enabled for the outline. Each theme uses the same 230 ms arrow stroke, 320 ms word jump and 255 ms page sweep. Arcane and Unleashed add a brief accent where the caret lands. Whisper keeps a single quiet trail. Repeats steer one stroke. The outline settles after 850 ms. None of this adds charge or sound. See [navigation timing](../src/Effects/NavigationMotion.cs), [input decisions](../src/Effects/DesktopNavigation.cs), [selection](../src/Effects/SelectionGlow.cs) and [artwork](../src/Themes/NavigationArt.cs).
 
 Notepad, Notepad++ and WordPad use a confirmed native caret. In Windows Terminal and Preview, [Left/Right and Ctrl+Left/Right](../src/Effects/TerminalNavigation.cs) follow confirmed movement on the same line in the same pane. The first press after a pause may establish the starting position. Up/Down, Shift selections and line wraps skip the terminal trail.
 
