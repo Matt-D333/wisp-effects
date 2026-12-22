@@ -2,13 +2,15 @@
 
 **Trying it for the first time?** A short report is useful. Describe what you did, what you noticed and what you expected. For an effect that feels distracting, name the app, display scale, light or dark background and which intensity you chose. Use an empty document for any screenshots and crop out the rest of your screen.
 
+**Have a theme in mind?** [Suggest a theme](https://github.com/Matt-D333/wisp-effects/issues/new?template=theme.yml) with a few words about the look or feeling. You can also describe how a letter appears, how it disappears and what happens on Enter. No artwork or code is required.
+
 Keep public examples anonymous. Describe the behaviour and relevant settings. Omit names, personal stories, unrelated projects and identifying details from reports, commits, media and release notes.
 
 Use [the private reporting instructions](SECURITY.md) for security concerns.
 
 ## Changing code or artwork
 
-1. Fork the repository and make a branch. For a new mode, describe one interaction in an issue before investing in a full set.
+1. Fork the repository and make a branch. For a new theme, [try the starter and the action map](docs/CREATE-A-THEME.md). A single typing and deletion example is enough to discuss an idea.
 2. Use the [code map](docs/ARCHITECTURE.md) to find the right layer. Keep each pull request focused and explain the behaviour it changes.
 3. Follow the [build guide](docs/BUILD.md). Run the affected tests. For motion changes, include a small synthetic before-and-after example and state which scales and frame sizes you checked.
 4. When adding files, update `tools/source-files.txt` in sorted order. Include generators and preferred editable source for artwork. Submit only work you have the right to distribute under this project's terms.

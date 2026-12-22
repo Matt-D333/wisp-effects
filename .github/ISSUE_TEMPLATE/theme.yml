@@ -1,0 +1,27 @@
+name: Suggest a theme
+description: Describe a look or feeling you would enjoy while typing.
+title: "[Theme] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A few words are enough. You can leave the drawing and coding to others.
+        This is public, so please leave out private details and screenshots of your desktop.
+  - type: textarea
+    id: feeling
+    attributes:
+      label: What should it feel like?
+      description: A colour, a place or a kind of motion can be a good starting point.
+      placeholder: A quiet tide pool just after rain. Clear turquoise water and silver reflections.
+    validations:
+      required: true
+  - type: textarea
+    id: typing
+    attributes:
+      label: What could happen as you type, erase or press Enter?
+      placeholder: A letter drops into the water. Deleting pulls the ripple back. Enter sends one wave around the edges.
+  - type: input
+    id: sound
+    attributes:
+      label: Any details about sound or movement?
+      placeholder: Almost silent, with the occasional soft water drop. Keep the middle still.
