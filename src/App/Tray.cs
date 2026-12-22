@@ -11,17 +11,17 @@ namespace WispDesktop
 {
     internal sealed partial class TrayApp : ApplicationContext
     {
-        readonly InteractionEffects book;
+        readonly InteractionEffects interactions;
 
         readonly TaskInlay inlay = new TaskInlay();
-        readonly ToolStripMenuItem gild;
+        readonly ToolStripMenuItem taskbarArtwork;
         readonly VitalHud vitals = new VitalHud();
         readonly ToolStripMenuItem pinned, atTop;
 
         readonly Rhythm rhythm;
-        readonly ChargeDisplay aurora = new ChargeDisplay();
+        readonly ChargeDisplay chargeDisplay = new ChargeDisplay();
 
-        readonly ToolStripMenuItem typing, letters, starfall;
+        readonly ToolStripMenuItem chargeWhileTyping, newLetters, releaseOnEnter;
 
         bool launchRelease;
         bool launchTyping;
@@ -60,12 +60,12 @@ namespace WispDesktop
         void Listen()
         {
             privacy.Clear();
-            reader.Clear();
+            caretTracker.Clear();
             selection.Clear();
-            rhythm.follow = reading.Checked && !quiet && !pause.Checked && !inspecting;
+            rhythm.follow = caretMovement.Checked && !quiet && !pause.Checked && !inspecting;
             departure = IntPtr.Zero;
             showArrivalUntil = -1;
-            starfall.Enabled = typing.Checked;
+            releaseOnEnter.Enabled = chargeWhileTyping.Checked;
             buttons.Listen(!quiet && !pause.Checked && !inspecting);
             if (quiet || inspecting || pause.Checked)
             {
@@ -73,28 +73,28 @@ namespace WispDesktop
                 rhythm.Listen(false);
                 return;
             }
-            bool on = typing.Checked && !pause.Checked;
-            rhythm.armed = on && starfall.Checked;
+            bool on = chargeWhileTyping.Checked && !pause.Checked;
+            rhythm.armed = on && releaseOnEnter.Checked;
             if (!on)
-                aurora.Stop();
+                chargeDisplay.Stop();
             rhythm.glints =
-                (letters.Checked || (on && options.sound.Checked && options.keys.Checked)) && !pause.Checked;
+                (newLetters.Checked || (on && options.sound.Checked && options.keys.Checked)) && !pause.Checked;
             bool need = on || rhythm.glints || rhythm.follow;
             if (!rhythm.Listen(need) && need)
             {
-                if (reading.Checked)
-                    reading.Checked = false;
-                if (letters.Checked)
-                    letters.Checked = false;
-                typing.Checked = false;
+                if (caretMovement.Checked)
+                    caretMovement.Checked = false;
+                if (newLetters.Checked)
+                    newLetters.Checked = false;
+                chargeWhileTyping.Checked = false;
                 tray.ShowBalloonTip(3000, "Wisp", "Typing rhythm unavailable. Mouse effects remain active.",
                                     ToolTipIcon.Warning);
             }
         }
 
         readonly Preferences prefs;
-        readonly ToolStripMenuItem thread, shimmer, reading;
-        readonly DesktopNavigation reader = new DesktopNavigation();
+        readonly ToolStripMenuItem dragTrail, textSelection, caretMovement;
+        readonly DesktopNavigation caretTracker = new DesktopNavigation();
         readonly SelectionGlow selection = new SelectionGlow();
         readonly Field field = new Field();
         readonly Buttons buttons;
@@ -105,7 +105,7 @@ namespace WispDesktop
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly NotifyIcon tray = new NotifyIcon();
         readonly ContextMenuStrip menu = new ContextMenuStrip();
-        readonly ToolStripMenuItem trail, rings, shuffle, light, pause;
+        readonly ToolStripMenuItem pointerTrail, clicks, varyClicks, light, pause;
 
         bool sample = true;
         string state = "";
@@ -172,34 +172,35 @@ namespace WispDesktop
             views.Items.Add(new ToolStripSeparator());
             views.Items.Add(new ToolStripMenuItem("System    CPU, RAM and GPU \u00b0C") { Enabled = false });
             views.Items.Add(new ToolStripMenuItem("Wisp     CPU and resident RAM") { Enabled = false });
-            trail = Check("Stardust trail", true);
-            thread = Check("Drag threads", true);
-            shimmer = Check("Selection shimmer", true);
-            reading = Check("Silent text navigation", false);
-            reading.Text = "Caret movement (arrows)";
-            reading.ToolTipText = "Follow the text cursor with arrows. Windows Terminal supports " +
+            // These legacy strings are keys in saved preferences. EffectGroups sets the visible labels.
+            pointerTrail = Check("Stardust trail", true);
+            dragTrail = Check("Drag threads", true);
+            textSelection = Check("Selection shimmer", true);
+            caretMovement = Check("Silent text navigation", false);
+            caretMovement.Text = "Caret movement (arrows)";
+            caretMovement.ToolTipText = "Follow the text cursor with arrows. Windows Terminal supports " +
                                   "Left/Right and Ctrl+Left/Right. Page Up and Page Down light the edge. " +
                                   "Navigation is silent.";
-            shimmer.Enabled = thread.Checked;
-            thread.CheckedChanged += delegate
+            textSelection.Enabled = dragTrail.Checked;
+            dragTrail.CheckedChanged += delegate
             {
-                shimmer.Enabled = thread.Checked;
+                textSelection.Enabled = dragTrail.Checked;
             };
-            rings = Check("Click wisps", true);
-            shuffle = Check("Vary click wisps", true);
-            shuffle.Enabled = rings.Checked;
-            rings.CheckedChanged += delegate
+            clicks = Check("Click wisps", true);
+            varyClicks = Check("Vary click wisps", true);
+            varyClicks.Enabled = clicks.Checked;
+            clicks.CheckedChanged += delegate
             {
-                shuffle.Enabled = rings.Checked;
+                varyClicks.Enabled = clicks.Checked;
             };
 
-            gild = Check("Celestial taskbar", true);
-            typing = Check("Typing aurora", true);
-            letters = Check("Typing glints", true);
-            starfall = Check("Enter casts Starfall", true);
-            book = new InteractionEffects(menu, prefs, null, rhythm.Read);
-            book.ConfigurePad(buttons, reading);
-            rhythm.shortcutPulse = book.Pulse;
+            taskbarArtwork = Check("Celestial taskbar", true);
+            chargeWhileTyping = Check("Typing aurora", true);
+            newLetters = Check("Typing glints", true);
+            releaseOnEnter = Check("Enter casts Starfall", true);
+            interactions = new InteractionEffects(menu, prefs, null, rhythm.Read);
+            interactions.ConfigurePad(buttons, caretMovement);
+            rhythm.shortcutPulse = interactions.Pulse;
             light = Check("Subtle mode", false);
             options = new EffectSettings(menu, prefs, light, Clear);
             options.sound.CheckedChanged += delegate
@@ -227,19 +228,19 @@ namespace WispDesktop
                     pause.Checked = !pause.Checked;
             };
             Describe();
-            typing.CheckedChanged += delegate
+            chargeWhileTyping.CheckedChanged += delegate
             {
                 Listen();
             };
-            reading.CheckedChanged += delegate
+            caretMovement.CheckedChanged += delegate
             {
                 Listen();
             };
-            letters.CheckedChanged += delegate
+            newLetters.CheckedChanged += delegate
             {
                 Listen();
             };
-            starfall.CheckedChanged += delegate
+            releaseOnEnter.CheckedChanged += delegate
             {
                 Listen();
             };
@@ -254,9 +255,9 @@ namespace WispDesktop
                     Clear();
                     vitals.CancelPeek();
                     inlay.Step(clock.Elapsed.TotalSeconds, false, false);
-                    book.Stop();
-                    book.DiscardPending();
-                    aurora.Stop();
+                    interactions.Stop();
+                    interactions.DiscardPending();
+                    chargeDisplay.Stop();
                     sample = launchTyping = launchRelease = false;
                 }
             };
@@ -275,7 +276,7 @@ namespace WispDesktop
                 prefs.SavePause(false, DateTime.MinValue);
             timer.Interval = 15;
             timer.Tick += Tick;
-            starfall.Enabled = typing.Checked;
+            releaseOnEnter.Enabled = chargeWhileTyping.Checked;
         }
 
         // Construction is inert. Only start observing after the user accepts.
@@ -335,7 +336,7 @@ namespace WispDesktop
         void Burst(Point center, double t)
         {
             // Visible feedback at startup or during Show sample. No synthetic input.
-            if (trail.Checked)
+            if (pointerTrail.Checked)
             {
                 Point prev = new Point(center.X - (int)(96 * zoom), center.Y);
                 for (int j = 1; j <= 24; j++)
@@ -347,8 +348,8 @@ namespace WispDesktop
                     prev = p;
                 }
             }
-            if (rings.Checked)
-                field.Click(center, zoom, t, options.Whisper, shuffle.Checked);
+            if (clicks.Checked)
+                field.Click(center, zoom, t, options.Whisper, varyClicks.Checked);
         }
 
         void Clear()
@@ -359,7 +360,7 @@ namespace WispDesktop
         void Clear(bool pointerOnly)
         {
             if (!pointerOnly)
-                reader.Clear();
+                caretTracker.Clear();
             layer.Hide();
             field.Reset();
             if (!pointerOnly || !selection.Keyboard)
@@ -372,27 +373,27 @@ namespace WispDesktop
         // The taskbar decoration contains no input and can stay through a routine focus check.
         void Conceal(double tick, bool discard, bool keepInlay = false)
         {
-            if (discard && reading.Checked)
+            if (discard && caretMovement.Checked)
                 rhythm.InhibitDirection();
             if (discard)
                 options.Stop();
             else
                 options.Mute();
-            if (!keepInlay || !gild.Checked)
+            if (!keepInlay || !taskbarArtwork.Checked)
                 inlay.Step(tick, false, false);
             vitals.Hide();
-            book.Stop(sampled: !discard && approvedWindow != IntPtr.Zero);
+            interactions.Stop(sampled: !discard && approvedWindow != IntPtr.Zero);
             if (discard)
             {
                 departure = IntPtr.Zero;
                 showArrivalUntil = -1;
-                book.DiscardPending();
+                interactions.DiscardPending();
                 sample = launchTyping = launchRelease = false;
-                aurora.Stop();
+                chargeDisplay.Stop();
                 vitals.CancelPeek();
             }
             else
-                aurora.Transit(tick);
+                chargeDisplay.Transit(tick);
             Clear();
         }
 
@@ -421,7 +422,7 @@ namespace WispDesktop
                     LeaveWindow(t, true);
                 }
                 options.Stop();
-                book.DiscardPending();
+                interactions.DiscardPending();
                 Report(focusRules.Reason);
                 timer.Interval = 92;
                 return false;
@@ -431,7 +432,7 @@ namespace WispDesktop
             if (top == IntPtr.Zero || switching || top != approvedWindow || reused)
             {
                 if (!reused && approvedWindow != IntPtr.Zero && !protectedField && !quiet &&
-                    (book.Switching || switching || rhythm.SwitchChord))
+                    (interactions.Switching || switching || rhythm.SwitchChord))
                 {
                     departure = approvedWindow;
                     showArrivalUntil = t + .58;
@@ -465,17 +466,17 @@ namespace WispDesktop
                 return false;
             }
             if (!password && !input.primary && !input.navigation &&
-                book.RedirectedPointer(privacy.PendingClick && (rings.Checked || thread.Checked),
+                interactions.RedirectedPointer(privacy.PendingClick && (clicks.Checked || dragTrail.Checked),
                                        privacy.PendingScroll))
                 input.navigation = true;
-            if (reading.Checked)
+            if (caretMovement.Checked)
             {
                 if (input.navigation || input.primary || password || privacy.Changed(top, child))
                     rhythm.InhibitDirection();
                 if (privacy.Changed(top, child))
                 {
                     selection.Clear();
-                    reader.Clear();
+                    caretTracker.Clear();
                 }
                 // Tab, clicks, scrolls and edits invalidate even an in-flight
                 // navigation step, before approval of the new input.
@@ -484,7 +485,7 @@ namespace WispDesktop
                     selection.Clear();
                 else if (input.step.Valid && input.step.Extend)
                     selection.AwaitExtension(t);
-                reader.Stamp(ref input, t);
+                caretTracker.Stamp(ref input, t);
             }
             else
             {
@@ -492,18 +493,18 @@ namespace WispDesktop
                     selection.Clear();
                 input.step = new NavigationStep();
             }
-            bool active = aurora.Busy || book.Busy || options.SoundPreview || launchTyping || launchRelease ||
-                          sample || reader.Active || selection.Active || field.Active || pinned.Checked;
+            bool active = chargeDisplay.Busy || interactions.Busy || options.SoundPreview || launchTyping || launchRelease ||
+                          sample || caretTracker.Active || selection.Active || field.Active || pinned.Checked;
             bool wasPointerOnly = privacy.PointerOnly;
             var status = privacy.Check(top, child, password, t, active, ref input);
             protectedField = status == FieldGuard.Status.Protected;
-            if (reading.Checked && status == FieldGuard.Status.PointerOnly)
+            if (caretMovement.Checked && status == FieldGuard.Status.PointerOnly)
                 rhythm.InhibitDirection();
             if (status == FieldGuard.Status.PointerOnly)
             {
                 if (!wasPointerOnly || sample || launchTyping || launchRelease || options.SoundPreview)
                     Conceal(t, true, keepInlay: true);
-                book.DiscardPending();
+                interactions.DiscardPending();
                 return true;
             }
             if (status != FieldGuard.Status.Open)
@@ -517,11 +518,11 @@ namespace WispDesktop
             if (departure != IntPtr.Zero &&
                 (t >= showArrivalUntil || (!rhythm.HoldingAlt && !privacy.Checking)))
             {
-                if (t < showArrivalUntil && top != departure && book.RiftEnabled && !privacy.Checking)
+                if (t < showArrivalUntil && top != departure && interactions.AppSwitchEnabled && !privacy.Checking)
                     input.commands |= Chords.Switch;
                 departure = IntPtr.Zero;
             }
-            book.ApplySwitches(ref input);
+            interactions.ApplySwitches(ref input);
             return true;
         }
 
@@ -535,8 +536,8 @@ namespace WispDesktop
                 return;
             }
             if (!privacy.Checking || input.Any)
-                options.Listen(top, t, input.ink && !input.enter && !book.Erasing, book.Erasing, false,
-                               aurora.Level, aurora.Strike, cue);
+                options.Listen(top, t, input.ink && !input.enter && !interactions.Erasing, interactions.Erasing, false,
+                               chargeDisplay.Level, chargeDisplay.Strike, cue);
         }
 
         void Tick(object sender, EventArgs args)
@@ -568,16 +569,16 @@ namespace WispDesktop
                 rhythm.Discard();
                 rhythm.InhibitDirection();
                 options.Mute();
-                book.Stop();
-                aurora.Stop();
+                interactions.Stop();
+                chargeDisplay.Stop();
                 Clear();
                 timer.Interval = 110;
                 return;
             }
 
             double t = clock.Elapsed.TotalSeconds;
-            aurora.Strong = book.Strong = options.Strong;
-            book.HearErase = options.Enabled && options.dust.Checked;
+            chargeDisplay.Strong = interactions.Strong = options.Strong;
+            interactions.HearErase = options.Enabled && options.deletions.Checked;
             var input = new InputFrame { activity = rhythm.TakeActivity(),
                                          navigation = rhythm.TakeNavigation(),
                                          step = rhythm.TakeStep(),
@@ -587,7 +588,7 @@ namespace WispDesktop
                                          afterEnter = rhythm.TakeAfterEnter(),
                                          wheel = buttons.TakeScroll(),
                                          primary = buttons.ReadPrimary() };
-            book.Collect(ref input);
+            interactions.Collect(ref input);
             IntPtr child;
             bool password;
             if (!InteractionEffects.TryField(top, out child, out password))
@@ -596,7 +597,7 @@ namespace WispDesktop
                 timer.Interval = 24;
                 return;
             }
-            if (input.primary && rings.Checked && !password)
+            if (input.primary && clicks.Checked && !password)
             {
                 var press = new Native.Cursor();
                 if (Native.TryPointer(ref press) && (press.flags & 1) != 0)
@@ -609,54 +610,54 @@ namespace WispDesktop
                 LeaveWindow(t, false);
                 return;
             }
-            inlay.Step(t, gild.Checked, options.Whisper);
-            vitals.AvoidText(book.LatestLetter, t);
+            inlay.Step(t, taskbarArtwork.Checked, options.Whisper);
+            vitals.AvoidText(interactions.LatestLetter, t);
             vitals.Step(t, pinned.Checked, atTop.Checked, false);
             if (launchTyping)
             {
                 launchTyping = false;
-                aurora.Preview(t);
+                chargeDisplay.Preview(t);
             }
             if (launchRelease)
             {
                 launchRelease = false;
-                aurora.PreviewRelease(t);
+                chargeDisplay.PreviewRelease(t);
             }
             bool read = Native.TryPointer(ref pointer);
             Point pt = pointer.point;
             IntPtr monitor = read ? Native.MonitorFromPoint(pt, 2) : IntPtr.Zero;
             if (!read || monitor == IntPtr.Zero)
-                book.Stop();
+                interactions.Stop();
             else
-                book.Step(t, pt, (pointer.flags & 1) != 0, monitor, top, input, options.Whisper, field,
-                          privacy.Authorised && letters.Checked);
-            if (book.Blocked || options.Suppressed(top, t))
+                interactions.Step(t, pt, (pointer.flags & 1) != 0, monitor, top, input, options.Whisper, field,
+                          privacy.Authorised && newLetters.Checked);
+            if (interactions.Blocked || options.Suppressed(top, t))
             {
                 privacy.Clear();
                 Conceal(t, true);
                 return;
             }
-            selection.Allowed = reading.Checked && thread.Checked && shimmer.Checked;
-            if (reading.Checked && privacy.Authorised &&
-                !reader.Update(top, child, focusRules.ForegroundName(top), input, selection, t,
+            selection.Allowed = caretMovement.Checked && dragTrail.Checked && textSelection.Checked;
+            if (caretMovement.Checked && privacy.Authorised &&
+                !caretTracker.Update(top, child, focusRules.ForegroundName(top), input, selection, t,
                                options.Whisper ? 0 : options.Mode))
             {
                 privacy.Clear();
                 Conceal(t, true);
                 return;
             }
-            if (typing.Checked || aurora.Busy)
-                aurora.Step(t, typing.Checked ? input.pulses : 0, options.Whisper,
-                            input.enter && rhythm.armed, top, typing.Checked ? input.afterEnter : 0);
+            if (chargeWhileTyping.Checked || chargeDisplay.Busy)
+                chargeDisplay.Step(t, chargeWhileTyping.Checked ? input.pulses : 0, options.Whisper,
+                            input.enter && rhythm.armed, top, chargeWhileTyping.Checked ? input.afterEnter : 0);
             if (!read || (pointer.flags & 1) == 0)
             {
-                PlayCue(top, t, input, book.SoundCue);
+                PlayCue(top, t, input, interactions.SoundCue);
                 buttons.Discard();
                 Report(read ? "Pointer hidden" : "Waiting for Windows pointer");
                 if (prior || field.Active || (selection.Active && !selection.Keyboard))
                     Clear(true);
-                int interval = aurora.Busy || book.Busy || reader.Active || selection.Active ? 15
-                               : (typing.Checked || letters.Checked || reading.Checked)      ? 33
+                int interval = chargeDisplay.Busy || interactions.Busy || caretTracker.Active || selection.Active ? 15
+                               : (chargeWhileTyping.Checked || newLetters.Checked || caretMovement.Checked)      ? 33
                                                                                              : 80;
                 if (timer.Interval != interval)
                     timer.Interval = interval;
@@ -696,7 +697,7 @@ namespace WispDesktop
                 timer.Interval = 15;
             Describe();
             bool primary = input.primary;
-            bool click = rings.Checked && input.ClickNearby(pt, zoom);
+            bool click = clicks.Checked && input.ClickNearby(pt, zoom);
             if (sample)
             {
                 sample = false;
@@ -704,15 +705,15 @@ namespace WispDesktop
             }
             // The same charge touches the pointer. The quill remains precise.
             float brush =
-                zoom * (float)((options.Strong ? 1.12 : 1) + (options.Whisper ? 0 : .055 * aurora.Level));
-            bool pulling = field.silk.Pulling, selected = selection.Anchored;
+                zoom * (float)((options.Strong ? 1.12 : 1) + (options.Whisper ? 0 : .055 * chargeDisplay.Level));
+            bool pulling = field.dragTrail.Pulling, selected = selection.Anchored;
             if (click)
-                field.Click(pt, brush, t, options.Whisper, shuffle.Checked);
-            if (thread.Checked)
-                field.silk.Step(pt, brush, t, buttons.LeftHeld, primary, options.Whisper);
-            if (thread.Checked && shimmer.Checked && privacy.Authorised && !selection.Keyboard)
+                field.Click(pt, brush, t, options.Whisper, varyClicks.Checked);
+            if (dragTrail.Checked)
+                field.dragTrail.Step(pt, brush, t, buttons.LeftHeld, primary, options.Whisper);
+            if (dragTrail.Checked && textSelection.Checked && privacy.Authorised && !selection.Keyboard)
             {
-                selection.Step(top, pt, metrics.bounds, zoom, buttons.LeftHeld, primary, field.silk.Pulling,
+                selection.Step(top, pt, metrics.bounds, zoom, buttons.LeftHeld, primary, field.dragTrail.Pulling,
                                options.Whisper, t, child);
                 if (selection.Blocked)
                 {
@@ -721,18 +722,18 @@ namespace WispDesktop
                     return;
                 }
             }
-            var cue = book.SoundCue;
+            var cue = interactions.SoundCue;
             if (cue == Accent.None)
             {
                 if (click)
                     cue = Accent.Click;
                 else if (!selected && selection.Anchored && !selection.Keyboard)
                     cue = Accent.Selection;
-                else if (!pulling && field.silk.Pulling)
-                    cue = Accent.Silk;
+                else if (!pulling && field.dragTrail.Pulling)
+                    cue = Accent.Drag;
             }
             PlayCue(top, t, input, cue);
-            if (prior && trail.Checked && !field.silk.Pulling && mouse != pt)
+            if (prior && pointerTrail.Checked && !field.dragTrail.Pulling && mouse != pt)
                 field.Stroke(mouse, pt, brush, t, t - last, options.Whisper);
             last = t;
             prior = true;
@@ -773,15 +774,15 @@ namespace WispDesktop
                 options.Dispose();
                 inlay.Dispose();
                 rhythm.Dispose();
-                book.Dispose();
-                aurora.Dispose();
+                interactions.Dispose();
+                chargeDisplay.Dispose();
                 vitals.Dispose();
                 tray.Visible = false;
                 tray.Dispose();
                 menu.Dispose();
                 light.Dispose();
                 badge.Dispose();
-                reader.Dispose();
+                caretTracker.Dispose();
                 selection.Dispose();
                 buttons.Dispose();
                 layer.Dispose();

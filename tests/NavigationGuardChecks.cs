@@ -25,9 +25,9 @@ namespace WispDesktop
             {
                 var top = (IntPtr)71;
                 var child = (IntPtr)81;
-                CheckTravel(!app.reading.Checked && !rhythm.follow && !rhythm.Listening, "opt in");
-                app.typing.Checked = app.letters.Checked = false;
-                app.reading.Checked = true;
+                CheckTravel(!app.caretMovement.Checked && !rhythm.follow && !rhythm.Listening, "opt in");
+                app.chargeWhileTyping.Checked = app.newLetters.Checked = false;
+                app.caretMovement.Checked = true;
                 CheckTravel(app.Destination(top, 0, false, false) && rhythm.Listening && rhythm.follow,
                             "sole listener");
                 var f = new InputFrame();
@@ -41,24 +41,24 @@ namespace WispDesktop
                 CheckTravel(!f.Any, "unapproved key");
                 guard.Finish(pending, FieldGuard.Verdict.Safe);
                 app.Approve(top, child, false, .09, ref f);
-                CheckTravel(f.step.Key == 40 && app.reader.Approved(f, .09).Key == 40, "approved key lost");
+                CheckTravel(f.step.Key == 40 && app.caretTracker.Approved(f, .09).Key == 40, "approved key lost");
                 app.selection.Allowed = true;
                 rhythm.Activity();
                 var tab = new InputFrame { activity = true, navigation = true, step = rhythm.TakeStep() };
                 var sameInlay = app.inlay.SeedLayout();
                 CheckTravel(!app.Approve(top, child, false, .10, ref tab) && !tab.Any && sameInlay() &&
-                                !app.reader.Approved(f, .10).Valid,
+                                !app.caretTracker.Approved(f, .10).Valid,
                             "Tab should retain the inlay and cancel the previous step");
                 rhythm.Activity();
                 CheckTravel(!rhythm.TakeStep().Valid, "held across same-window Tab");
                 app.selection.Extend(top, child, new Rectangle(40, 60, 9, 18), false, .1);
                 var scroll = new InputFrame { wheel = 120 };
                 app.Approve(top, child, false, .11, ref scroll);
-                CheckTravel(!app.selection.Active && !app.reader.Approved(f, .11).Valid, "scroll");
+                CheckTravel(!app.selection.Active && !app.caretTracker.Approved(f, .11).Valid, "scroll");
                 app.selection.Extend(top, child, new Rectangle(40, 60, 9, 18), false, .1);
                 var hidden = new InputFrame { step = new NavigationStep(39, false, false) };
                 CheckTravel(!app.Approve(top, child, true, .2, ref hidden) && !hidden.Any &&
-                                !app.selection.Active && !app.reader.Active && !app.options.Started && !sameInlay(),
+                                !app.selection.Active && !app.caretTracker.Active && !app.options.Started && !sameInlay(),
                             "protected control");
                 app.PauseFor(0, DateTime.UtcNow);
                 rhythm.Activity();
@@ -66,7 +66,7 @@ namespace WispDesktop
                                 !rhythm.TakeActivity(),
                             "input while paused after refused removal");
                 app.RestoreDefaults();
-                CheckTravel(!app.reading.Checked && !rhythm.follow, "reset enables navigation");
+                CheckTravel(!app.caretMovement.Checked && !rhythm.follow, "reset enables navigation");
             }
 
             foreach (int k in new[] { 33, 34, 35, 36, 37, 38, 39, 40 })

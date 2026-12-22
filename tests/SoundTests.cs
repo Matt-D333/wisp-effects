@@ -22,7 +22,7 @@ namespace WispDesktop
                     silent.Publish(i / 60.0, true, true, 1, 1, .5, 0);
                     silent.Publish(i / 60.0, false, false, 0, 0, .5, SoundMixer.All, Accent.Click);
                     silent.Publish(i / 60.0, false, false, 0, 0, .5, SoundMixer.Pointer, Accent.Undo);
-                    silent.Publish(i / 60.0, false, false, 0, 0, .5, SoundMixer.Shortcuts, Accent.Silk);
+                    silent.Publish(i / 60.0, false, false, 0, 0, .5, SoundMixer.Shortcuts, Accent.Drag);
                 }
                 if (silent.Busy || silent.Started || silent.Failed)
                     return 570;

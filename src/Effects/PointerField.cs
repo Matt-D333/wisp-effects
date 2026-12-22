@@ -40,24 +40,24 @@ namespace WispDesktop
         readonly Random rand = new Random(831);
         int next, ci, sequence;
         double left = 0;
-        internal readonly DragTrail silk = new DragTrail();
+        internal readonly DragTrail dragTrail = new DragTrail();
         internal bool Active
         {
             get {
-                return next > 0 || ci > 0 || silk.Active;
+                return next > 0 || ci > 0 || dragTrail.Active;
             }
         }
 
         internal void Reset()
         {
-            silk.Reset();
+            dragTrail.Reset();
             Array.Clear(motes, 0, motes.Length);
             Array.Clear(circles, 0, circles.Length);
             next = ci = 0;
             left = 0;
         }
 
-        internal int Rewind(Point pt, float scale, double now)
+        internal int UndoTrail(Point pt, float scale, double now)
         {
             int count = 0;
             for (int j = 0; j < motes.Length; j++)
@@ -97,7 +97,7 @@ namespace WispDesktop
         readonly int[] bag = new int[EffectBrush.SpellCount];
         int remaining, previous = -1;
 
-        internal int NextRune()
+        internal int NextClickVariant()
         {
             if (remaining == 0)
             {
@@ -120,7 +120,7 @@ namespace WispDesktop
 
         internal void Click(Point p, float s, double t, bool subtle, bool shuffle = true)
         {
-            int choice = shuffle ? NextRune() : 0;
+            int choice = shuffle ? NextClickVariant() : 0;
             if (!shuffle)
             {
                 remaining = 0;
@@ -217,7 +217,7 @@ namespace WispDesktop
                 ClearTrail();
             if (!rings)
                 ClearRings();
-            Rectangle drag = silk.Bounds(now);
+            Rectangle drag = dragTrail.Bounds(now);
             if (!any && !rings)
                 return drag;
             var area = Rectangle.FromLTRB((int)Math.Floor(loX), (int)Math.Floor(loY),
@@ -323,7 +323,7 @@ namespace WispDesktop
                 var im = fx.Spark(p.kind, p.s, (float)progress);
                 g.DrawImageUnscaled(im, x - im.Width / 2, y - im.Height / 2);
             }
-            silk.Paint(g, now);
+            dragTrail.Paint(g, now);
         }
 
         public void Dispose()

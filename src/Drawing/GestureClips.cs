@@ -16,7 +16,7 @@ namespace WispDesktop
     // interpretation of these actions. Switching apps uses a display strip.
     internal enum GestureKind
     {
-        Copy, Paste, Undo, Save, Scroll, CrossDisplays, CopyOrb,
+        Copy, Paste, Undo, Save, Scroll, CrossDisplays, CopyHold,
         Click1, Click2, Click3, Click4, Click5, Click6, SwitchApps
     }
 
@@ -145,7 +145,7 @@ namespace WispDesktop
                 return .55;
             case GestureKind.CrossDisplays:
                 return .76;
-            case GestureKind.CopyOrb:
+            case GestureKind.CopyHold:
                 return 2.02;
             default:
                 return EffectBrush.ClickLife;

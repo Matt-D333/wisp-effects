@@ -12,14 +12,14 @@ namespace WispDesktop
         None,
         Click,
         Scroll,
-        Silk,
+        Drag,
         Selection,
         Copy,
         Paste,
         Undo,
         Save,
-        Switch,
-        Portal
+        SwitchApps,
+        CrossDisplays
     }
 
     // Time in frames for a stereo, 24 kHz, signed 16-bit sample bank.
@@ -53,7 +53,7 @@ namespace WispDesktop
         {
             if (cue == Accent.None)
                 return 0;
-            return cue >= Accent.Copy && cue <= Accent.Switch ? Shortcuts : Pointer;
+            return cue >= Accent.Copy && cue <= Accent.SwitchApps ? Shortcuts : Pointer;
         }
 
         static int Offset(int mask)

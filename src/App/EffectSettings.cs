@@ -12,7 +12,7 @@ namespace WispDesktop
     internal sealed class EffectSettings : IDisposable
     {
         internal static readonly string[] Names = { "Whisper", "Arcane", "Unleashed" };
-        internal readonly ToolStripMenuItem sound, keys, hum, cast, dust, battery, motion;
+        internal readonly ToolStripMenuItem sound, keys, hum, cast, deletions, battery, motion;
         internal readonly ToolStripMenuItem pointer, shortcuts;
         internal readonly ToolStripMenuItem[] mixes = new ToolStripMenuItem[3];
         internal static readonly string[] MixNames = { "Mist", "Veil", "Halo" };
@@ -82,7 +82,7 @@ namespace WispDesktop
         {
             get {
                 int parts = (keys.Checked ? SoundMixer.Keys : 0) | (hum.Checked ? SoundMixer.Air : 0) |
-                            (cast.Checked ? SoundMixer.Cast : 0) | (dust.Checked ? SoundMixer.Erase : 0) |
+                            (cast.Checked ? SoundMixer.Cast : 0) | (deletions.Checked ? SoundMixer.Erase : 0) |
                             (pointer.Checked ? SoundMixer.Pointer : 0) |
                             (shortcuts.Checked ? SoundMixer.Shortcuts : 0);
                 return parts == 0 ? 0 : parts | (Mix == 0 ? SoundMixer.Mist : Mix == 2 ? SoundMixer.Halo : 0);
@@ -147,14 +147,15 @@ namespace WispDesktop
             keys = prefs.Option(sounds.DropDown, "Key glints", true);
             hum = prefs.Option(sounds.DropDown, "Charge harmony", true);
             cast = prefs.Option(sounds.DropDown, "Enter release", true);
-            dust = prefs.Option(sounds.DropDown, "Backspace", true);
-            dust.Text = "Backspace / Delete";
-            keys.Text = "New letters";
-            hum.Text = "Typing charge";
+            deletions = prefs.Option(sounds.DropDown, "Backspace", true);
+            deletions.Text = EffectNames.Deletions;
+            keys.Text = EffectNames.NewLetters;
+            hum.Text = EffectNames.Charge;
+            cast.Text = EffectNames.Release;
             pointer = prefs.Option(sounds.DropDown, "Mouse and scroll", false);
             shortcuts = prefs.Option(sounds.DropDown, "Shortcut spells", false);
-            pointer.Text = "Cursor magic";
-            shortcuts.Text = "Spell magic";
+            pointer.Text = EffectNames.Cursor;
+            shortcuts.Text = EffectNames.Shortcuts;
             sounds.DropDownItems.Add(new ToolStripSeparator());
             timbre = new ToolStripMenuItem();
             sounds.DropDownItems.Add(timbre);
@@ -174,7 +175,7 @@ namespace WispDesktop
                 ResetIfFailed();
                 Labels();
             };
-            foreach (ToolStripMenuItem part in new[] { keys, hum, cast, dust, pointer, shortcuts })
+            foreach (ToolStripMenuItem part in new[] { keys, hum, cast, deletions, pointer, shortcuts })
                 part.CheckedChanged += delegate
                 {
                     Stop();
@@ -363,7 +364,7 @@ namespace WispDesktop
             SetTheme(Themes.Default);
             sound.Checked = battery.Checked = pointer.Checked = shortcuts.Checked = false;
             ChooseMix(0);
-            keys.Checked = hum.Checked = cast.Checked = dust.Checked = motion.Checked = true;
+            keys.Checked = hum.Checked = cast.Checked = deletions.Checked = motion.Checked = true;
             Select(1);
             SetVolume(35);
         }

@@ -42,7 +42,7 @@ namespace WispDesktop
             var theme = Themes.Current;
             var hue = theme.Accent;
             var ivory = Color.FromArgb(250, 245, 239);
-            var tint = Themes.Original ? Color.FromArgb(135, 88, 255) : hue;
+            var tint = theme.Design.Vectors == null ? Color.FromArgb(135, 88, 255) : hue;
             using (var g = Graphics.FromImage(image))
             using (var book = new Font("Georgia", 105, GraphicsUnit.Pixel))
             using (var mark = new Font("Georgia", 52, GraphicsUnit.Pixel))
@@ -83,7 +83,7 @@ namespace WispDesktop
         static void Dial(Graphics g, Bitmap paper, int n)
         {
             var hue = Themes.Current.Accent;
-            Seal(g, paper, n);
+            DrawSave(g, paper, n);
             var state = g.Save();
             g.TranslateTransform(CX, CY);
             using (var pen = new Pen(Color.FromArgb(51, hue), 1.3f))
@@ -103,20 +103,20 @@ namespace WispDesktop
             g.Restore(state);
         }
 
-        static void Seal(Graphics g, Bitmap paper, int n)
+        static void DrawSave(Graphics g, Bitmap paper, int n)
         {
             var view = SpellScenes.View(10);
-            float width = Themes.Current.Id == ThemeId.Warlord ? 566 : 489;
+            const float width = 489;
             float scale = width / Math.Max(view.Width, view.Height);
             float y = (float)Math.Round(CY - (view.Top + view.Height / 2 - SpellScenes.Side / 2) * scale);
             double u = .17 + n * .63 / Frames;
-            if (!Themes.Original)
+            if (Themes.Current.Design.Vectors != null)
             {
                 GestureClips.Paint(g, GestureKind.Save, u, CX, y, 3.65f * scale);
                 return;
             }
 
-            // Magic uses a finite sequence. Blend adjacent samples over the same background
+            // Frame-based gestures use a finite sequence. Blend adjacent samples over the same background
             // so the slow-motion close-up preserves brightness between frames.
             int last = GestureClips.Shared.library[(int)GestureKind.Save].sequence.Length - 1;
             double source = u * last;
@@ -229,7 +229,7 @@ namespace WispDesktop
                             dust.Break(new Rectangle(X + Cell * index, Y + 4, Cell, 66), t, diff > 0);
                         }
                         double light = Ease((Frames - n) / 13.0);
-                        if (theme.Id != ThemeId.Magic)
+                        if (theme.Id != Themes.Default)
                             light *= Ease(n / 11.0);
                         using (var g = Graphics.FromImage(picture))
                         {

@@ -20,10 +20,10 @@ namespace WispDesktop
         internal Pen Pen { get { return pen; } }
         internal SolidBrush Brush { get { return ink; } }
 
-        internal Marks(Graphics target)
+        internal Marks(Graphics target, ThemeDesign design = null)
         {
             g = target;
-            Design = Themes.Current.Design;
+            Design = design ?? Themes.Current.Design;
             saved = g.Save();
             g.SmoothingMode = SmoothingMode.AntiAlias;
             pen.StartCap = pen.EndCap = LineCap.Round;

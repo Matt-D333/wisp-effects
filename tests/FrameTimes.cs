@@ -56,7 +56,7 @@ namespace WispDesktop
                         Point p = new Point(paint.X + (int)((268 + 172 * Math.Sin(t * 4.9)) * scale),
                                             paint.Y + (int)((87 + 35 * Math.Sin(t * 6.5)) * scale));
                         field.Stroke(previous, p, scale, t, 1.0 / 60, false);
-                        field.silk.Step(p, scale, t, step % 60 < 45, step % 60 == 0, false);
+                        field.dragTrail.Step(p, scale, t, step % 60 < 45, step % 60 == 0, false);
                         if (step % 30 == 0)
                             field.Click(p, scale, t, false, false);
                         if (f % 4 == 0)

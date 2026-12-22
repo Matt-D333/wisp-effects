@@ -20,6 +20,8 @@ namespace WispDesktop
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Timer poll = new Timer { Interval = 900 };
         readonly ThemeTile[] cards = new ThemeTile[Themes.All.Length];
+        readonly Button previousThemes, nextThemes;
+        int firstCard, visibleCards;
         internal readonly NavigationPractice Navigation;
         readonly Button practice, navigation, gallery, surface, volume, play, taste;
         readonly Button[] modes;
@@ -37,7 +39,7 @@ namespace WispDesktop
         readonly bool contrast = SystemInformation.HighContrast;
         bool viewing, navigating, initialized;
         const int MinWidth = 800, MinHeight = 390;
-        readonly bool choosing;
+        readonly bool choosing, previewOnly;
         readonly Preferences draft = new Preferences(null, null);
         System.Threading.Mutex lease;
         internal System.Threading.Mutex TakeLease()
@@ -47,10 +49,14 @@ namespace WispDesktop
             return result;
         }
 
-        internal Studio(bool chooseTheme = false)
-            : base(chooseTheme ? "Wisp    ·    Theme studio" : "Wisp    ·    Welcome", 940, 656)
+        internal Studio(bool chooseTheme = false, bool practiceOnly = false)
+            : base(chooseTheme ? "Wisp    ·    Theme studio" : "Wisp    ·    Welcome",
+                   Math.Max(940, Math.Min(1100, 44 + 174 * Themes.All.Length)), 656)
         {
-            choosing = chooseTheme;
+            previewOnly = practiceOnly;
+            choosing = chooseTheme || previewOnly;
+            if (previewOnly)
+                Text = "Wisp    ·    Theme practice";
             SuspendLayout();
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -72,11 +78,13 @@ namespace WispDesktop
             var context = Copy(this, "STUDIO", 140, 16, 76, 36);
             context.Font = eyebrow;
             practice = Key(this, "Practice", delegate { Page(false); });
-            navigation = Key(this, "Navigation", delegate { Page(false, true); });
+            navigation = Key(this, "Arrow keys", delegate { Page(false, true); });
             gallery = Key(this, "Spellbook", delegate { Page(true); });
-            var desktop = Key(this, choosing ? "Use this theme" : "Start Wisp…", Ask);
+            var desktop = Key(this, previewOnly ? "Done" : choosing ? "Use this theme" : "Start Wisp…", Ask);
             ((StudioButton)desktop).Primary = true;
             desktop.Name = "Desktop";
+            previousThemes = Key(this, "‹", delegate { Browse(-1); });
+            previousThemes.AccessibleName = "Previous themes";
             for (int i = 0; i < cards.Length; i++)
             {
                 var id = Themes.All[i].Id;
@@ -86,6 +94,9 @@ namespace WispDesktop
                     Pick(id);
                 };
             }
+
+            nextThemes = Key(this, "›", delegate { Browse(1); });
+            nextThemes.AccessibleName = "More themes";
 
             stagePage = Put(new Panel(), this, 0, 0, 880, 338);
             Stage = StageControl();
@@ -224,6 +235,7 @@ namespace WispDesktop
             initialized = true;
             ResumeLayout(false);
             Arrange();
+            RevealTheme();
             RefreshChoices();
         }
 
@@ -244,11 +256,8 @@ namespace WispDesktop
             Box(gallery, w / 2 + 62, 15, 106, 35);
             Box(Controls["Desktop"], w - side - 160, 15, 160, 35);
             int gap = w < 840 ? 8 : 12;
-            int pitch = (span + gap) / cards.Length;
             int top = shortWindow ? 58 : 69, tileHeight = shortWindow ? 56 : 94;
-            for (int i = 0; i < cards.Length; i++)
-                Box(cards[i], side + pitch * i, top,
-                    i == cards.Length - 1 ? span - pitch * i : pitch - gap, tileHeight);
+            ArrangeThemes(side, top, span, tileHeight, gap);
 
             int page = top + tileHeight + (shortWindow ? 9 : 15);
             int controls = h - (shortWindow ? 69 : 86);
@@ -280,6 +289,58 @@ namespace WispDesktop
             Box(message, side, h - (shortWindow ? 33 : 44), span, 30);
         }
 
+        // One keyboard-accessible row. Measure the names at this DPI before
+        // deciding how many fit. Browsing never changes the selected theme.
+        void ArrangeThemes(int x, int top, int width, int height, int gap)
+        {
+            int minimum = 134;
+            foreach (var tile in cards)
+                minimum = Math.Max(minimum, tile.MinimumSpan(height < 84) + 2);
+            bool paging = (width + gap) / (minimum + gap) < cards.Length;
+            previousThemes.Visible = nextThemes.Visible = paging;
+            if (paging)
+            {
+                const int edge = 34;
+                Box(previousThemes, x, top, edge, height);
+                Box(nextThemes, x + width - edge, top, edge, height);
+                x += edge + gap;
+                width -= 2 * (edge + gap);
+            }
+            visibleCards = Math.Max(1, Math.Min(cards.Length, (width + gap) / (minimum + gap)));
+            firstCard = Math.Max(0, Math.Min(firstCard, cards.Length - visibleCards));
+            previousThemes.Enabled = firstCard > 0;
+            nextThemes.Enabled = firstCard + visibleCards < cards.Length;
+            for (int i = 0; i < cards.Length; i++)
+            {
+                int offset = i - firstCard;
+                bool show = offset >= 0 && offset < visibleCards;
+                if (show)
+                {
+                    int left = (width + gap) * offset / visibleCards;
+                    int right = (width + gap) * (offset + 1) / visibleCards;
+                    Box(cards[i], x + left, top, right - left - gap, height);
+                }
+                cards[i].Visible = show;
+            }
+        }
+
+        void Browse(int direction)
+        {
+            firstCard += direction * visibleCards;
+            Arrange();
+            cards[direction > 0 ? firstCard : firstCard + visibleCards - 1].Focus();
+        }
+
+        void RevealTheme()
+        {
+            int i = (int)Themes.Current.Id;
+            if (i < firstCard || i >= firstCard + visibleCards)
+            {
+                firstCard = i;
+                Arrange();
+            }
+        }
+
         protected override void OnSizeChanged(EventArgs e)
         {
             base.OnSizeChanged(e);
@@ -287,6 +348,7 @@ namespace WispDesktop
             {
                 AutoScrollPosition = Point.Empty;
                 Arrange();
+                RevealTheme();
             }
         }
 
@@ -340,6 +402,7 @@ namespace WispDesktop
         internal void Pick(ThemeId id)
         {
             Options.SetTheme(id);
+            RevealTheme();
             FocusPage();
         }
 
@@ -420,7 +483,7 @@ namespace WispDesktop
             }
             hint.Text = "Shift + Enter keeps your charge.";
             message.Text = (Options.AutoQuiet ? "Whisper active for now.   " : "") +
-                           (choosing ? "Only your theme choice carries over.   "
+                           (previewOnly ? "Practice only.   " : choosing ? "Only your theme choice carries over.   "
                                      : "Desktop effects are off.   ") +
                            (navigating ? "Settings → Effects → Typing magic → Caret movement."
                             : viewing  ? "Choose an action, then press Replay."

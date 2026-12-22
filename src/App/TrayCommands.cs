@@ -45,10 +45,10 @@ namespace WispDesktop
 
         void ArrangeMenu(ToolStripMenuItem replay, ToolStripMenuItem monitor)
         {
-            var shelf = book.Previews;
+            var shelf = interactions.Previews;
             shelf.DropDownItems.Add(new ToolStripSeparator());
-            shelf.DropDownItems.Add("Enter release", null, delegate { launchRelease = true; });
-            shelf.DropDownItems.Add("Typing edges", null, delegate { launchTyping = true; });
+            shelf.DropDownItems.Add(EffectNames.Release, null, delegate { launchRelease = true; });
+            shelf.DropDownItems.Add(EffectNames.Charge, null, delegate { launchTyping = true; });
             shelf.DropDownItems.Add("Pointer burst", null, delegate { sample = true; });
             var studio = new ToolStripMenuItem("Theme studio…", null, delegate { ShowStudio(); });
             var controlsLink =
@@ -124,11 +124,11 @@ namespace WispDesktop
             {
                 options.Stop();
                 options.Defaults();
-                reading.Checked = false;
+                caretMovement.Checked = false;
                 pinned.Checked = atTop.Checked = false;
                 foreach (var group in groups)
                     foreach (var item in group.Items)
-                        if (item != reading)
+                        if (item != caretMovement)
                             item.Checked = true;
                 focusRules.Restore();
                 prefs.SavePause(pause.Checked, pauseUntil);
@@ -151,9 +151,9 @@ namespace WispDesktop
                 sample = launchRelease = launchTyping = false;
                 inlay.Step(clock.Elapsed.TotalSeconds, false, false);
                 vitals.Hide();
-                book.Stop();
-                book.DiscardPending();
-                aurora.Stop();
+                interactions.Stop();
+                interactions.DiscardPending();
+                chargeDisplay.Stop();
                 Clear();
             }
             else

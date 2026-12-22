@@ -77,11 +77,7 @@ jobs:
             .build/assets/Wisp.ico
             .build/assets/Spellbook.html
             .build/assets/lumen.wfx
-            .build/assets/Magic.wav
-            .build/assets/Warlord.wav
-            .build/assets/Glitch.wav
-            .build/assets/Blossom.wav
-            .build/assets/Kaleidoscope.wav
+            .build/assets/*.wav
             .build/assets/cursors/*.ani
             .build/assets/cursors/*.cur
             .build/assets/cursors/Moonsteel.html

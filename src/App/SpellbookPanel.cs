@@ -122,7 +122,7 @@ namespace WispDesktop
                 }
             };
             Bind(sound, options.keys, 0, 83, 240);
-            Bind(sound, options.dust, 251, 83, 245);
+            Bind(sound, options.deletions, 251, 83, 245);
             Bind(sound, options.hum, 0, 116, 240);
             Bind(sound, options.cast, 251, 116, 245);
             Bind(sound, options.pointer, 0, 149, 240);

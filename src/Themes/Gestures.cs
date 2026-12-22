@@ -53,8 +53,8 @@ namespace WispDesktop
 
         internal static Rectangle Bounds(GestureKind kind, Point center, float scale, int direction)
         {
-            int w = kind == GestureKind.Scroll ? 34 : kind == GestureKind.CrossDisplays ? 86 : kind == GestureKind.CopyOrb ? 32 : 72;
-            int h = kind == GestureKind.Scroll ? 101 : kind == GestureKind.CrossDisplays ? 55 : kind == GestureKind.CopyOrb ? 32 : 72;
+            int w = kind == GestureKind.Scroll ? 34 : kind == GestureKind.CrossDisplays ? 86 : kind == GestureKind.CopyHold ? 32 : 72;
+            int h = kind == GestureKind.Scroll ? 101 : kind == GestureKind.CrossDisplays ? 55 : kind == GestureKind.CopyHold ? 32 : 72;
             bool turn = (GestureClips.Angle(kind, direction) & 1) != 0;
             int x = (int)Math.Ceiling((turn ? h : w) * scale) + 2,
                 y = (int)Math.Ceiling((turn ? w : h) * scale) + 2;
@@ -65,11 +65,11 @@ namespace WispDesktop
         // halves of a display crossing. No input or clipboard dependency.
         internal static void Gesture(Graphics target, GestureKind kind, double u, float x, float y, float scale,
                                      double amount, int direction = 0, bool reflect = false,
-                                     float stretch = 1)
+                                     float stretch = 1, ThemeDesign design = null)
         {
             if (u < 0 || u >= 1 || amount <= .001 || scale <= 0)
                 return;
-            using (var art = new Marks(target))
+            using (var art = new Marks(target, design))
             {
                 target.TranslateTransform(x, y);
                 target.RotateTransform(90 * GestureClips.Angle(kind, direction));

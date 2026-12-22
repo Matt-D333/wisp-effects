@@ -1,0 +1,121 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+
+using System;
+using System.Drawing;
+
+namespace WispDesktop
+{
+    // Replace these simple strokes with original artwork. The shared engine
+    // supplies coordinates, elapsed time and intensity, never the user's text.
+    internal sealed class NEW_THEMEDesign : VectorDesign
+    {
+        const int Ink = 0x142538, Bright = 0x81EAFF, White = 0xF1FFFF;
+
+        internal override Theme Describe()
+        {
+            return new Theme(this, ThemeId.NEW_THEME, "Custom", "NEW_THEME", "Try typing.",
+                Bright, 0xF3FCFD, Ink,
+                new[] {
+                    new Caption(Effect.Letters, "Letter strokes", "A stroke draws in or retreats."),
+                    new Caption(Effect.Selection, "Selection", "A line runs under the selection."),
+                    new Caption(Effect.Charge, "Release", "Press Enter to send the edge inwards."),
+                    new Caption(Effect.PointerTrail, "Trail", "A small light follows the pointer."),
+                    new Caption(Effect.Click, "Clicks", "Spokes appear around the click."),
+                    new Caption(Effect.Drag, "Drag", "A narrow stroke follows a drag."),
+                    new Caption(Effect.Scroll, "Scroll", "A short stroke travels with the scroll."),
+                    new Caption(Effect.CrossDisplays, "Cross displays", "A stroke crosses the seam."),
+                    new Caption(Effect.CopyPaste, "Copy and paste", "A mark contracts or expands."),
+                    new Caption(Effect.Undo, "Undo", "The mark shrinks."),
+                    new Caption(Effect.Save, "Save", "A brief accent marks the shortcut."),
+                    new Caption(Effect.SwitchApps, "Switch apps", "A seam spreads across the display."),
+                    new Caption(Effect.Taskbar, "Taskbar", "A small line decorates a clear space.")
+                },
+                new VoiceBalance(1, 1, 1, 1, 1, 1), 104);
+        }
+
+        internal override void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,
+                                           double u, double amount, bool quiet)
+        {
+            double x = at.X - w * .45, y = at.Y + h * .34;
+            double end = x + w * (writing ? u : 1 - u);
+            double a = amount * (1 - u);
+            m.Line(x, y, end, y, 3, Ink, a);
+            m.Line(x, y, end, y, 1.35, Bright, a);
+            m.Point(end, y, 1, White, a);
+        }
+
+        internal override void DrawPracticeMark(Marks m, int slot, double x, double y, double s, double turn,
+                                                bool light)
+        {
+            m.Line(x - 3 * s, y, x + 3 * s, y, s * 2, light ? Ink : Bright, .9);
+        }
+
+        internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny,
+                                                 double tail, double s, double t, double a, bool page, bool quiet)
+        {
+            m.Line(x, y, x - nx * tail, y - ny * tail, 1.5 * s, Bright, a);
+            m.Point(x, y, s * 2, White, a);
+        }
+
+        internal override void DrawSelectionLine(Marks m, Rectangle b, int index, double age, double s,
+                                                 bool reverse, double a)
+        {
+            m.Line(b.Left, b.Bottom, b.Right, b.Bottom, 1.3 * s, Bright, a);
+        }
+
+        internal override void DrawCharge(EdgeCanvas c)
+        {
+            double y = 3 + 8 * c.Energy + c.Depth * .6 * c.Release;
+            double a = c.Show * (1 - c.Release);
+            double margin = c.Length * .45 * (1 - c.Energy);
+            c.Line(margin, y, c.Length - margin, y, 3, Bright, .7 * a);
+            c.Line(margin, y, c.Length - margin, y, .8, White, a);
+        }
+
+        internal override void DrawPointerTrail(Marks m, double x, double y, double ox, double oy, double s,
+                                                int kind, double u, double a)
+        {
+            m.Point(x, y, 2 * s, Bright, a);
+        }
+
+        internal override void DrawDragTrail(Marks m, DragSegment p)
+        {
+            m.Line(p.From.X, p.From.Y, p.To.X, p.To.Y, 2 * p.Scale, Bright, p.Heat);
+        }
+
+        internal override void DrawGesture(Marks m, GestureKind kind, double u, double a, float scale)
+        {
+            if (kind == GestureKind.Scroll)
+            {
+                m.Line(0, 60 * u - 53, 0, 60 * u - 18, 1.6, Bright, a);
+                return;
+            }
+            if (kind == GestureKind.Copy || kind == GestureKind.Undo)
+                u = 1 - u;
+            int spokes = 3 + (int)kind % 7;
+            for (int i = 0; i < spokes; i++)
+            {
+                double angle = Marks.Tau * i / spokes + u;
+                double x = Math.Cos(angle), y = Math.Sin(angle);
+                m.Line(x * 3, y * 3, x * (9 + 14 * u), y * (9 + 14 * u), 1.3, Bright, a);
+            }
+        }
+
+        internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
+        {
+            m.Line(-reach, 0, reach, 0, 1.2, Bright, a);
+        }
+
+        internal override void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet)
+        {
+            m.Line(-length * .42, 0, length * .42, 0, 1, Bright, quiet ? .45 : .78);
+        }
+
+        internal override void DrawPerformanceIcon(Marks m)
+        {
+            m.Point(20, 19, 4, Bright, .9);
+        }
+    }
+}

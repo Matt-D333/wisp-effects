@@ -51,10 +51,12 @@ def load(folder):
     return Design(folder, config["order"], config["seed"])
 
 
-def catalog(root=ROOT):
+def catalog(root=ROOT, *, entries=None):
     # Only source-listed designs get into a build. A file copied next to Wisp.exe
     # can never register a renderer, and an untracked directory is not executed.
-    source = (root / "tools/source-files.txt").read_text(encoding="utf-8").splitlines()
+    source = entries if entries is not None else (
+        root / "tools/source-files.txt"
+    ).read_text(encoding="utf-8").splitlines()
     names = set(source)
     registered = []
     for line in source:

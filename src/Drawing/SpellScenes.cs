@@ -83,10 +83,10 @@ namespace WispDesktop
             else if (i == 6)
             {
                 // Normal speed twice, then a slower close-up.
-                double u = t < .43   ? t / EdgeRenderer.RiftTime
-                           : t < .83 ? (t - .43) / EdgeRenderer.RiftTime
+                double u = t < .43   ? t / EdgeRenderer.AppSwitchDuration
+                           : t < .83 ? (t - .43) / EdgeRenderer.AppSwitchDuration
                                      : (t - .83) / .72;
-                EdgeRenderer.Rift(g, new Rectangle(-317, -46, 634, 92), 2.8f, u, quiet);
+                EdgeRenderer.DrawAppSwitch(g, new Rectangle(-317, -46, 634, 92), 2.8f, u, quiet);
             }
             else if (i == 4)
             {
@@ -166,7 +166,7 @@ namespace WispDesktop
                 if (n == 9)
                     field.Click(p, 2.1f, t, quiet, false);
                 if (n >= 9)
-                    field.silk.Step(p, 3.2f, t, t < 1.96, n == 9, quiet);
+                    field.dragTrail.Step(p, 3.2f, t, t < 1.96, n == 9, quiet);
                 field.Paint(g, t);
             }
             else if (i == 0)
@@ -283,7 +283,7 @@ namespace WispDesktop
                 GestureClips.Paint(g, GestureKind.Copy, t / GestureClips.Duration(GestureKind.Copy), -96, 0, 3.2f);
                 double h = Ease((t - .39) / .52);
                 float fade = (float)(Ease((t - .34) / .11) * (1 - Ease((t - .84) / .13)));
-                GestureClips.Paint(g, GestureKind.CopyOrb, h, (float)(-96 + 192 * h), (float)(-46 * Math.Sin(h * Math.PI)),
+                GestureClips.Paint(g, GestureKind.CopyHold, h, (float)(-96 + 192 * h), (float)(-46 * Math.Sin(h * Math.PI)),
                             3.8f, fade);
                 GestureClips.Paint(g, GestureKind.Paste, (t - .89) / GestureClips.Duration(GestureKind.Paste), 96, 0, 3.4f);
             }
