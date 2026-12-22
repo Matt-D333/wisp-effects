@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 
 from icon import render
 from theme_catalog import catalog, write_registry
-from package import THEME_BANKS, privacy_note, record, require, source_files
+from package import THEME_BANKS, art_groups, privacy_note, receipt_paths, record, require, source_files
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / ".build"
@@ -26,6 +26,8 @@ ASSETS = BUILD / "assets"
 APP = BUILD / "app"
 CHECKS = BUILD / "tests"
 sys.path.insert(0, str(ROOT / "spellbook"))
+sys.path.insert(0, str(ROOT / "art"))
+from theme_sound import build_bank  # noqa: E402
 from media import SCENES, browser_themes, export  # noqa: E402
 from standalone import assemble  # noqa: E402
 
@@ -50,16 +52,20 @@ def cxx(name, source):
     )
 
 
-def art():
-    run(sys.executable, "-B", ROOT / "art/theme_sound.py")
+def visuals(assets):
     cxx("forge", "art/forge.cpp")
     cxx("continuity", "art/continuity.cpp")
     env = os.environ.copy()
     env.setdefault("OMP_NUM_THREADS", "4")
-    run(BUILD / "forge", cwd=ASSETS, env=env)
-    run(BUILD / "continuity", cwd=ASSETS)
-    run(sys.executable, "-B", ROOT / "art/verify.py", "verify", cwd=ASSETS)
-    render(ASSETS / "Wisp.ico")
+    run(BUILD / "forge", cwd=assets, env=env)
+    run(BUILD / "continuity", cwd=assets)
+    run(sys.executable, "-B", ROOT / "art/verify.py", "verify", cwd=assets)
+    render(assets / "Wisp.ico")
+
+
+def art():
+    run(sys.executable, "-B", ROOT / "art/theme_sound.py")
+    visuals(ASSETS)
     record(ROOT, BUILD, "art")
     book()
 
@@ -104,7 +110,7 @@ def compiler():
     return csc, wpf
 
 
-def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
+def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False, assets=ASSETS):
     csc, wpf = compiler()
     args = [
         "/nologo",
@@ -130,10 +136,10 @@ def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
         sources = source_files(ROOT)
         args += [
             "/r:System.Windows.Forms.dll",
-            "/win32icon:" + winpath(ASSETS / "Wisp.ico"),
-            "/resource:" + winpath(ASSETS / "lumen.wfx") + ",Wisp.Everyday",
+            "/win32icon:" + winpath(assets / "Wisp.ico"),
+            "/resource:" + winpath(assets / "lumen.wfx") + ",Wisp.Everyday",
             *(
-                "/resource:" + winpath(ASSETS / (theme + ".wav")) + ",Wisp." + theme
+                "/resource:" + winpath(assets / (theme + ".wav")) + ",Wisp." + theme
                 for theme in THEME_BANKS
             ),
             *(
@@ -154,6 +160,45 @@ def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
     run(csc, *args, *map(winpath, files))
 
 
+def studio():
+    """Recompile every design, reusing only verified artwork and audio."""
+    out = BUILD / "studio"
+    assets = out / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    designs = {"audio-" + t.key: t for t in catalog()}
+    pending = {}
+    for group in art_groups():
+        try:
+            require(ROOT, out, group)
+        except (ValueError, OSError):
+            pending[group] = [p for p in receipt_paths(ROOT, out, group) if p.parent == assets]
+
+    if pending:
+        # Release assets may seed Studio. Studio never signs off a release step.
+        try:
+            require(ROOT, BUILD, "art")
+            seed = True
+        except (ValueError, OSError):
+            seed = False
+        with TemporaryDirectory(dir=out) as tmp:
+            scratch = Path(tmp)
+            for group, files in pending.items():
+                if seed:
+                    for path in files:
+                        shutil.copyfile(ASSETS / path.name, scratch / path.name)
+                elif group == "visuals":
+                    visuals(scratch)
+                else:
+                    build_bank(designs[group], scratch / files[0].name)
+                for path in files:
+                    (scratch / path.name).replace(path)
+                record(ROOT, out, group)
+    print("Studio assets updated:", ", ".join(pending) or "none")
+    compile_exe(out / "ThemeStudio.exe", "WispDesktop.ThemeStudio",
+                extra=[ROOT / "tools/ThemeStudio.cs"], windowed=True, assets=assets)
+    print("Practice only. Open .build/studio/ThemeStudio.exe")
+
+
 def build():
     require(ROOT, BUILD, "art", "book")
     sources = source_files(ROOT)
@@ -167,6 +212,7 @@ def build():
 
 
 def test(ci):
+    run(sys.executable, "-B", ROOT / "tests/theme_catalog_check.py")
     compile_exe(
         CHECKS / "Checks.exe",
         "WispDesktop.Checks",
@@ -354,15 +400,7 @@ def main():
     if args.step in ("test", "all"):
         test(args.ci)
     if args.step == "studio":
-        try:
-            require(ROOT, BUILD, "art")
-        except (OSError, ValueError):
-            art()
-        studio = BUILD / "studio"
-        studio.mkdir(exist_ok=True)
-        compile_exe(studio / "ThemeStudio.exe", "WispDesktop.ThemeStudio",
-                    extra=[ROOT / "tools/ThemeStudio.cs"], windowed=True)
-        print("Practice only. Open .build/studio/ThemeStudio.exe")
+        studio()
     if args.step == "profile":
         tool = CHECKS / "FrameTimes.exe"
         compile_exe(
