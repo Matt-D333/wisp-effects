@@ -318,6 +318,7 @@ def main():
             "build",
             "test",
             "profile",
+            "studio",
             "galleries",
             "demo",
             "preview",
@@ -351,6 +352,16 @@ def main():
         build()
     if args.step in ("test", "all"):
         test(args.ci)
+    if args.step == "studio":
+        try:
+            require(ROOT, BUILD, "art")
+        except (OSError, ValueError):
+            art()
+        studio = BUILD / "studio"
+        studio.mkdir(exist_ok=True)
+        compile_exe(studio / "ThemeStudio.exe", "WispDesktop.ThemeStudio",
+                    extra=[ROOT / "tools/ThemeStudio.cs"], windowed=True)
+        print("Practice only. Open .build/studio/ThemeStudio.exe")
     if args.step == "profile":
         tool = CHECKS / "FrameTimes.exe"
         compile_exe(

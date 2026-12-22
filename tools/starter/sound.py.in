@@ -1,0 +1,20 @@
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
+
+"""One mono voice at a time. The shared builder shapes, joins and balances it."""
+
+from math import exp, sin, tau
+from theme_sound import breath, enumerate_time, smooth
+
+
+def voice(rng, n, i, side):
+    air = breath(rng, n, 650, 1760)
+    if 7 <= i < 10:  # Three sustained layers
+        return air
+    frequency = (390, 490, 585, 656, 780)[i % 5]
+    decay = 17 if i < 7 else 4
+    return [
+        (sin(tau * frequency * t) + .42 * v) * smooth(t / .02) * exp(-decay * t)
+        for t, v in enumerate_time(air)
+    ]

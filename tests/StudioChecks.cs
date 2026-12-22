@@ -145,6 +145,7 @@ namespace WispDesktop
                 }
                 studio.Pick(ThemeId.Magic);
                 studio.ClientSize = new Size(studio.Px(808), studio.Px(400));
+                BrowseCards(studio);
                 foreach (var page in new[] { 0, 1, 2 })
                 {
                     studio.Page(page == 2, page == 1);
@@ -180,13 +181,44 @@ namespace WispDesktop
             }
         }
 
+        static void BrowseCards(Studio studio)
+        {
+            var before = Themes.Current;
+            var tiles = studio.Controls.OfType<ThemeTile>().OrderBy(c => c.TabIndex).ToArray();
+            var buttons = studio.Controls.OfType<Button>();
+            var prev = buttons.Single(c => c.AccessibleName == "Previous themes");
+            var next = buttons.Single(c => c.AccessibleName == "More themes");
+            Require(tiles.Length == Themes.All.Length, "missing theme button");
+            for (int page = 0; page < tiles.Length && prev.Visible && prev.Enabled; page++)
+                prev.PerformClick();
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (int page = 0; page < tiles.Length; page++)
+            {
+                int right = 0;
+                foreach (var tile in tiles.Where(c => c.Visible))
+                {
+                    Require(studio.ClientRectangle.Contains(tile.Bounds) && tile.Left >= right &&
+                                tile.Width >= tile.GetPreferredSize(Size.Empty).Width, "overlap in theme row");
+                    seen.Add(tile.AccessibleName);
+                    right = tile.Right;
+                }
+                if (!next.Visible || !next.Enabled)
+                    break;
+                next.PerformClick();
+            }
+            Require(seen.SetEquals(Themes.All.Select(theme => theme.Name)), "unreachable theme");
+            Require(Themes.Current == before, "browsing selected a theme");
+            studio.Pick(before.Id);
+            Require(tiles[(int)before.Id].Visible, "hidden selected theme");
+        }
+
         static void Cards(Studio studio, string folder)
         {
             var row = Rectangle.Empty;
             int count = 0;
             foreach (Control tile in studio.Controls)
             {
-                if (!(tile is ThemeTile))
+                if (!(tile is ThemeTile) || !tile.Visible)
                     continue;
                 Require(studio.ClientRectangle.Contains(tile.Bounds), "clipped theme");
                 var preferred = tile.GetPreferredSize(Size.Empty);
@@ -195,11 +227,12 @@ namespace WispDesktop
                 row = row.IsEmpty ? tile.Bounds : Rectangle.Union(row, tile.Bounds);
                 count++;
             }
-            Require(count == Themes.All.Length, "missing theme");
+            Require(count > 0, "no visible themes");
+            BrowseCards(studio);
             using (var image = new Bitmap(row.Width, row.Height))
             {
                 foreach (Control tile in studio.Controls)
-                    if (tile is ThemeTile)
+                    if (tile is ThemeTile && tile.Visible)
                         tile.DrawToBitmap(image, new Rectangle(tile.Left - row.Left, 0, tile.Width, tile.Height));
                 image.Save(Path.Combine(folder, "Theme-cards.png"), System.Drawing.Imaging.ImageFormat.Png);
             }

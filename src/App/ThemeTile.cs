@@ -68,13 +68,24 @@ namespace WispDesktop
 
         public override Size GetPreferredSize(Size proposedSize)
         {
+            return DesiredSize(Height < 84 * caption.GetHeight() / caption.GetHeight(96f));
+        }
+
+        Size DesiredSize(bool compact)
+        {
             var flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
             int margin = (int)Math.Round(12 * caption.GetHeight() / caption.GetHeight(96f));
             int name = TextRenderer.MeasureText(theme.Name, heading, Size.Empty, flags).Width;
             int line = TextRenderer.MeasureText(theme.Motto, caption, Size.Empty, flags).Width;
-            if (Height < 7 * margin)
+            if (compact)
                 return new Size(name + 3 * margin, 4 * margin);
             return new Size(Math.Max(name + 3 * margin, line + 2 * margin), 7 * margin);
+        }
+
+        internal int MinimumSpan(bool compact)
+        {
+            double scale = caption.GetHeight() / caption.GetHeight(96f);
+            return (int)Math.Ceiling(DesiredSize(compact).Width / scale);
         }
 
         protected override void OnPaint(PaintEventArgs e)

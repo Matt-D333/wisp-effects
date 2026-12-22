@@ -355,6 +355,8 @@ tests/checkbook.cjs
 tests/packaging.py
 tests/parity.cjs
 tests/preview.cjs
+tests/theme_catalog_check.py
+tools/ThemeStudio.cs
 tools/audit.py
 tools/build.py
 tools/cover.html
@@ -362,4 +364,7 @@ tools/icon.py
 tools/package.py
 tools/preview.html
 tools/source-files.txt
+tools/starter/Design.cs.in
+tools/starter/sound.py.in
 tools/theme_catalog.py
+tools/themes.py
