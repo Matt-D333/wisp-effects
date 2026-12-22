@@ -73,6 +73,7 @@ def check(root):
         root / "docs/play/ink.js",
         root / "docs/play/themes/kaleidoscope.js",
         root / "docs/play/style.css",
+        root / "spellbook/media.py",
         root / "spellbook/standalone.py",
         output / "assets/cursors/Arrow.ani",
         output / "assets/cursors/Kaleidoscope.cur",
