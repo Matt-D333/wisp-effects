@@ -60,6 +60,41 @@ namespace WispDesktop
             }
         }
 
+        static int Coverage(NavigationMotion motion, double at, int mode)
+        {
+            using (var b = new Bitmap(124, 44))
+            {
+                using (var g = Graphics.FromImage(b)) motion.Paint(g, at, 1, mode);
+                int area = 0;
+                var bounds = motion.Clip(1, new Rectangle(0, 0, b.Width, b.Height));
+                for (int y = 0; y < b.Height; y++)
+                    for (int x = 0; x < b.Width; x++)
+                    {
+                        int alpha = b.GetPixel(x, y).A;
+                        if (alpha > 0)
+                            Require(bounds.Contains(x, y), "landing outside stroke clip");
+                        area += alpha;
+                    }
+                return area;
+            }
+        }
+
+        static void CheckLanding()
+        {
+            var m = new NavigationMotion();
+            var start = new Point(22, 22);
+            m.Travel(start, new Point(32, 22), new NavigationStep(39, false, false), 0, 1);
+            int peak = Coverage(m, .115, 1);
+            Require(peak > Coverage(m, .115, 0) * 2, "tap should read more clearly than Whisper");
+            Require(peak < Coverage(m, .115, 2), "Unleashed should carry more light");
+            Require(Coverage(m, .21, 1) < peak / 3 && Coverage(m, .24, 1) == 0, "tap fade");
+            m.Travel(new Point(82, 22), start, new NavigationStep(37, true, false), 1, 1);
+            Require(Coverage(m, 1.16, 1) > peak && Coverage(m, 1.25, 1) > 0 &&
+                    Coverage(m, 1.33, 1) == 0, "word movement needs a stronger, longer landing");
+            m.Clear();
+            Require(Coverage(m, 1.16, 2) == 0, "cancelled motion");
+        }
+
         static int Trace(Theme theme, bool page)
         {
             Themes.Use(theme.Id);
@@ -73,7 +108,7 @@ namespace WispDesktop
                 m.Travel(new Point(212, 120), new Point(220, 120), new NavigationStep(39, false, false),
                          1.023, 1);
             }
-            Require(m.Active(1.05) && !m.Active(page ? 1.26 : 1.18), "stroke lifetime");
+            Require(m.Active(1.05) && m.Active(1.22) && !m.Active(1.26), "stroke lifetime");
             var clip = m.Clip(1, rect);
             Require(page ? clip.Left > 970 : clip.Width <= 58, "oversized footprint");
             int count = 0, hash = 13;
@@ -105,6 +140,7 @@ namespace WispDesktop
                 foreach (var theme in Themes.All)
                 {
                     TestPage(theme, folder);
+                    CheckLanding();
                     arrows.Add(Trace(theme, false));
                     turns.Add(Trace(theme, true));
                 }

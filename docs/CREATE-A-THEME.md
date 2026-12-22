@@ -42,7 +42,7 @@ The [catalogue](../tools/theme_catalog.py) registers the folders in the [source 
 | In Settings | In a new design |
 | --- | --- |
 | Typing magic · New letters and Backspace / Delete | `DrawLetters` receives a position and cell size. Use `writing` to distinguish insertion from removal. `DrawPracticeMark` draws the placeholder in Studio. |
-| Typing magic · Caret movement and Text selection | `DrawCaretMovement` and `DrawSelectionLine` |
+| Typing magic · Caret movement and Text selection | `DrawCaretMovement`, optional `DrawCaretLanding` and `DrawSelectionLine` |
 | Typing magic · Charge while typing and Release on Enter | `DrawCharge` uses one continuous wave of energy. At the start of release the shape should still match the last charged frame. |
 | Cursor magic · Pointer trail and Drag trail | `DrawPointerTrail` and `DrawDragTrail` |
 | Cursor magic · Clicks, Scroll and Cross displays | `DrawGesture` receives a [GestureKind](../src/Drawing/GestureClips.cs), including six click variants. |

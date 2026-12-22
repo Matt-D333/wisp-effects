@@ -28,6 +28,18 @@ namespace WispDesktop
         internal abstract void DrawDragTrail(Marks m, DragSegment path);
         internal abstract void DrawCaretMovement(Marks m, double x, double y, double nx, double ny,
                                       double tail, double s, double t, double amount, bool page, bool quiet);
+        // Shared timing leaves the arrival artwork up to the theme. A new
+        // design inherits glints in its accent colour and can replace them.
+        internal virtual int CaretShadow { get { return 0x24365E; } }
+        internal virtual bool StraightCaret { get { return false; } }
+        internal virtual void DrawCaretLanding(Marks m, CaretLanding pulse)
+        {
+            int tint = Themes.Current.Accent.ToArgb() & 0xffffff;
+            pulse.Glow(m, CaretShadow, tint, 0xF4FEFF);
+            while (pulse.Next())
+                pulse.Spark(m);
+        }
+
         internal abstract void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet);
         internal virtual void DrawTaskbarLine(Graphics g, float width, bool quiet) {}
         internal abstract void DrawPerformanceIcon(Marks m);
