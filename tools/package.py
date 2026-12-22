@@ -5,16 +5,16 @@
 
 import re
 import stat
-import sys
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "art"))
-from theme_sound import NAMES  # noqa: E402
+from theme_catalog import catalog
 
-THEME_BANKS = ("Magic", *NAMES)
+THEME_BANKS = tuple(item.key for item in catalog())
+# Optional Windows pointers have their own files and release cadence.
+POINTERS = ("Magic", "Warlord", "Glitch", "Blossom", "Kaleidoscope")
 
 CURSORS = [
     "Arrow.ani",
@@ -34,7 +34,7 @@ CURSORS = [
     "Hand.ani",
     "Pin.cur",
     "Person.cur",
-    *(name + ".cur" for name in THEME_BANKS),
+    *(name + ".cur" for name in POINTERS),
 ]
 
 
@@ -67,6 +67,7 @@ def source_files(root: Path):
             "tools/source-files.txt",
             "tools/build.py",
             "tools/package.py",
+            "tools/theme_catalog.py",
             "art/forge.cpp",
             "art/sound.py",
             "docs/play/catalog.js",
@@ -79,6 +80,7 @@ def source_files(root: Path):
         )
     ):
         raise ValueError("Incomplete source list.")
+    catalog(root)
     for folder, pattern in (("src", "*.cs"), ("docs/play", "*"), ("tests", "*.cs")):
         for file in (root / folder).rglob(pattern):
             if file.is_file() and file.relative_to(root).as_posix() not in sources:
@@ -99,6 +101,8 @@ def receipt_paths(root, build, stage):
             assets / "lumen.wfx",
             root / "art/sound.py",
             root / "art/theme_sound.py",
+            root / "tools/theme_catalog.py",
+            *(theme.folder / file for theme in catalog(root) for file in ("sound.py", "theme.json")),
             *(assets / (name + ".wav") for name in THEME_BANKS),
         ]
     if stage == "book":

@@ -86,25 +86,11 @@ namespace WispDesktop
             return width > 2880 && Environment.ProcessorCount >= 12 ? 3 : 2;
         }
 
-        internal void Paint(ThemeId id)
+        internal void Paint(VectorDesign design)
         {
             if (Show < .001 || Release >= 1)
                 return;
-            switch (id)
-            {
-            case ThemeId.Kaleidoscope:
-                Kaleidoscope.Paint(this);
-                break;
-            case ThemeId.Warlord:
-                Warlord.Paint(this);
-                break;
-            case ThemeId.Glitch:
-                Glitch.Paint(this);
-                break;
-            case ThemeId.Blossom:
-                Blossom.Paint(this);
-                break;
-            }
+            design.Edges(this);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

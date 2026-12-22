@@ -292,7 +292,7 @@ namespace WispDesktop
 
         internal void Paint(Graphics g, double now)
         {
-            if (Themes.Original)
+            if (Themes.Current.Design.Vectors == null)
                 Wake(g, now);
             for (int j = 0; j < circles.Length; j++)
             {
@@ -302,7 +302,7 @@ namespace WispDesktop
                 Magic.Cast(g, c.x, c.y, c.s, (float)((now - c.born) / Magic.ClickLife), c.subtle, c.choice,
                            c.Opacity(now));
             }
-            using (var marks = Themes.Original ? null : new Marks(g)) for (int j = 0; j < motes.Length; j++)
+            using (var marks = Themes.Current.Design.Vectors == null ? null : new Marks(g)) for (int j = 0; j < motes.Length; j++)
             {
                 var p = motes[j];
                 if (p.life <= 0)

@@ -7,26 +7,6 @@ namespace WispDesktop
 {
     internal static partial class Glitch
     {
-        internal static readonly Theme Profile = new Theme(
-            ThemeId.Glitch, "Matrix Glitch", "Bend the signal.", "Resync", 0x76EBCD, 0xF0F9F6,
-            0x0D2221,
-            new[] { "Resync", "Bit split", "Packet", "Rollback", "Interlock", "Scan seam", "Split point",
-                    "Live trace", "Outlines", "Counterflow", "Handoff", "Clock tree", "Afterimage" },
-            new[] { "Invented marks slip out of step. Enter locks the rows together and drops the signal.",
-                    "A pixel falls into place. Erase it to scatter its neighbours.",
-                    "Copy packs the marks. Paste fans them out. No clipboard access.",
-                    "Slices of a signal rewind and snap back into phase.",
-                    "Ctrl+S seals an etched circuit. Check the app to confirm the save.",
-                    "Split traces synchronise as the window comes forward.",
-                    "A click breaks into glyphs, traces or a wireframe crystal.",
-                    "Your route leaves a stepped echo that blinks away.",
-                    "Fine conductors trace the exposed lines.",
-                    "Fine columns follow the direction of the scroll. Trackpad support varies.",
-                    "A trail of symbols crosses a gate of light.",
-                    "A low pulse moves along branching traces.",
-                    "A few pixels linger in your wake. The grid panel shows example readings." },
-            new VoiceBalance(.82, .87, .82, .91, .95, .84), 112);
-
         const int Mint = 0x55FF98, Plasma = 0x58EFFF, Flash = 0xCFFFF6, Grid = 0x00332E;
         const int Green = 0x11CB70, Pool = 0x007F71, Shift = 0xB998FF;
         const double Pitch = 9.45, Row = 9.3;

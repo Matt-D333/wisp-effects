@@ -23,8 +23,9 @@ namespace WispDesktop
         {
             theme = profile;
             using (var data = typeof(ThemeTile).Assembly.GetManifestResourceStream("Wisp.Cards." + theme.Id))
-            using (var art = Image.FromStream(data))
-                landscape = new Bitmap(art);
+                if (data != null)
+                    using (var art = Image.FromStream(data))
+                        landscape = new Bitmap(art);
             AccessibleName = theme.Name;
             Cursor = Cursors.Hand;
             FlatStyle = FlatStyle.Flat;
@@ -140,10 +141,13 @@ namespace WispDesktop
 
         void DrawStrip(Graphics g, Theme profile, float dpi)
         {
-            int w = Math.Min((int)(Width * 1.08f), (int)(Height * 2.86f));
-            int h = w * landscape.Height / landscape.Width;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.DrawImage(landscape, Width - w, Height - h, w, h);
+            if (landscape != null)
+            {
+                int w = Math.Min((int)(Width * 1.08f), (int)(Height * 2.86f));
+                int h = w * landscape.Height / landscape.Width;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(landscape, Width - w, Height - h, w, h);
+            }
             var ink = profile.Ink;
             using (var shade = new LinearGradientBrush(ClientRectangle, ink, Color.Transparent, 0f))
             {
@@ -174,7 +178,8 @@ namespace WispDesktop
             {
                 if (strip != null)
                     strip.Dispose();
-                landscape.Dispose();
+                if (landscape != null)
+                    landscape.Dispose();
                 heading.Dispose();
                 caption.Dispose();
             }

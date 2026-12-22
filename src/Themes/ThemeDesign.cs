@@ -1,0 +1,57 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+using System.Drawing;
+
+namespace WispDesktop
+{
+    // One stateless artist per folder. Wisp owns input, timing, geometry, consent,
+    // window placement and sound playback. The same artist paints Practice, the
+    // Spellbook and the desktop. Edges can be painted on parallel workers.
+    internal abstract class ThemeDesign
+    {
+        internal abstract Theme Describe();
+        internal virtual void Prepare() {}
+        internal virtual double InlayInterval { get { return 0; } }
+        internal virtual bool HoldLastFrame { get { return true; } }
+
+        internal abstract void Band(Starlight.SilkBand strip, Graphics target, Rectangle rect, int side,
+                                    float scale, double phase, double energy, double beat, bool quiet,
+                                    double release);
+        internal abstract void Letter(Marks m, PointF at, float w, float h, int seed, bool writing,
+                                      double u, double amount, bool quiet);
+        internal abstract void Practice(Marks m, int slot, double x, double y, double size,
+                                        double turn, bool light);
+        internal abstract void Switch(Marks m, double half, double reach, double u, double opacity, bool quiet);
+        internal abstract void Select(Graphics target, Rectangle[] boxes, double age, double amount,
+                                      float scale, bool reverse);
+        internal abstract void Drag(Marks m, DragSegment path);
+        internal abstract void Follow(Marks m, double x, double y, double nx, double ny,
+                                      double tail, double s, double t, double amount, bool page, bool quiet);
+        internal abstract void Inlay(Marks m, float length, bool left, double time, bool quiet);
+        internal virtual void Rail(Graphics g, float width, bool quiet) {}
+        internal abstract void Panel(Marks m);
+
+        // Either a packed frame sequence or a brush supplies quick gestures.
+        // Renderers never get a window handle or the contents of an editor.
+        internal abstract VectorDesign Vectors { get; }
+        internal virtual Rectangle PreviewBounds(int scene) { return Rectangle.Empty; }
+        internal virtual bool OrnatePanel { get { return false; } }
+        internal virtual Color PreviewCaret { get { return Color.FromArgb(157, Themes.Current.Accent); } }
+        internal virtual Color PreviewSelection(double fade)
+        {
+            return Color.FromArgb((int)(fade * 53), Themes.Current.Accent);
+        }
+        internal virtual string FirstLine { get { return "A moment in time"; } }
+        internal virtual string SecondLine { get { return "held on the page."; } }
+    }
+
+    internal struct DragSegment
+    {
+        internal PointF From, To, PreviousA, PreviousB, A, B;
+        internal float Scale;
+        internal double Distance, Age, Heat, Phase;
+        internal int Index;
+        internal bool Accent, Released, Glint;
+    }
+}

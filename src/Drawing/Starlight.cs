@@ -49,7 +49,7 @@ namespace WispDesktop
             }
         }
 
-        sealed partial class SilkBand : IDisposable
+        internal sealed partial class SilkBand : IDisposable
         {
             int[] px;
             int stride, rows, limit, depth, step, basePixel, jump;
@@ -57,7 +57,7 @@ namespace WispDesktop
             Bitmap clothImage;
             readonly EdgeCanvas themed = new EdgeCanvas();
 
-            internal void Material(Graphics g, ThemeId style, Rectangle rect, int edge, float scale,
+            internal void Material(Graphics g, VectorDesign style, Rectangle rect, int edge, float scale,
                                    double phase, double q, double beat, bool quiet, double u)
             {
                 Prepare(rect.Width, rect.Height, edge, g != null);
@@ -278,34 +278,8 @@ namespace WispDesktop
         {
             if (level < .012 || band.Width <= 0 || band.Height <= 0)
                 return;
-            ThemeId style = sample ?? Themes.Current.Id;
-            if (style != ThemeId.Magic)
-            {
-                flow.Material(g, style, band, edge, scale, t, level, beat, subtle, release);
-                return;
-            }
-            bool horizontal = (edge & 1) == 0;
-            double start = Ease(level / .082);
-            double show = (subtle ? .58 : 1) * start;
-            if (!horizontal)
-                show *= Ease((level - .16) / .36);
-            if (show < .01)
-            {
-                if (g == null)
-                    flow.Prepare(band.Width, band.Height, edge, false);
-                return;
-            }
-            float width = (horizontal ? band.Width : band.Height) / scale;
-            double half = width * .5, power = Ease((level - .04) / .94);
-            double reach = Ease((level - .045) / .63);
-            double extent = Math.Min(half, 96) + (half - Math.Min(half, 96)) * reach;
-            double bright = show * (.49 + .51 * level) * (.95 + .05 * beat);
-            double summit = Ease((level - .51) / .31);
-            double lift = subtle ? 0 : Ease((level - .62) / .29);
-            double peak = subtle ? 0 : Ease((level - .825) / .175);
-            double clock = t + edge * 1.62;
-            flow.Flow(g, band, edge, scale, level, clock, show, bright, half, extent, power, summit, lift,
-                      peak, beat, subtle, release);
+            var theme = sample.HasValue ? Themes.All[(int)sample.Value] : Themes.Current;
+            theme.Design.Band(flow, g, band, edge, scale, t, level, beat, subtle, release);
         }
 
         internal static double Span(double power)

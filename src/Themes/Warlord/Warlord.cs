@@ -8,29 +8,6 @@ namespace WispDesktop
 {
     internal static partial class Warlord
     {
-        internal static readonly Theme Profile = new Theme(
-            ThemeId.Warlord, "Fiery Warlord", "Stoke the forge.", "Forge burst", 0xFFB668, 0xFFFAF3,
-            0x251918,
-            new[] { "Forge burst", "Ignition", "Live coal", "Rekindle", "Die stamp", "Heat front",
-                    "Struck flint", "Ember trail", "Hot wire", "Updraft", "Fire bridge", "Bronze wings",
-                    "Banked coals" },
-            new[] {
-                "Sustain a flame. Press Enter to fold the fire inward and send the embers rising.",
-                "A pinpoint of heat catches beside the caret. Deleting leaves a breath of smoke.",
-                "Copy forms a coal. Paste feeds it air. Wisp never reads the clipboard.",
-                "The sparks retrace their arc back into the coal.",
-                "Ctrl+S strikes warm bronze. Check the app itself to confirm the save.",
-                "A short front of heat sweeps across the destination. Your charge cools at its usual pace.",
-                "A spark catches. Steel, embers and molten cracks flash at the pointer.",
-                "The ember fades to charcoal along the oldest part of your path.",
-                "A smouldering hairline follows the exposed borders of a selection.",
-                "A narrow draft carries hot flecks with the scroll. Trackpad support varies.",
-                "A hot coal passes through a seam in the fire.",
-                "A bronze visor spreads its wings between the icons.",
-                "Sparks cool behind the pointer. The bronze panel shows example readings."
-            },
-            new VoiceBalance(1.08, 1, .96, 1.07, 1.18, 1.07), 141);
-
         // Heat is the projection of two advected sheets through the same
         // table of eddies. Fixed spatial anchors split tall flames, while the
         // smaller layer climbs faster and tears the tips away.

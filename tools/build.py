@@ -17,6 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from icon import render
+from theme_catalog import catalog, write_registry
 from package import THEME_BANKS, privacy_note, record, require, source_files
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,7 +51,6 @@ def cxx(name, source):
 
 
 def art():
-    run(sys.executable, "-B", ROOT / "art/sound.py")
     run(sys.executable, "-B", ROOT / "art/theme_sound.py")
     cxx("forge", "art/forge.cpp")
     cxx("continuity", "art/continuity.cpp")
@@ -123,6 +123,11 @@ def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
     ]
     files = []
     if not cursor_test:
+        registry = BUILD / "Themes.g.cs"
+        designs = catalog()
+        write_registry(registry, designs)
+        files.append(registry)
+        sources = source_files(ROOT)
         args += [
             "/r:System.Windows.Forms.dll",
             "/win32icon:" + winpath(ASSETS / "Wisp.ico"),
@@ -132,16 +137,19 @@ def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
                 for theme in THEME_BANKS
             ),
             *(
-                "/resource:" + winpath(ROOT / "docs/play/images" / (theme.lower() + "-card.jpg"))
-                + ",Wisp.Cards." + theme
-                for theme in THEME_BANKS
+                "/resource:" + winpath(card) + ",Wisp.Cards." + design.key
+                for design in designs if (card := design.card(sources)) is not None
             ),
         ]
         for name in ("UIAutomationClient", "UIAutomationTypes", "WindowsBase"):
             args.append("/r:" + wpf + "\\" + name + ".dll")
         if entry == "WispDesktop.Checks":
             args.append("/r:" + wpf + "\\UIAutomationProvider.dll")
-        files.extend(sorted((ROOT / "src").glob("*/*.cs")))
+        # Build only reviewed source entries, including the individual theme folders.
+        files.extend(
+            path for name, path in sources.items()
+            if name.startswith("src/") and name.endswith(".cs")
+        )
     files.extend(extra)
     run(csc, *args, *map(winpath, files))
 

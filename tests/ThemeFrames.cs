@@ -70,13 +70,13 @@ namespace WispDesktop
             {
                 band.Bind(pixels, 1, width, 0, width, depth, 2, 1.375, 1.83, 1, .81, false, cast);
                 Array.Clear(pixels, 0, pixels.Length);
-                band.Paint(ThemeId.Blossom);
+                band.Paint(Themes.All[(int)ThemeId.Blossom].Design.Vectors);
                 var expected = (int[])pixels.Clone();
                 Check(Array.Exists(expected, p => p != 0), "empty blossom reference");
                 Array.Clear(pixels, 0, pixels.Length);
                 // Split through flowers even on machines that use only one worker.
                 for (int x = 0; x < width; x += 37)
-                    band.Clip(x, Math.Min(width, x + 37)).Paint(ThemeId.Blossom);
+                    band.Clip(x, Math.Min(width, x + 37)).Paint(Themes.All[(int)ThemeId.Blossom].Design.Vectors);
                 Check(pixels.SequenceEqual(expected), "a split petal changed colour at its seam");
             }
         }
@@ -397,7 +397,7 @@ namespace WispDesktop
                     Themes.Use(style.Id);
                     if (style.Id == ThemeId.Blossom)
                         BlossomSeams();
-                    if (!Themes.Original)
+                    if (style.Design.HoldLastFrame)
                         Aurora.VerifySourceFrame();
                     Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);
                     Join(style, new Rectangle(0, 0, 990, 510), 1.25f, .62, true);

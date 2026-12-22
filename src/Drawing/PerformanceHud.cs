@@ -185,13 +185,13 @@ namespace WispDesktop
             var saved = g.Save();
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            bool original = Themes.Original;
+            bool ornate = Themes.Current.Design.OrnatePanel;
             Color accent = Themes.Current.Accent;
             using (var path = Shape(2, 2, Width - 4, Height - 4, 27))
             using (var border = Shape(5, 5, Width - 10, Height - 10, 22))
             using (var bg = new LinearGradientBrush(
                 new PointF(0, 0), new PointF(Width, Height),
-                original ? Color.FromArgb(252, 36, 25, 61) : Color.FromArgb(252, Themes.Current.Ink),
+                ornate ? Color.FromArgb(252, 36, 25, 61) : Color.FromArgb(252, Themes.Current.Ink),
                 Color.FromArgb(252, 9, 14, 29)))
             using (var pen = new Pen(Color.FromArgb(223, 184, 141, 86), 1))
             using (var cream = new SolidBrush(Color.FromArgb(255, 240, 218)))
@@ -199,7 +199,7 @@ namespace WispDesktop
             using (var gold = new SolidBrush(Color.FromArgb(250, 202, 130)))
             using (var soft = new SolidBrush(Color.FromArgb(190, 178, 214)))
             {
-                if (!original)
+                if (!ornate)
                 {
                     pen.Color = Color.FromArgb(204, accent);
                     sky.Color = gold.Color = accent;
@@ -209,15 +209,9 @@ namespace WispDesktop
                 g.FillPath(bg, path);
                 g.DrawPath(pen, path);
                 pen.Width = .55f;
-                pen.Color = original ? Color.FromArgb(90, 181, 137, 235) : Color.FromArgb(97, accent);
+                pen.Color = ornate ? Color.FromArgb(90, 181, 137, 235) : Color.FromArgb(97, accent);
                 g.DrawPath(pen, border);
-                if (original)
-                {
-                    Magic.Glow(g, 20, 19, 13, Color.FromArgb(119, 67, 242), .66);
-                    Magic.Twinkle(g, 20, 19, 5, 1, true, true, 3);
-                }
-                else
-                    using (var glyph = new Marks(g)) glyph.PanelMark();
+                using (var glyph = new Marks(g)) glyph.Design.Panel(glyph);
                 g.DrawString("SYSTEM", label, gold, 30, 18, left);
                 pen.Color = Color.FromArgb(92, 102, 214, 237);
                 g.DrawLine(pen, 81, 23, 132, 23);
@@ -226,7 +220,7 @@ namespace WispDesktop
                         132 - (history - 1 - i) * 2.8f,
                         (float)(23 -
                                 11 * wave[(historyIndex + wave.Length - history + i) % wave.Length] / 100));
-                pen.Color = original ? Color.FromArgb(138, 226, 248) : accent;
+                pen.Color = ornate ? Color.FromArgb(138, 226, 248) : accent;
                 pen.Width = 1.07f;
                 for (int i = 1; i < history; i++)
                     g.DrawLine(pen, curve[i - 1], curve[i]);
@@ -246,11 +240,11 @@ namespace WispDesktop
                                  ? "\u2013"
                                  : Number(meter.ram, "0.0") + " / " + Number(meter.totalRam, "0.0") + " GB",
                              digit, cream, 218, 36, right);
-                pen.Color = original ? Color.FromArgb(99, 162, 127, 221) : Color.FromArgb(111, accent);
+                pen.Color = ornate ? Color.FromArgb(99, 162, 127, 221) : Color.FromArgb(111, accent);
                 pen.Width = .64f;
                 g.DrawLine(pen, 14, 46, 108, 46);
                 g.DrawLine(pen, 124, 46, 218, 46);
-                if (original)
+                if (ornate)
                     Magic.Twinkle(g, 116, 46, 2.6f, .92, true, true, 0);
                 g.DrawString("WISP", label, sky, 15, 58, left);
                 g.DrawString(meter.app < 0 ? "\u2013" : Number(meter.app, "0.0") + "%", value, sky, 92, 58,

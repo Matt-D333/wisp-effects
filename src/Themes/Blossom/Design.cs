@@ -1,0 +1,131 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+using System;
+using System.Drawing;
+
+namespace WispDesktop
+{
+    internal sealed partial class BlossomDesign : VectorDesign
+    {
+        internal override Theme Describe()
+        {
+            return new Theme(this,
+                ThemeId.Blossom, "Petals", "Blossom", "Wake the garden.", "First bloom", 0xFFB9D4, 0xFFF7FA,
+                0x281F2C,
+                new[] { "First bloom", "Unfurl", "Pollen", "Return", "Pressed flower", "Crosswind", "Little bud",
+                        "Leaf trail", "Flower border", "Petal drift", "Crossing", "Orchard", "Pollen trail" },
+                new[] { "Branches spread as you type. Enter opens the remaining buds and sets the petals free.",
+                        "A bud opens by the caret. Erase a letter to send its petals aloft.",
+                        "Copy gathers pollen in a bud. Paste scatters it. No clipboard access.",
+                        "Petals return to the stem and close.",
+                        "Ctrl+S presses a tiny flower. Check the app itself to confirm the save.",
+                        "A brief breeze catches a spray of leaves.", "Tiny buds open, petals scatter and a moth takes wing.",
+                        "Tender leaves open on the winding tip of your trail.",
+                        "A slender stem with a bud follows the exposed edges of the selection.",
+                        "A breeze carries petals in the direction you scroll. Trackpad support varies.",
+                        "A flowering arch opens as petals cross the seam.",
+                        "A fine branch follows the gaps, carrying scattered buds.",
+                        "Leaves settle behind you. The flower panel shows example readings." },
+                new VoiceBalance(.93, .96, .94, 1.02, .92, .95), 142);
+        }
+
+        internal override void Edges(EdgeCanvas canvas)
+        {
+            Blossom.Paint(canvas);
+        }
+
+        internal override void Letter(Marks m, PointF at, float w, float h, int seed, bool writing,
+                                      double u, double amount, bool quiet)
+        {
+            double a = amount * Marks.Smooth((u + .075) / .18) * (1 - Marks.Smooth((u - .17) / .83));
+            Blossom.Letter(m, at.X, at.Y, w, h, seed, writing, u, a, quiet ? .55 : 1);
+        }
+
+        internal override void Practice(Marks m, int i, double x, double y, double s, double t, bool light)
+        {
+            double stem = y + 2 * s * Math.Sin(.97 * i);
+            if (i % 5 == 2)
+                m.Bloom(x, stem, 8 * s, .94, .4 + t, 1, 7 + i);
+            else
+            {
+                double turn = i % 2 == 0 ? -1.16 : .85;
+                m.Petal(x - 2 * s, stem - 4 * s * Math.Sin(turn), 12 * s, 3.9 * s, turn, 1);
+                m.Petal(x - 1 * s, stem, 6 * s, 1.9 * s, turn + .83, .97, true);
+            }
+        }
+
+        internal override void Gesture(Marks m, Rite kind, double u, double a, float scale)
+        {
+            Blossom.Gesture(m, kind, u, a);
+        }
+
+        internal override void Switch(Marks m, double half, double reach, double u, double a, bool quiet)
+        {
+            Blossom.Breeze(m, half, reach, u, a);
+        }
+
+        internal override void Highlight(Marks m, Rectangle b, int i, double age, double s,
+                                         bool reverse, double a)
+        {
+            double spot = b.Left + (.5 - .5 * Math.Cos(2.35 * age + i * .34)) * b.Width;
+            Blossom.Select(m, b, spot, age, a, s, reverse ? -1 : 1, i == 0);
+        }
+
+        internal override void Wake(Marks m, double x, double y, double ox, double oy, double s,
+                                    int kind, double u, double a)
+        {
+            Blossom.Wake(m, x, y, ox, oy, s, kind, u, a);
+        }
+
+        internal override void Drag(Marks m, DragSegment p)
+        {
+            Blossom.Sprig(m, p.From, p.To, p.Scale, p.Distance, p.Age, p.Heat, p.Accent, p.Released);
+        }
+
+        internal override void Inlay(Marks m, float length, bool left, double time, bool quiet)
+        {
+            Blossom.Inlay(m, length * .48, time, quiet ? .47 : .86, quiet);
+        }
+
+        internal override void Panel(Marks m)
+        {
+            Blossom.Screen(m);
+        }
+
+        internal override Rectangle PreviewBounds(int scene)
+        {
+            if (scene == 9)
+                return SpellScenes.Frame(252, 256, 12, 8);
+            if (scene == 10)
+                return SpellScenes.Frame(224, 240);
+            return Rectangle.Empty;
+        }
+
+        internal override void Follow(Marks m, double x, double y, double nx, double ny, double tail,
+                                      double s, double t, double amount, bool page, bool quiet)
+        {
+            const int line = 0xEE93A9, tip = 0xFFF2DC;
+            double a = amount * (page ? .74 : 1);
+            var p = new StrokePath(x, y, nx, ny, tail, page);
+            while (p.Next())
+            {
+                double arc = Math.Sin(p.U * Math.PI) * s;
+                p.Bend(arc * Math.Cos(p.U * 4) * 2.4);
+                double fade = a * (1 - p.U);
+                m.Line(p.FromX, p.FromY, p.X, p.Y, 2.8 * s, line, fade * .30);
+                m.Line(p.FromX, p.FromY, p.X, p.Y, .86 * s, p.Index < 4 ? tip : line, fade);
+                m.Line(p.FromX + .31 * s, p.FromY + .43 * s, p.X + .31 * s, p.Y + .43 * s,
+                       1.06 * s, 0xB94E73, .57 * fade);
+                if (p.Index % (page ? 5 : 4) == 1)
+                {
+                    double h = (p.Index % 2 == 0 ? -1 : 1) * s * 2.2;
+                    m.Point(p.X + ny * h, p.Y - nx * h, .83 * s, 0xBA4A61, fade * .91);
+                    m.Point(p.X + ny * h, p.Y - nx * h - .34 * s, .57 * s, 0xFFDF80, fade);
+                }
+            }
+            m.Light(x, y, 7.4 * s, line, a * .75);
+            Blossom.Probe(m, x, y, Math.Atan2(ny, nx), t, s, a);
+        }
+    }
+}

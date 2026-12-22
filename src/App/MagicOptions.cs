@@ -356,7 +356,7 @@ namespace WispDesktop
 
         internal void Defaults()
         {
-            SetTheme(ThemeId.Magic);
+            SetTheme(Themes.Default);
             sound.Checked = battery.Checked = pointer.Checked = shortcuts.Checked = false;
             ChooseMix(0);
             keys.Checked = hum.Checked = cast.Checked = dust.Checked = motion.Checked = true;

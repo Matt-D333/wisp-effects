@@ -8,7 +8,7 @@ namespace WispDesktop
 {
     internal static partial class Starlight
     {
-        sealed partial class SilkBand
+        internal sealed partial class SilkBand
         {
             const int V = 0, B = 1, G = 2, I = 3, M = 4, W = 5, D = 6;
             static readonly int[][] dyes = Palette();

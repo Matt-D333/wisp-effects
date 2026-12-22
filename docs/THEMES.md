@@ -6,11 +6,11 @@
 
 | Try a theme | Watch for | Windows artwork | Browser brush |
 | --- | --- | --- | --- |
-| [Magic](https://matt-d333.github.io/wisp-effects/#write/magic) | A glint of gold on the letter. Violet threads unwind at the edges. | [Threads](../src/Themes/MagicWeave.cs) · [Filigree](../src/Themes/MagicFiligree.cs) · [Clips](../art/forge.cpp) | [magic.js](play/themes/magic.js) |
-| [Fiery Warlord](https://matt-d333.github.io/wisp-effects/#write/warlord) | Heat climbs the frame. Embers fly as you type and cool as you erase. | [Heat](../src/Themes/Warlord.cs) · [Sparks](../src/Themes/WarlordMarks.cs) | [warlord.js](play/themes/warlord.js) |
-| [Matrix Glitch](https://matt-d333.github.io/wisp-effects/#write/glitch) | Fine tracks and broken signals resolve into a pulse of green. | [Signal](../src/Themes/Glitch.cs) · [Marks](../src/Themes/GlitchMarks.cs) | [glitch.js](play/themes/glitch.js) |
-| [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | [Blossom](../src/Themes/Blossom.cs) · [Petals](../src/Themes/BlossomMarks.cs) | [blossom.js](play/themes/blossom.js) |
-| [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | [Folds](../src/Themes/Kaleidoscope.cs) · [Optics](../src/Themes/KaleidoscopeOptics.cs) · [Ink](../src/Themes/KaleidoscopeInk.cs) | [kaleidoscope.js](play/themes/kaleidoscope.js) |
+| [Magic](https://matt-d333.github.io/wisp-effects/#write/magic) | A glint of gold on the letter. Violet threads unwind at the edges. | [Threads](../src/Themes/Magic/MagicWeave.cs) · [Filigree](../src/Themes/Magic/MagicFiligree.cs) · [Clips](../art/forge.cpp) | [magic.js](play/themes/magic.js) |
+| [Fiery Warlord](https://matt-d333.github.io/wisp-effects/#write/warlord) | Heat climbs the frame. Embers fly as you type and cool as you erase. | [Heat](../src/Themes/Warlord/Warlord.cs) · [Sparks](../src/Themes/Warlord/WarlordMarks.cs) | [warlord.js](play/themes/warlord.js) |
+| [Matrix Glitch](https://matt-d333.github.io/wisp-effects/#write/glitch) | Fine tracks and broken signals resolve into a pulse of green. | [Signal](../src/Themes/Glitch/Glitch.cs) · [Marks](../src/Themes/Glitch/GlitchMarks.cs) | [glitch.js](play/themes/glitch.js) |
+| [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | [Blossom](../src/Themes/Blossom/Blossom.cs) · [Petals](../src/Themes/Blossom/BlossomMarks.cs) | [blossom.js](play/themes/blossom.js) |
+| [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | [Folds](../src/Themes/Kaleidoscope/Kaleidoscope.cs) · [Optics](../src/Themes/Kaleidoscope/KaleidoscopeOptics.cs) · [Ink](../src/Themes/Kaleidoscope/KaleidoscopeInk.cs) | [kaleidoscope.js](play/themes/kaleidoscope.js) |
 
 ## Practice and desktop
 
