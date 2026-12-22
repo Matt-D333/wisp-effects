@@ -242,6 +242,7 @@ src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
 src/App/Settings/SettingsWindow.cs
+src/App/Settings/WorkspacePage.cs
 src/App/SpellPreview.cs
 src/App/Studio.cs
 src/App/StudioArt.cs

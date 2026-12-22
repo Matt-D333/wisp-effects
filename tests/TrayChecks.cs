@@ -144,6 +144,48 @@ namespace WispDesktop
                                new Buttons(false, on => true, on => true));
         }
 
+        static void WorkspaceChecks(TrayApp app, SilentPanel panel, string folder)
+        {
+            panel.ShowPage(SettingsTab.Workspace);
+            var page = panel.workspace;
+            if (page.entries.Items.Count != 0 || page.remove.Enabled || panel.stage.Visible)
+                throw new InvalidOperationException("Workspace showed unconfigured apps or a hidden action");
+            app.focusRules.Change("Sample-Editor", 1);
+            app.focusRules.Change("Another-Example", 2);
+            panel.UpdateView();
+            if (page.entries.Items.Count != 2 || page.remove.Enabled ||
+                page.entries.Items[0].ToString() != "Allow    ·    another-example" ||
+                page.entries.Items[1].ToString() != "Pause    ·    sample-editor")
+                throw new InvalidOperationException("Saved app rules are missing, unsorted or actionable too soon");
+            page.entries.SelectedIndex = 1;
+            panel.UpdateView();
+            if (!page.remove.Enabled || page.entries.SelectedIndex != 1)
+                throw new InvalidOperationException("Workspace lost the selected rule");
+            using (var picture = new Bitmap(panel.Width, panel.Height))
+            {
+                panel.DrawToBitmap(picture, new Rectangle(Point.Empty, picture.Size));
+                picture.Save(Path.Combine(folder, "App-rules.png"), ImageFormat.Png);
+            }
+            page.RemoveSelected(name => false);
+            if (app.focusRules.Rule("Sample-Editor") != 1)
+                throw new InvalidOperationException("Cancelling removed an app rule");
+            page.RemoveSelected(name => {
+                app.focusRules.Change(name, 2);
+                return true;
+            });
+            if (app.focusRules.Rule("Sample-Editor") != 2 || page.remove.Enabled)
+                throw new InvalidOperationException("Confirmation removed a newer rule");
+            page.entries.SelectedIndex = 1;
+            page.RemoveSelected(name => name == "sample-editor");
+            if (app.focusRules.Rule("Sample-Editor") != 0 || app.focusRules.Rule("Another-Example") != 2)
+                throw new InvalidOperationException("Wrong app rule removed");
+            page.entries.SelectedIndex = 0;
+            page.RemoveSelected(name => true);
+            if (page.entries.Visible || page.remove.Visible || app.focusRules.SavedApps().Length != 0)
+                throw new InvalidOperationException("Empty rules list stayed active");
+            Console.WriteLine("Workspace sorting, selection, cancellation, changed policy and removal passed");
+        }
+
         static void EffectSwitches(TrayApp app, SilentPanel panel)
         {
             var order = new[] { "Typing magic", "Cursor magic", "Spell magic", "Desktop" };
@@ -306,6 +348,7 @@ namespace WispDesktop
                     if (panel.stage.Play || panel.stage.Paused || o.Started)
                         return 585;
                     EffectSwitches(app, panel);
+                    WorkspaceChecks(app, panel, folder);
                     foreach (SettingsTab tab in Enum.GetValues(typeof(SettingsTab)))
                     {
                         panel.ShowPage(tab);
@@ -376,12 +419,12 @@ namespace WispDesktop
                         {
                             panel.ShowPage(page);
                             StudioChecks.CheckBounds(panel);
-                            if (page == SettingsTab.Effects)
+                            if (page == SettingsTab.Effects || page == SettingsTab.Workspace || page == SettingsTab.Practice)
                             {
                                 using (var wide = new Bitmap(panel.Width, panel.Height))
                                 {
                                     panel.DrawToBitmap(wide, new Rectangle(Point.Empty, wide.Size));
-                                    wide.Save(Path.Combine(folder, "Effects-wide.png"), ImageFormat.Png);
+                                    wide.Save(Path.Combine(folder, page + "-wide.png"), ImageFormat.Png);
                                 }
                             }
                         }

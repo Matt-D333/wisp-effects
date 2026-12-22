@@ -23,7 +23,7 @@ namespace WispDesktop
     {
         readonly EffectSettings options;
         readonly ToolStripMenuItem pause;
-        readonly FocusRules rules;
+        internal readonly WorkspacePage workspace;
         readonly List<Action> refresh = new List<Action>();
         static readonly SettingsTab[] TabOrder = (SettingsTab[])Enum.GetValues(typeof(SettingsTab));
         readonly ToolTip details = new ToolTip();
@@ -37,15 +37,13 @@ namespace WispDesktop
         readonly Button tryIt, browse, stop, clear;
         internal readonly Button[] mixes = new Button[3];
         readonly Label trigger, note;
-        readonly Label heading, status, volume, current;
+        readonly Label heading, status, volume;
         readonly TrackBar dial;
         readonly Button pauseNow;
-        readonly CheckBox exception;
         readonly Timer poll = new Timer();
         internal readonly Practice stage;
         readonly ComboBox themes;
         bool syncing, wideLayout;
-        string target = "";
         SettingsTab selected;
 
         internal SettingsWindow(EffectSettings config, EffectGroup[] groups, ToolStripMenuItem paused,
@@ -55,7 +53,6 @@ namespace WispDesktop
             SuspendLayout();
             options = config;
             pause = paused;
-            rules = policy;
             heading = Title(this, "Settings", 22, 13, 158);
             themes =
                 Put(new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Theme" },
@@ -93,7 +90,7 @@ namespace WispDesktop
             // All tab headers precede every page in the keyboard order.
             foreach (var tab in TabOrder)
             {
-                bool full = tab == SettingsTab.Spellbook || tab == SettingsTab.Effects;
+                bool full = tab != SettingsTab.Practice && tab != SettingsTab.Sound;
                 sections[tab] = Put(new Panel { AccessibleName = tab.ToString() }, this,
                                     25, full ? 137 : 255, 506, full ? 370 : 253);
             }
@@ -169,39 +166,11 @@ namespace WispDesktop
             desktopHint = Copy(extras, "The performance panel is in the tray under Desktop.", 0, 61, 230, 54);
             LayoutEffects(false);
 
-            var space = sections[SettingsTab.Workspace];
-            current = Copy(space, "", 0, 0, 503, 28);
-            current.AutoEllipsis = true;
-            exception = Check(space, "Pause whenever this app is in front", 1, 32, 502);
-            exception.CheckedChanged += delegate
-            {
-                if (!syncing)
-                {
-                    rules.Change(target, exception.Checked ? 1 : 0);
-                    UpdateView();
-                }
-            };
-            Copy(space,
-                 "For game exceptions, use Games and full screen in the tray. " +
-                     "Rules apply to apps with the same executable name.",
-                 0, 67, 506, 59);
-            ActionButton(space, "Startup instructions…", 0, 140, 213, StartupHelp);
-            ActionButton(space, "Reset preferences…", 237, 140, 215, delegate {
-                if (MessageBox.Show(this,
-                                    "Restore " + Themes.All[0].Name + " and Arcane, mute sound and clear app exceptions? " +
-                                        "Any manual pause will stay in place.",
-                                    "Reset Wisp", MessageBoxButtons.OKCancel, MessageBoxIcon.Question,
-                                    MessageBoxDefaultButton.Button2) == DialogResult.OK)
-                {
-                    Hush();
-                    reset();
-                    UpdateView();
-                }
+            workspace = new WorkspacePage(this, sections[SettingsTab.Workspace], policy, delegate {
+                Hush();
+                reset();
+                UpdateView();
             });
-            Copy(space,
-                 "To remove Wisp, quit from the tray, remove any startup shortcut you made " +
-                     "and delete the extracted folder.",
-                 0, 187, 506, 60);
 
             var gallery = sections[SettingsTab.Spellbook];
             spellsList = Put(
@@ -259,10 +228,7 @@ namespace WispDesktop
                 else if (selected == SettingsTab.Workspace)
                     open();
                 else if (selected == SettingsTab.Spellbook)
-                {
                     ShowPage(SettingsTab.Practice);
-                    stage.FocusEditor();
-                }
                 else
                     ShowPage(SettingsTab.Spellbook);
             });
@@ -336,6 +302,8 @@ namespace WispDesktop
             Box(stage, 16, 97, 245, 253);
             Box(sections[SettingsTab.Effects], 16, 97, 768, 253);
             LayoutEffects(true);
+            Box(sections[SettingsTab.Workspace], 16, 97, 768, 253);
+            workspace.ArrangeWide(this);
             Box(sections[SettingsTab.Spellbook], 16, 97, 768, 253);
             Box(spellsList, 0, 0, 212, 253);
             Box(preview, 226, 0, 312, 253);
@@ -418,13 +386,15 @@ namespace WispDesktop
 
         void Play()
         {
+            if (selected == SettingsTab.Workspace)
+            {
+                StartupHelp();
+                return;
+            }
             if (pause.Checked)
                 return;
             if (selected == SettingsTab.Effects)
-            {
                 ShowPage(SettingsTab.Practice);
-                stage.FocusEditor();
-            }
             else if (selected == SettingsTab.Spellbook)
                 preview.Replay();
             else
@@ -472,14 +442,18 @@ namespace WispDesktop
                 stop.Bounds = browse.Bounds;
             }
             clear.Visible = id == SettingsTab.Practice;
-            stage.Visible = id != SettingsTab.Spellbook && id != SettingsTab.Effects;
+            stage.Visible = id == SettingsTab.Practice || id == SettingsTab.Sound;
+            if (id == SettingsTab.Workspace)
+                workspace.Update(pause.Checked);
             stop.Visible = id == SettingsTab.Spellbook && preview.Running;
             browse.Visible = !stop.Visible;
             browse.Enabled = id != SettingsTab.Practice || !pause.Checked;
             browse.Text = id == SettingsTab.Practice ? "Full charge"
                           : id == SettingsTab.Workspace ? "Open playground"
                           : id == SettingsTab.Spellbook ? "Practice" : "See previews";
-            tryIt.Text = id == SettingsTab.Spellbook ? "Replay"
+            tryIt.Enabled = id == SettingsTab.Workspace || !pause.Checked;
+            tryIt.Text = id == SettingsTab.Workspace ? "Startup help…"
+                         : id == SettingsTab.Spellbook ? "Replay"
                          : id == SettingsTab.Effects ? "Try typing"
                          : stage.Run.ReplayActive ? "Stop replay" : "Fast replay";
             foreach (var j in TabOrder)
@@ -508,11 +482,8 @@ namespace WispDesktop
             syncing = true;
             try
             {
-                target = rules.Target;
-                current.Text = target.Length == 0 ? "Switch to an app and return to add a rule."
-                                                  : (pause.Checked ? "Before pause    " : "Last app    ") + target;
-                exception.Checked = rules.Rule(target) == 1;
-                exception.Visible = target.Length > 0;
+                if (selected == SettingsTab.Workspace)
+                    workspace.Update(pause.Checked);
                 for (int i = 0; i < 3; i++)
                     SelectButton(preset[i], i == options.Mode);
                 foreach (var update in refresh)
@@ -534,7 +505,7 @@ namespace WispDesktop
             pauseNow.Text = paused ? "Resume" : "Pause";
             stage.Paused = paused;
             clear.Enabled = !paused;
-            tryIt.Enabled = !paused;
+            tryIt.Enabled = selected == SettingsTab.Workspace || !paused;
             browse.Enabled = selected != SettingsTab.Practice || !paused;
             stage.Intensity = options.Whisper ? 0 : options.Mode;
             stage.Volume = options.Volume;

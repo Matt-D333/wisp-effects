@@ -25,7 +25,7 @@ namespace WispDesktop
                        ? title : action + "  ·  " + title;
         }
 
-        protected void Emphasize(Label label) { label.Font = accent; }
+        internal void Emphasize(Label label) { label.Font = accent; }
 
         internal int Px(int n)
         {
@@ -58,7 +58,7 @@ namespace WispDesktop
             ClientSize = new Size(Math.Min(Px(width), Available.Width), Math.Min(Px(height), Available.Height));
         }
 
-        protected void Box(Control c, int x, int y, int w, int h)
+        internal void Box(Control c, int x, int y, int w, int h)
         {
             int left = Px(x), top = Px(y);
             int right = Px(x + w), bottom = Px(y + h);
