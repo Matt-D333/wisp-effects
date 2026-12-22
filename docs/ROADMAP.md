@@ -2,11 +2,12 @@
 
 The [browser playground](https://matt-d333.github.io/wisp-effects/) and Windows 2.0.0 offer five themes.
 
-## In development
+## In the Windows 2.1.0 preview
 
 - Compare the same phrase in a light or dark practice editor. Try typing, deleting and releasing a charge with Enter.
+- Arrow keys leave a short, silent trail in supported editors by default. Saved choices carry over when you copy your preferences.
 - Find effects by what you do. Settings and the tray group typing, cursor, shortcut and desktop effects together.
-- [Build a Windows theme](CREATE-A-THEME.md) in its own folder. The [sixth design, Monsoon](THEMES.md), is available in development builds.
+- [Build a Windows theme](CREATE-A-THEME.md) in its own folder. The [sixth design, Monsoon](THEMES.md), is included on Windows.
 
 ## Checked in 2.0.0
 

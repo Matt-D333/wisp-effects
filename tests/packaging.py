@@ -110,6 +110,26 @@ def check_studio(root, output):
     print("Studio isolated per-theme edits, shared sources and damaged outputs.")
 
 
+def check_version_labels(source, version):
+    """The same preview version must appear in Windows and both portable guides."""
+    labels = {
+        "src/App/Program.cs": [
+            f'[assembly:AssemblyVersion("{version}.0")]',
+            f'[assembly:AssemblyFileVersion("{version}.0")]',
+        ],
+        "src/Wisp.manifest": [f'<assemblyIdentity version="{version}.0"'],
+        "docs/index.html": [f'<meta name="version" content="{version}">'],
+        "docs/START HERE.txt": [f"{version} preview"],
+        "tools/preview.html": [f"Wisp {version} preview"],
+    }
+    for name, expected in labels.items():
+        body = source[name].read_text(encoding="utf-8")
+        for label in expected:
+            if label not in body:
+                raise ValueError(f"{name}: expected the release version {version}")
+    print(f"Windows, browser and guide versions match {version}.")
+
+
 def check(root):
     output = root / ".build"
     for name, file in source_files(PROJECT).items():
@@ -119,6 +139,7 @@ def check(root):
     check_sources(root)
     source = source_files(root)
     version = version_of(source)
+    check_version_labels(source, version)
     for name in [
         "app/Wisp.exe",
         "app/Spellbook.html",
