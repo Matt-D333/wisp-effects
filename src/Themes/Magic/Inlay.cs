@@ -173,7 +173,7 @@ namespace WispDesktop
             }
         }
 
-        internal override void Rail(Graphics g, float w, bool subtle)
+        internal override void DrawTaskbarLine(Graphics g, float w, bool subtle)
         {
             using (var mist = new LinearGradientBrush(new PointF(0, 0), new PointF(0, 4),
                                                       A(iris, subtle ? 32 : 77), A(ink, 0)))
@@ -189,7 +189,7 @@ namespace WispDesktop
             }
         }
 
-        internal override void Inlay(Marks m, float length, bool left, double time, bool quiet)
+        internal override void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet)
         {
             Badge(m.Target, length, left);
         }

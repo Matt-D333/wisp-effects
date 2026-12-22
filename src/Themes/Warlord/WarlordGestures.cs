@@ -435,33 +435,33 @@ namespace WispDesktop
             m.Light(0, 0, 13, Amber, .62 * a * Ease(1 - Math.Abs(u - .706) / .145));
         }
 
-        internal static void Gesture(Marks m, Rite kind, double u, double a)
+        internal static void Gesture(Marks m, GestureKind kind, double u, double a)
         {
-            if (kind >= Rite.Quill && kind <= Rite.Whisper)
+            if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
             {
-                Strike(m, (int)kind - (int)Rite.Quill, u, a);
+                Strike(m, (int)kind - (int)GestureKind.Click1, u, a);
                 return;
             }
             switch (kind)
             {
-            case Rite.Lightning:
+            case GestureKind.Scroll:
                 Draft(m, u, a);
                 break;
-            case Rite.Gate:
+            case GestureKind.CrossDisplays:
                 Cross(m, u, a);
                 break;
-            case Rite.Ember:
+            case GestureKind.CopyOrb:
                 Carry(m, u, a);
                 break;
-            case Rite.Seal:
+            case GestureKind.Save:
                 Stamp(m, u, a);
                 break;
-            case Rite.Rewind:
+            case GestureKind.Undo:
                 Reforge(m, u, a);
                 break;
-            case Rite.Gather:
-            case Rite.Scatter:
-                Transfer(m, u, a, kind == Rite.Scatter);
+            case GestureKind.Copy:
+            case GestureKind.Paste:
+                Transfer(m, u, a, kind == GestureKind.Paste);
                 break;
             }
         }

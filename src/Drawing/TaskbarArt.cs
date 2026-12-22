@@ -19,7 +19,7 @@ namespace WispDesktop
             g.InterpolationMode = InterpolationMode.HighQualityBilinear;
             float w = r.Width / scale;
             g.ScaleTransform(scale, scale);
-            Themes.Current.Design.Rail(g, w, subtle);
+            Themes.Current.Design.DrawTaskbarLine(g, w, subtle);
             foreach (Rectangle gap in gaps)
             {
                 float len = Math.Min(subtle ? 113f : 304f, gap.Width / scale - 12);
@@ -33,7 +33,7 @@ namespace WispDesktop
                 if (fit < 1)
                     g.ScaleTransform(fit, fit);
                 using (var m = new Marks(g))
-                    m.Design.Inlay(m, len, gap.Left + gap.Width * .5f < r.Width * .5f, phase, subtle);
+                    m.Design.DrawTaskbar(m, len, gap.Left + gap.Width * .5f < r.Width * .5f, phase, subtle);
                 g.Restore(saved);
             }
             g.Restore(save);

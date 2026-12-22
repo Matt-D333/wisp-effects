@@ -83,15 +83,15 @@ namespace WispDesktop
             else if (i == 6)
             {
                 // Normal speed twice, then a slower close-up.
-                double u = t < .43   ? t / Starlight.RiftTime
-                           : t < .83 ? (t - .43) / Starlight.RiftTime
+                double u = t < .43   ? t / EdgeRenderer.RiftTime
+                           : t < .83 ? (t - .43) / EdgeRenderer.RiftTime
                                      : (t - .83) / .72;
-                Starlight.Rift(g, new Rectangle(-317, -46, 634, 92), 2.8f, u, quiet);
+                EdgeRenderer.Rift(g, new Rectangle(-317, -46, 634, 92), 2.8f, u, quiet);
             }
             else if (i == 4)
             {
                 string word = Themes.Current.Sample;
-                var dust = new LetterDust();
+                var dust = new LetterEffects();
                 int visible = 0;
                 const int W = 48, H = 98, X = -144, Y = 12;
                 for (int j = 0; j < word.Length; j++)
@@ -177,15 +177,15 @@ namespace WispDesktop
                     for (int k = 0; k < 6; k++)
                     {
                         float x = -164 + 164 * (k % 3), y = k < 3 ? -87 : 87;
-                        Magic.Cast(g, x, y, 2.63f, .34f, quiet, k);
+                        EffectBrush.DrawClick(g, x, y, 2.63f, .34f, quiet, k);
                     }
                 }
                 else
                 {
                     int pick = Math.Min(5, n / 30);
-                    double life = (n % 30) / (60 * Magic.ClickLife);
+                    double life = (n % 30) / (60 * EffectBrush.ClickLife);
                     if (life <= 1)
-                        Magic.Cast(g, 0, 0, 4.15f, (float)life, quiet, pick);
+                        EffectBrush.DrawClick(g, 0, 0, 4.15f, (float)life, quiet, pick);
                 }
             }
             else if (i == 1)
@@ -233,19 +233,19 @@ namespace WispDesktop
                 // In the new materials, frame 150 is the last fully-lit
                 // frame. Hold that exact drawing at release frame 151.
                 double onset = !Themes.Current.Design.HoldLastFrame ? 2.51 : 151.0 / 60;
-                double u = (t - onset) / Starlight.Span(1);
+                double u = (t - onset) / EdgeRenderer.Span(1);
                 if (u >= 1)
                     return;
                 for (int edge = 0; edge < 4; edge++)
                 {
-                    Rectangle band = u < 0 ? Aurora.Band(frame, edge, .81f)
-                                           : Aurora.ReleaseBand(frame, edge, .81f, 1, quiet);
+                    Rectangle band = u < 0 ? ChargeDisplay.Band(frame, edge, .81f)
+                                           : ChargeDisplay.ReleaseBand(frame, edge, .81f, 1, quiet);
                     var old = g.Save();
                     g.SetClip(band);
                     if (u < 0)
-                        Starlight.Paint(g, band, edge, .81f, 1.32 * t, Ease(t / 1.82), .78, quiet);
+                        EdgeRenderer.Paint(g, band, edge, .81f, 1.32 * t, Ease(t / 1.82), .78, quiet);
                     if (u >= 0)
-                        Starlight.ReleaseEdge(g, band, edge, .81f, u, 1, quiet,
+                        EdgeRenderer.ReleaseEdge(g, band, edge, .81f, u, 1, quiet,
                                               (!Themes.Current.Design.HoldLastFrame ? 2.51 : 2.50) * 1.32, .78);
                     g.Restore(old);
                 }
@@ -280,27 +280,27 @@ namespace WispDesktop
             // These demonstrations never call the clipboard or synthesize input.
             if (id == 8)
             {
-                Lumen.Paint(g, Rite.Gather, t / Lumen.Duration(Rite.Gather), -96, 0, 3.2f);
+                GestureClips.Paint(g, GestureKind.Copy, t / GestureClips.Duration(GestureKind.Copy), -96, 0, 3.2f);
                 double h = Ease((t - .39) / .52);
                 float fade = (float)(Ease((t - .34) / .11) * (1 - Ease((t - .84) / .13)));
-                Lumen.Paint(g, Rite.Ember, h, (float)(-96 + 192 * h), (float)(-46 * Math.Sin(h * Math.PI)),
+                GestureClips.Paint(g, GestureKind.CopyOrb, h, (float)(-96 + 192 * h), (float)(-46 * Math.Sin(h * Math.PI)),
                             3.8f, fade);
-                Lumen.Paint(g, Rite.Scatter, (t - .89) / Lumen.Duration(Rite.Scatter), 96, 0, 3.4f);
+                GestureClips.Paint(g, GestureKind.Paste, (t - .89) / GestureClips.Duration(GestureKind.Paste), 96, 0, 3.4f);
             }
             else if (id == 11)
             {
-                Lumen.Paint(g, Rite.Lightning, t / Lumen.Duration(Rite.Lightning), -67, 0, 2.9f);
+                GestureClips.Paint(g, GestureKind.Scroll, t / GestureClips.Duration(GestureKind.Scroll), -67, 0, 2.9f);
                 g.ScaleTransform(1, -1);
-                Lumen.Paint(g, Rite.Lightning, (t - .84) / Lumen.Duration(Rite.Lightning), 67, 0, 2.9f);
+                GestureClips.Paint(g, GestureKind.Scroll, (t - .84) / GestureClips.Duration(GestureKind.Scroll), 67, 0, 2.9f);
             }
             else if (id == 12)
             {
-                Lumen.Paint(g, Rite.Gate, t / Lumen.Duration(Rite.Gate), 0, 0, 3.65f);
+                GestureClips.Paint(g, GestureKind.CrossDisplays, t / GestureClips.Duration(GestureKind.CrossDisplays), 0, 0, 3.65f);
             }
             else
             {
-                var kind = id == 9 ? Rite.Rewind : Rite.Seal;
-                Lumen.Paint(g, kind, t / Lumen.Duration(kind), 0, 0, 3.65f);
+                var kind = id == 9 ? GestureKind.Undo : GestureKind.Save;
+                GestureClips.Paint(g, kind, t / GestureClips.Duration(kind), 0, 0, 3.65f);
             }
         }
     }

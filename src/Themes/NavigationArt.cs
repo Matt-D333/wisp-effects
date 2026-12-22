@@ -17,7 +17,7 @@ namespace WispDesktop
             double headX = from.X + dx * t, headY = from.Y + dy * t;
             double tail = Math.Min(distance * t, s * (quiet ? 5 : page ? 104 : 32));
             double nx = dx / distance, ny = dy / distance;
-            Design.Follow(this, headX, headY, nx, ny, tail, s, t, amount, page, quiet);
+            Design.DrawCaretMovement(this, headX, headY, nx, ny, tail, s, t, amount, page, quiet);
         }
     }
 

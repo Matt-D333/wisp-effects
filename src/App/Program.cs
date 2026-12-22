@@ -81,8 +81,8 @@ namespace WispDesktop
             }
             finally
             {
-                Starlight.Release();
-                Lumen.Release();
+                EdgeRenderer.Release();
+                GestureClips.Release();
             }
         }
     }

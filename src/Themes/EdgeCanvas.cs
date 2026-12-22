@@ -90,7 +90,7 @@ namespace WispDesktop
         {
             if (Show < .001 || Release >= 1)
                 return;
-            design.Edges(this);
+            design.DrawCharge(this);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

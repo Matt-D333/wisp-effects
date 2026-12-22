@@ -11,7 +11,7 @@ namespace WispDesktop
 {
     internal sealed partial class TrayApp : ApplicationContext
     {
-        readonly Grimoire book;
+        readonly InteractionEffects book;
 
         readonly TaskInlay inlay = new TaskInlay();
         readonly ToolStripMenuItem gild;
@@ -19,7 +19,7 @@ namespace WispDesktop
         readonly ToolStripMenuItem pinned, atTop;
 
         readonly Rhythm rhythm;
-        readonly Aurora aurora = new Aurora();
+        readonly ChargeDisplay aurora = new ChargeDisplay();
 
         readonly ToolStripMenuItem typing, letters, starfall;
 
@@ -197,11 +197,11 @@ namespace WispDesktop
             typing = Check("Typing aurora", true);
             letters = Check("Typing glints", true);
             starfall = Check("Enter casts Starfall", true);
-            book = new Grimoire(menu, prefs, null, rhythm.Read);
+            book = new InteractionEffects(menu, prefs, null, rhythm.Read);
             book.ConfigurePad(buttons, reading);
             rhythm.shortcutPulse = book.Pulse;
             light = Check("Subtle mode", false);
-            options = new MagicOptions(menu, prefs, light, Clear);
+            options = new EffectSettings(menu, prefs, light, Clear);
             options.sound.CheckedChanged += delegate
             {
                 Listen();
@@ -590,7 +590,7 @@ namespace WispDesktop
             book.Collect(ref input);
             IntPtr child;
             bool password;
-            if (!Grimoire.TryField(top, out child, out password))
+            if (!InteractionEffects.TryField(top, out child, out password))
             {
                 LeaveWindow(t, false);
                 timer.Interval = 24;

@@ -51,11 +51,11 @@ namespace WispDesktop
             }
         }
 
-        internal static Rectangle Bounds(Rite kind, Point center, float scale, int direction)
+        internal static Rectangle Bounds(GestureKind kind, Point center, float scale, int direction)
         {
-            int w = kind == Rite.Lightning ? 34 : kind == Rite.Gate ? 86 : kind == Rite.Ember ? 32 : 72;
-            int h = kind == Rite.Lightning ? 101 : kind == Rite.Gate ? 55 : kind == Rite.Ember ? 32 : 72;
-            bool turn = (Lumen.Angle(kind, direction) & 1) != 0;
+            int w = kind == GestureKind.Scroll ? 34 : kind == GestureKind.CrossDisplays ? 86 : kind == GestureKind.CopyOrb ? 32 : 72;
+            int h = kind == GestureKind.Scroll ? 101 : kind == GestureKind.CrossDisplays ? 55 : kind == GestureKind.CopyOrb ? 32 : 72;
+            bool turn = (GestureClips.Angle(kind, direction) & 1) != 0;
             int x = (int)Math.Ceiling((turn ? h : w) * scale) + 2,
                 y = (int)Math.Ceiling((turn ? w : h) * scale) + 2;
             return new Rectangle(center.X - x, center.Y - y, 2 * x + 1, 2 * y + 1);
@@ -63,7 +63,7 @@ namespace WispDesktop
 
         // Same orientation for the static gallery, live cursor and the two
         // halves of a display crossing. No input or clipboard dependency.
-        internal static void Gesture(Graphics target, Rite kind, double u, float x, float y, float scale,
+        internal static void Gesture(Graphics target, GestureKind kind, double u, float x, float y, float scale,
                                      double amount, int direction = 0, bool reflect = false,
                                      float stretch = 1)
         {
@@ -72,10 +72,10 @@ namespace WispDesktop
             using (var art = new Marks(target))
             {
                 target.TranslateTransform(x, y);
-                target.RotateTransform(90 * Lumen.Angle(kind, direction));
+                target.RotateTransform(90 * GestureClips.Angle(kind, direction));
                 target.ScaleTransform(scale * (reflect ? -1 : 1) * stretch, scale);
                 double fade = amount * Smooth((u + .02) / .11) * (1 - Smooth((u - .58) / .42));
-                art.Design.Vectors.Gesture(art, kind, u, fade, scale);
+                art.Design.Vectors.DrawGesture(art, kind, u, fade, scale);
             }
         }
 

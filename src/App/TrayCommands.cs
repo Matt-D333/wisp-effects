@@ -8,7 +8,7 @@ namespace WispDesktop
 {
     internal sealed partial class TrayApp
     {
-        readonly MagicOptions options;
+        readonly EffectSettings options;
         SpellbookPanel controls;
         bool inspecting, comparing;
         DateTime pauseUntil;

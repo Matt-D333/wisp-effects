@@ -66,7 +66,7 @@ namespace WispDesktop
             NavigationChecks.Run(folder);
             ThemeSoundChecks.Run(folder);
             ThemeFrames.Run(folder);
-            int code = Aurora.VerifyHandoff();
+            int code = ChargeDisplay.VerifyHandoff();
             if (code != 0)
                 return code;
             try
@@ -104,9 +104,9 @@ namespace WispDesktop
         {
             FocusRules.VerifyOwnerLoss();
             TaskInlay.VerifySurveyLifetime();
-            Grimoire.VerifyErasing();
-            Aurora.VerifyOrdering();
-            int result = Aurora.VerifyTravel();
+            InteractionEffects.VerifyErasing();
+            ChargeDisplay.VerifyOrdering();
+            int result = ChargeDisplay.VerifyTravel();
             if (result == 0)
                 result = GuardCases();
             if (result == 0)
@@ -161,7 +161,7 @@ namespace WispDesktop
                 if (result == 0)
                     result = ci ? Synthetic(folder) : Test();
                 if (result == 0 && !ci)
-                    result = Grimoire.TestPacing(folder);
+                    result = InteractionEffects.TestPacing(folder);
                 if (result != 0)
                 {
                     Console.Error.WriteLine("Check failed at assertion {0}", result);
@@ -178,8 +178,8 @@ namespace WispDesktop
             }
             finally
             {
-                Starlight.Release();
-                Lumen.Release();
+                EdgeRenderer.Release();
+                GestureClips.Release();
             }
         }
     }

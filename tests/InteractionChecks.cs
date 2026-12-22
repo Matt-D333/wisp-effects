@@ -12,7 +12,7 @@ using System.Windows.Forms;
 
 namespace WispDesktop
 {
-    internal sealed partial class Grimoire
+    internal sealed partial class InteractionEffects
     {
         // Exercise the same layers and message clock as live use, with no actual
         // shortcut, movement, network, keyboard polling or application launch.
@@ -26,7 +26,7 @@ namespace WispDesktop
                 bool down = false;
                 Func<int, short> keys = code => (short)(down && key == code ? -32768 : 0);
                 using (var menu = new ContextMenuStrip())
-                using (var book = new Grimoire(menu, new Preferences(null, null), null, keys))
+                using (var book = new InteractionEffects(menu, new Preferences(null, null), null, keys))
                 using (var rhythm = new Rhythm(on => true, keys))
                 {
                     var input = new InputFrame();
@@ -72,7 +72,7 @@ namespace WispDesktop
         internal static int TestPacing(string path)
         {
             using (var menu = new ContextMenuStrip()) using (
-                var book = new Grimoire(
+                var book = new InteractionEffects(
                     menu, new Preferences(null, null),
                     null)) using (var timer = new System.Windows.Forms
                                                   .Timer()) using (var proc = Process.GetCurrentProcess())
@@ -102,16 +102,16 @@ namespace WispDesktop
                             int dir = book.rush.Add(t < 1.8 ? 120 : -120, t);
                             if (dir != 0)
                             {
-                                book.Cast(Rite.Lightning, hub, 1.5f, t, dir);
+                                book.Cast(GestureKind.Scroll, hub, 1.5f, t, dir);
                                 bolts++;
                             }
                             if (!saved && t >= .92)
                             {
-                                book.Cast(Rite.Seal, hub, 1.5f, t, 0);
+                                book.Cast(GestureKind.Save, hub, 1.5f, t, 0);
                                 saved = true;
                             }
                             if (t == 0)
-                                book.crystal.Start(Rite.Ember, hub, 1.5f, t + .2, 0);
+                                book.crystal.Start(GestureKind.CopyOrb, hub, 1.5f, t + .2, 0);
                         }
                         bool exists = false;
                         book.active = false;
@@ -119,10 +119,10 @@ namespace WispDesktop
                         {
                             x.Render(t, false);
                             book.active |= x.span != 0;
-                            if (x.kind == Rite.Seal && x.span > 0)
+                            if (x.kind == GestureKind.Save && x.span > 0)
                                 exists = true;
                         }
-                        if (saved && t > 1.37 && t < .92 + Lumen.Duration(Rite.Seal) - .01 && !exists)
+                        if (saved && t > 1.37 && t < .92 + GestureClips.Duration(GestureKind.Save) - .01 && !exists)
                             failure = 211;
                         book.crystal.Render(t, false);
                         load.Add((watch.Elapsed.TotalSeconds - now) * 1000);
@@ -167,7 +167,7 @@ namespace WispDesktop
         internal static int TestEveryday(string dir)
         {
             using (var menu = new ContextMenuStrip()) using (
-                var testBook = new Grimoire(menu, new Preferences(null, null), null))
+                var testBook = new InteractionEffects(menu, new Preferences(null, null), null))
             {
                 if (testBook.Enabled != 63 || !testBook.rain.Checked || !testBook.gate.Checked)
                     return 192;
@@ -183,15 +183,15 @@ namespace WispDesktop
                 for (int step = 0; step < 6; step++)
                 {
                     int direction = step % 3 == 2 ? 1 : -1;
-                    testBook.Cast(Rite.Lightning, Point.Empty, 1.5f, step, direction);
+                    testBook.Cast(GestureKind.Scroll, Point.Empty, 1.5f, step, direction);
                     var active = testBook.live[0];
-                    if (active.kind != Rite.Lightning || active.dir != direction ||
+                    if (active.kind != GestureKind.Scroll || active.dir != direction ||
                         active.mirror != (direction < 0))
                         return 224;
-                    testBook.Cast(Rite.Lightning, new Point(100, 100), 1.5f, step + .18, -direction);
+                    testBook.Cast(GestureKind.Scroll, new Point(100, 100), 1.5f, step + .18, -direction);
                     int activeShowers = 0;
                     foreach (var f in testBook.live)
-                        if (f.kind == Rite.Lightning && f.span > 0)
+                        if (f.kind == GestureKind.Scroll && f.span > 0)
                             activeShowers++;
                     if (activeShowers != 1 || active.dir != -direction ||
                         Math.Abs(active.birth - step - .18) > .0001)
@@ -214,7 +214,7 @@ namespace WispDesktop
                     return 195;
             }
             using (var menu = new ContextMenuStrip()) using (
-                var book = new Grimoire(menu, new Preferences(null, null), null))
+                var book = new InteractionEffects(menu, new Preferences(null, null), null))
             {
                 var virtualPanel =
                     new PanelMetric { bounds = new Rectangle(-9000, -8900, 1280, 900),
@@ -276,7 +276,7 @@ namespace WispDesktop
                     if (i == 0)
                     {
                         book.Preview(1.23);
-                        if (book.live[0].kind != Rite.Scatter || book.live[0].span == 0 ||
+                        if (book.live[0].kind != GestureKind.Paste || book.live[0].span == 0 ||
                             book.crystal.span != 0)
                             throw new InvalidOperationException("Copy preview did not transition to scatter");
                     }
@@ -367,7 +367,7 @@ namespace WispDesktop
                 if (f.Area(1.12, p, 1).IsEmpty || !f.Area(1.75, p, 1).IsEmpty)
                     return 188;
             }
-            using (var art = new Lumen()) using (
+            using (var art = new GestureClips()) using (
                 var shot = new Bitmap(
                     1536, 768, PixelFormat.Format32bppPArgb)) using (var grid = Graphics.FromImage(shot))
             {
@@ -375,9 +375,9 @@ namespace WispDesktop
                 grid.Clear(Color.FromArgb(11, 10, 24));
                 grid.FillRectangle(Brushes.GhostWhite, 0, 384, 1536, 384);
                 int count = 0;
-                for (int i = 0; i < (int)Rite.Quill; i++)
+                for (int i = 0; i < (int)GestureKind.Click1; i++)
                 {
-                    var kind = (Rite)i;
+                    var kind = (GestureKind)i;
                     var clip = art.library[i];
                     if (clip.sequence[0].size != 0 || clip.sequence[clip.sequence.Length - 1].size != 0)
                         return 196;
@@ -385,8 +385,8 @@ namespace WispDesktop
                         var cg = Graphics.FromImage(cell))
                     {
                         cg.Clear(Color.Transparent);
-                        double u = i == 0 ? .245 : i == 3 ? .43 : i == (int)Rite.Lightning ? .48 : .36;
-                        art.Proof(cg, new Point(192, 192), kind, u, i == (int)Rite.Lightning ? 1 : 0, 1);
+                        double u = i == 0 ? .245 : i == 3 ? .43 : i == (int)GestureKind.Scroll ? .48 : .36;
+                        art.Proof(cg, new Point(192, 192), kind, u, i == (int)GestureKind.Scroll ? 1 : 0, 1);
                         int active = 0;
                         for (int x = 0; x < 384; x += 2)
                             for (int y = 0; y < 384; y += 2)
@@ -405,7 +405,7 @@ namespace WispDesktop
                     }
                 }
                 // Verify the six click clips as well as the shortcut art.
-                for (int i = (int)Rite.Quill; i < art.library.Length; i++)
+                for (int i = (int)GestureKind.Click1; i < art.library.Length; i++)
                 {
                     var clip = art.library[i];
                     int nonblank = 0;
@@ -430,13 +430,13 @@ namespace WispDesktop
                 {
                     if ((Native.GetWindowLong(slot.panel.Handle, -20) & Layer.flags) != Layer.flags)
                         return 197;
-                    double[] samples = new double[(int)Rite.Quill * 24];
+                    double[] samples = new double[(int)GestureKind.Click1 * 24];
                     int n = 0;
                     var watch = Stopwatch.StartNew();
-                    for (int i = 0; i < (int)Rite.Quill; i++)
+                    for (int i = 0; i < (int)GestureKind.Click1; i++)
                     {
-                        slot.Start((Rite)i, new Point(-8100, -7900), 1.5f, 10,
-                                   i == (int)Rite.Lightning ? 1 : 0);
+                        slot.Start((GestureKind)i, new Point(-8100, -7900), 1.5f, 10,
+                                   i == (int)GestureKind.Scroll ? 1 : 0);
                         for (int k = 0; k < 24; k++)
                         {
                             double begin = watch.Elapsed.TotalMilliseconds;
@@ -460,9 +460,9 @@ namespace WispDesktop
                         for (int i = 0; i < art.library.Length; i++)
                             for (int j = 0; j < 4; j++)
                             {
-                                int d = i == (int)Rite.Lightning ? (j % 2 == 0 ? -1 : 1) : j;
-                                slot.Start((Rite)i, new Point(-8100, -7900), dpi, 10, d,
-                                           i == (int)Rite.Lightning && j > 1);
+                                int d = i == (int)GestureKind.Scroll ? (j % 2 == 0 ? -1 : 1) : j;
+                                slot.Start((GestureKind)i, new Point(-8100, -7900), dpi, 10, d,
+                                           i == (int)GestureKind.Scroll && j > 1);
                                 slot.Render(10 + .34 * slot.span, j % 2 == 0);
                                 if (!slot.panel.Displayed)
                                     return 198;

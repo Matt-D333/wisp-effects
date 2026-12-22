@@ -6,7 +6,7 @@ using System.Drawing;
 
 namespace WispDesktop
 {
-    internal static partial class Starlight
+    internal static partial class EdgeRenderer
     {
         internal sealed partial class SilkBand
         {

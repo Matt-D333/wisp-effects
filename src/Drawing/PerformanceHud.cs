@@ -211,7 +211,7 @@ namespace WispDesktop
                 pen.Width = .55f;
                 pen.Color = ornate ? Color.FromArgb(90, 181, 137, 235) : Color.FromArgb(97, accent);
                 g.DrawPath(pen, border);
-                using (var glyph = new Marks(g)) glyph.Design.Panel(glyph);
+                using (var glyph = new Marks(g)) glyph.Design.DrawPerformanceIcon(glyph);
                 g.DrawString("SYSTEM", label, gold, 30, 18, left);
                 pen.Color = Color.FromArgb(92, 102, 214, 237);
                 g.DrawLine(pen, 81, 23, 132, 23);
@@ -245,7 +245,7 @@ namespace WispDesktop
                 g.DrawLine(pen, 14, 46, 108, 46);
                 g.DrawLine(pen, 124, 46, 218, 46);
                 if (ornate)
-                    Magic.Twinkle(g, 116, 46, 2.6f, .92, true, true, 0);
+                    EffectBrush.Twinkle(g, 116, 46, 2.6f, .92, true, true, 0);
                 g.DrawString("WISP", label, sky, 15, 58, left);
                 g.DrawString(meter.app < 0 ? "\u2013" : Number(meter.app, "0.0") + "%", value, sky, 92, 58,
                              right);

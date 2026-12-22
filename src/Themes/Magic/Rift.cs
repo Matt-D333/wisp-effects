@@ -7,7 +7,7 @@ using System.Drawing.Drawing2D;
 
 namespace WispDesktop
 {
-    internal static partial class Starlight
+    internal static partial class EdgeRenderer
     {
         static readonly Color Iris = Color.FromArgb(175, 105, 255), Ice = Color.FromArgb(98, 245, 255),
                               Pink = Color.FromArgb(255, 121, 213), Deep = Color.FromArgb(55, 16, 124);
@@ -29,7 +29,7 @@ namespace WispDesktop
             float r = (float)size;
             // A bright speck and four tapered diffraction spikes. No square line caps.
             if (size >= 4.75)
-                Magic.Glow(g, (float)x, (float)y, r * 1.67f, tint, a * .66);
+                EffectBrush.Glow(g, (float)x, (float)y, r * 1.67f, tint, a * .66);
             double dx = Math.Cos(angle), dy = Math.Sin(angle);
             double w = Math.Max(.50, r * .09);
             var p0 = Pt(x + dx * size * 1.32, y + dy * size * 1.32);
@@ -117,7 +117,7 @@ namespace WispDesktop
                         }
                     }
                 }
-                Magic.Glow(g, 0, 0, 9, Iris, .48 * fade);
+                EffectBrush.Glow(g, 0, 0, 9, Iris, .48 * fade);
                 Star(g, 0, 0, 5.6, fade, Ice, .12);
             }
         }

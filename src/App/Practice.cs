@@ -18,7 +18,7 @@ namespace WispDesktop
         readonly Font invitation = new Font("Georgia", 18);
         readonly Font detail = new Font("Segoe UI", 10);
         readonly SoundTrack audio = new SoundTrack();
-        readonly LetterDust letters = new LetterDust();
+        readonly LetterEffects letters = new LetterEffects();
         const int Slots = Rehearsal.Slots;
         Bitmap keyRow;
         ThemeId rowTheme;
@@ -26,7 +26,7 @@ namespace WispDesktop
 
         internal readonly Rehearsal Run = new Rehearsal();
         internal bool Play, Paused, Light;
-        internal int Intensity = 1, Volume = 35, Mask = MagicMix.Default;
+        internal int Intensity = 1, Volume = 35, Mask = SoundMixer.Default;
         internal double Level
         {
             get {
@@ -232,10 +232,10 @@ namespace WispDesktop
                 for (int i = 0; i < 4; i++)
                 {
                     if (casting)
-                        Starlight.ReleaseEdge(g, Aurora.ReleaseBand(box, i, at, run.Strength, quiet), i, at,
+                        EdgeRenderer.ReleaseEdge(g, ChargeDisplay.ReleaseBand(box, i, at, run.Strength, quiet), i, at,
                                               u, run.Strength, quiet, run.Phase, run.Beat);
                     if (next >= .012)
-                        Starlight.Paint(g, Aurora.Band(box, i, at), i, at, run.Meter.phase, next,
+                        EdgeRenderer.Paint(g, ChargeDisplay.Band(box, i, at), i, at, run.Meter.phase, next,
                                         run.Meter.beat, quiet);
                 }
         }

@@ -49,7 +49,7 @@ namespace WispDesktop
         {
             if (opacity < .007 || radius < .4)
                 return;
-            Magic.Glow(g, (float)x, (float)y, (float)radius, Dye(rgb, 1), opacity);
+            EffectBrush.Glow(g, (float)x, (float)y, (float)radius, Dye(rgb, 1), opacity);
         }
 
         internal void Point(double x, double y, double r, int rgb, double a)
@@ -104,13 +104,13 @@ namespace WispDesktop
         internal void Letter(PointF at, float w, float h, int seed, bool writing, double u, double amount,
                              bool quiet)
         {
-            Design.Letter(this, at, w, h, seed, writing, u, amount, quiet);
+            Design.DrawLetters(this, at, w, h, seed, writing, u, amount, quiet);
         }
 
         // Tap slots are independent of key identity.
         internal void PracticeMark(int i, float width, bool light)
         {
-            Design.Practice(this, i, (i + .5) * width, width, width / 20d, Rand(i * 41 + 19), light);
+            Design.DrawPracticeMark(this, i, (i + .5) * width, width, width / 20d, Rand(i * 41 + 19), light);
         }
 
         public void Dispose()

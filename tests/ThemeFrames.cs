@@ -12,11 +12,11 @@ using System.Diagnostics;
 
 namespace WispDesktop
 {
-    internal sealed partial class Aurora
+    internal sealed partial class ChargeDisplay
     {
         internal static void VerifySourceFrame()
         {
-            using (var model = new Aurora())
+            using (var model = new ChargeDisplay())
             {
                 for (int i = 0; i < 153; i++)
                     model.Advance(i * .07, 1, false);
@@ -84,14 +84,14 @@ namespace WispDesktop
         static void ReleaseMargins(double power, bool whisper)
         {
             var desktop = new Rectangle(0, 0, 1440, 960);
-            var band = Aurora.ReleaseBand(desktop, 2, 1, power, whisper);
+            var band = ChargeDisplay.ReleaseBand(desktop, 2, 1, power, whisper);
             band.Location = Point.Empty;
             using (var image = new Bitmap(band.Width, band.Height, PixelFormat.Format32bppPArgb))
             using (var draw = Graphics.FromImage(image))
                 foreach (double u in new[] { .42, .60, .64, .78 })
                 {
                     draw.Clear(Color.Transparent);
-                    Starlight.ReleaseEdge(draw, band, 2, 1, u, power, whisper, whisper ? 5.17 : .32, .72);
+                    EdgeRenderer.ReleaseEdge(draw, band, 2, 1, u, power, whisper, whisper ? 5.17 : .32, .72);
                     var pixels = Read(image);
                     for (int x = 0; x < band.Width; x++)
                         Check(((uint)pixels[x] >> 24) < 32, "release clipped at the inner edge");
@@ -100,7 +100,7 @@ namespace WispDesktop
 
         static void Join(Theme style, Rectangle box, float scale, double q, bool subtle)
         {
-            using (var rim = new Starlight.Perimeter())
+            using (var rim = new EdgeRenderer.Perimeter())
             using (var image = new Bitmap(box.Width, box.Height, PixelFormat.Format32bppPArgb))
             using (var g = Graphics.FromImage(image))
             {
@@ -142,9 +142,9 @@ namespace WispDesktop
                         if ((i & 1) != 0 && q < .17)
                             continue;
                         if (u < 0)
-                            Starlight.Paint(g, Aurora.Band(box, i, scale), i, scale, 5.31, q, .68, subtle);
+                            EdgeRenderer.Paint(g, ChargeDisplay.Band(box, i, scale), i, scale, 5.31, q, .68, subtle);
                         else
-                            Starlight.ReleaseEdge(g, Aurora.ReleaseBand(box, i, scale, q, subtle), i, scale,
+                            EdgeRenderer.ReleaseEdge(g, ChargeDisplay.ReleaseBand(box, i, scale, q, subtle), i, scale,
                                                   u, q, subtle, 5.31, .68);
                     }
                     var desktop = Read(image);
@@ -163,9 +163,9 @@ namespace WispDesktop
             foreach (int h in new[] { 14, 22, 38 })
             foreach (bool writing in new[] { false, true })
             {
-                var dust = new LetterDust();
+                var dust = new LetterEffects();
                 dust.Break(new Rectangle(126, 120, h / 2, h), 0, writing);
-                double duration = writing ? LetterDust.Glint : LetterDust.Life;
+                double duration = writing ? LetterEffects.Glint : LetterEffects.Life;
                 foreach (double fraction in new[] { .17, .45, .72 })
                 {
                     g.Clear(Color.Transparent);
@@ -232,7 +232,7 @@ namespace WispDesktop
                 for (int i = 0; i < strokes.Length; i++)
                 {
                     g.Clear(Color.Transparent);
-                    Magic.Cast(g, 80, 80, 1.5f, .34f, false, i);
+                    EffectBrush.DrawClick(g, 80, 80, 1.5f, .34f, false, i);
                     strokes[i] = Read(image);
                     Check(Array.Exists(strokes[i], p => (uint)p >> 24 > 30), "empty click " + i);
                     for (int earlier = 0; earlier < i; earlier++)
@@ -240,9 +240,9 @@ namespace WispDesktop
                 }
                 for (int i = strokes.Length - 1; i >= 0; i--)
                 {
-                    Lumen.Paint(g, Rite.Gate, .4, 80, 80, 1.5f);
+                    GestureClips.Paint(g, GestureKind.CrossDisplays, .4, 80, 80, 1.5f);
                     g.Clear(Color.Transparent);
-                    Magic.Cast(g, 80, 80, 1.5f, .34f, false, i);
+                    EffectBrush.DrawClick(g, 80, 80, 1.5f, .34f, false, i);
                     Check(strokes[i].SequenceEqual(Read(image)), "previous effect bled into a click");
                 }
             }
@@ -252,9 +252,9 @@ namespace WispDesktop
         {
             if (style.Id == ThemeId.Magic)
                 return;
-            foreach (Rite rite in Enum.GetValues(typeof(Rite)))
+            foreach (GestureKind rite in Enum.GetValues(typeof(GestureKind)))
             {
-                if (rite == Rite.Rift)
+                if (rite == GestureKind.SwitchApps)
                     continue;
                 foreach (int dir in new[] { 0, 1, 2, 3, -1 })
                 {
@@ -398,7 +398,7 @@ namespace WispDesktop
                     if (style.Id == ThemeId.Blossom)
                         BlossomSeams();
                     if (style.Design.HoldLastFrame)
-                        Aurora.VerifySourceFrame();
+                        ChargeDisplay.VerifySourceFrame();
                     Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);
                     Join(style, new Rectangle(0, 0, 990, 510), 1.25f, .62, true);
                     Join(style, new Rectangle(0, 0, 640, 966), 1.5f, .61, false);

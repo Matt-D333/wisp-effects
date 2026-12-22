@@ -28,12 +28,12 @@ Magic uses these sample positions. The other four themes use seconds 0–18 for 
 | 36–54 | Mist, with the same twelve slots and a lighter release |
 | 54–60 | Ten optional spell cues, 600 ms each |
 
-The format is 24 kHz, stereo, signed 16-bit little-endian PCM. The [mixer](../src/Sound/MagicMix.cs) loads each theme’s samples on demand. The desktop, practice box and gallery share that data until you quit. Magic uses about 5.5 MiB and each other theme about 2.2 MiB. Trying sound in all five retains about 14.3 MiB of samples.
+The format is 24 kHz, stereo, signed 16-bit little-endian PCM. The [mixer](../src/Sound/SoundMixer.cs) loads each theme’s samples on demand. The desktop, practice box and gallery share that data until you quit. Magic uses about 5.5 MiB and each other theme about 2.2 MiB. Trying sound in all five retains about 14.3 MiB of samples.
 
 Each mixer ramps levels, limits typing and release to nine slots, allows one pointer and one shortcut cue at a time and rounds off loud peaks. The [worker](../src/Sound/SoundTrack.cs) coalesces pending events. It prepares up to three 10 ms buffers off the input thread, closes the output after the tail and waits without mixing. A stalled owner stops sustaining the harmony. Device and driver buffering can add delay. If audio becomes unavailable, toggle sound off and back on after selecting a working device.
 
 ## Changing the sound
 
-Run `python3 -B tools/build.py art` and `python3 -B tools/build.py test --ci` after editing a generator. Check the slot boundaries in the [mixer](../src/Sound/MagicMix.cs) and the [bank tests](../tests/ThemeSoundChecks.cs). Run [refresh-media](BUILD.md) to update a browser mix.
+Run `python3 -B tools/build.py art` and `python3 -B tools/build.py test --ci` after editing a generator. Check the slot boundaries in the [mixer](../src/Sound/SoundMixer.cs) and the [bank tests](../tests/ThemeSoundChecks.cs). Run [refresh-media](BUILD.md) to update a browser mix.
 
 Listen at low volume. Try a short reply, two seconds of corrections, a full release and a pause mid-note. Check the gaps for clicks and stuck voices.

@@ -16,7 +16,7 @@ namespace WispDesktop
     {
         readonly Timer timer = new Timer { Interval = 16 };
         readonly Stopwatch clock = new Stopwatch();
-        readonly MagicOptions options;
+        readonly EffectSettings options;
         readonly SoundTrack audio = new SoundTrack();
         Field field;
         VitalHud hud;
@@ -30,7 +30,7 @@ namespace WispDesktop
         }
         internal event Action Changed;
 
-        internal SpellPreview(MagicOptions settings)
+        internal SpellPreview(EffectSettings settings)
         {
             options = settings;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |

@@ -135,7 +135,7 @@ namespace WispDesktop
             for (int i = 0; i < group.Length; i++)
             {
                 int mode = i;
-                group[i] = ActionButton(parent, MagicOptions.Names[i], x + step * i, y, step - 7,
+                group[i] = ActionButton(parent, EffectSettings.Names[i], x + step * i, y, step - 7,
                                         delegate { select(mode); });
             }
             return group;

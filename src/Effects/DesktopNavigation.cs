@@ -186,7 +186,7 @@ namespace WispDesktop
             else if (editor && (step.Valid || input.Keys || selected.Keyboard))
             {
                 bool blocked;
-                var cell = Grimoire.NativeCell(front, out blocked, child);
+                var cell = InteractionEffects.NativeCell(front, out blocked, child);
                 if (blocked)
                     return false;
                 bool moved = false;
@@ -215,7 +215,7 @@ namespace WispDesktop
                     layer = new Layer("Wisp reading light");
                 stroke.Paint(layer.Begin(rect), now, monitor.scale, intensity);
                 IntPtr still;
-                if (Native.GetForegroundWindow() != front || Grimoire.ProtectedInput(front, out still) ||
+                if (Native.GetForegroundWindow() != front || InteractionEffects.ProtectedInput(front, out still) ||
                     child != still)
                     return false;
                 layer.Present(rect);

@@ -112,21 +112,21 @@ namespace WispDesktop
             double u = .17 + n * .63 / Frames;
             if (!Themes.Original)
             {
-                Lumen.Paint(g, Rite.Seal, u, CX, y, 3.65f * scale);
+                GestureClips.Paint(g, GestureKind.Save, u, CX, y, 3.65f * scale);
                 return;
             }
 
             // Magic uses a finite sequence. Blend adjacent samples over the same background
             // so the slow-motion close-up preserves brightness between frames.
-            int last = Lumen.Shared.library[(int)Rite.Seal].sequence.Length - 1;
+            int last = GestureClips.Shared.library[(int)GestureKind.Save].sequence.Length - 1;
             double source = u * last;
             var box = new Rectangle(CX - 260, CY - 260, 520, 520);
-            Lumen.Paint(g, Rite.Seal, Math.Floor(source) / last, CX, y, 3.65f * scale);
+            GestureClips.Paint(g, GestureKind.Save, Math.Floor(source) / last, CX, y, 3.65f * scale);
             using (var next = paper.Clone(box, paper.PixelFormat))
             using (var fade = new ImageAttributes())
             {
                 using (var layer = Graphics.FromImage(next))
-                    Lumen.Paint(layer, Rite.Seal, Math.Ceiling(source) / last,
+                    GestureClips.Paint(layer, GestureKind.Save, Math.Ceiling(source) / last,
                                 CX - box.X, y - box.Y, 3.65f * scale);
                 fade.SetColorMatrix(new ColorMatrix { Matrix33 = (float)(source - Math.Floor(source)) });
                 g.DrawImage(next, box, 0, 0, box.Width, box.Height, GraphicsUnit.Pixel, fade);
@@ -171,7 +171,7 @@ namespace WispDesktop
             }
         }
 
-        static void Write(Graphics g, Font body, Font small, LetterDust dust, string text, int n, Rehearsal run)
+        static void Write(Graphics g, Font body, Font small, LetterEffects dust, string text, int n, Rehearsal run)
         {
             var hue = Themes.Current.Accent;
             double t = n / (double)Rate;
@@ -206,14 +206,14 @@ namespace WispDesktop
             using (var raw = Console.OpenStandardOutput())
             using (var sound = new BinaryWriter(File.Create("performance.pcm")))
             {
-                var block = new short[MagicMix.Block * 2];
+                var block = new short[SoundMixer.Block * 2];
                 var data = new byte[Width * Height * 4];
                 foreach (var theme in Themes.All)
                 {
                     Themes.Use(theme.Id);
                     Paper(bg, small);
-                    var mix = new MagicMix();
-                    var dust = new LetterDust();
+                    var mix = new SoundMixer();
+                    var dust = new LetterEffects();
                     var run = new Rehearsal();
                     int length = 0;
                     for (int n = 0; n < Frames; n++)
@@ -243,10 +243,10 @@ namespace WispDesktop
                                 using (var fade = new SolidBrush(Color.FromArgb((int)(255 * (1 - light)), midnight)))
                                     g.FillRectangle(fade, frame);
                         }
-                        mix.Strike(t, diff > 0, diff < 0, run.Level, run.Strike, MagicMix.Default);
-                        for (int j = 0; j < MagicMix.Rate / (Rate * MagicMix.Block); j++)
+                        mix.Strike(t, diff > 0, diff < 0, run.Level, run.Strike, SoundMixer.Default);
+                        for (int j = 0; j < SoundMixer.Rate / (Rate * SoundMixer.Block); j++)
                         {
-                            mix.Render(block, run.Level, .72, MagicMix.Default);
+                            mix.Render(block, run.Level, .72, SoundMixer.Default);
                             foreach (short value in block)
                                 sound.Write((short)(value * light));
                         }
@@ -257,8 +257,8 @@ namespace WispDesktop
                     }
                 }
             }
-            Starlight.Release();
-            Lumen.Release();
+            EdgeRenderer.Release();
+            GestureClips.Release();
         }
     }
 }

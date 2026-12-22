@@ -8,7 +8,7 @@ namespace WispDesktop
 {
     // A short ribbon anchored to where the pointer actually travelled. The points
     // age in place. There is no floating badge or effect on a stationary hold.
-    internal sealed class DragSilk
+    internal sealed class DragTrail
     {
         const double Tail = .46, Life = .32;
         const int Capacity = 48;
@@ -32,7 +32,7 @@ namespace WispDesktop
             }
         }
 
-        internal DragSilk()
+        internal DragTrail()
         {
             Reset();
         }
@@ -197,7 +197,7 @@ namespace WispDesktop
                         var a = Offset(at, nx * s * spread, ny * s * spread);
                         var b = Offset(at, -nx * s * curl, -ny * s * curl);
                         if (heat > .004)
-                            marks.Design.Drag(marks, new DragSegment {
+                            marks.Design.DrawDragTrail(marks, new DragSegment {
                                 From = prev, To = at, PreviousA = blue, PreviousB = gold, A = a, B = b,
                                 Scale = s, Distance = d, Age = age, Heat = heat, Phase = distance[i] * .67,
                                 Index = i, Accent = m == steps && length > 9 && i % 3 == 1, Released = up >= 0,

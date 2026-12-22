@@ -10,45 +10,54 @@ namespace WispDesktop
     {
         internal override Theme Describe()
         {
-            return new Theme(this,
-                ThemeId.Warlord, "Cinder", "Fiery Warlord", "Stoke the forge.", "Forge burst", 0xFFB668, 0xFFFAF3,
-                0x251918,
-                new[] { "Forge burst", "Ignition", "Live coal", "Rekindle", "Die stamp", "Heat front",
-                        "Struck flint", "Ember trail", "Hot wire", "Updraft", "Fire bridge", "Bronze wings",
-                        "Banked coals" },
+            return new Theme(this, ThemeId.Warlord, "Cinder", "Fiery Warlord", "Stoke the forge.",
+                0xFFB668, 0xFFFAF3, 0x251918,
                 new[] {
-                    "Sustain a flame. Press Enter to fold the fire inward and send the embers rising.",
-                    "A pinpoint of heat catches beside the caret. Deleting leaves a breath of smoke.",
-                    "Copy forms a coal. Paste feeds it air. Wisp never reads the clipboard.",
-                    "The sparks retrace their arc back into the coal.",
-                    "Ctrl+S strikes warm bronze. Check the app itself to confirm the save.",
-                    "A short front of heat sweeps across the destination. Your charge cools at its usual pace.",
-                    "A spark catches. Steel, embers and molten cracks flash at the pointer.",
-                    "The ember fades to charcoal along the oldest part of your path.",
-                    "A smouldering hairline follows the exposed borders of a selection.",
-                    "A narrow draft carries hot flecks with the scroll. Trackpad support varies.",
-                    "A hot coal passes through a seam in the fire.",
-                    "A bronze visor spreads its wings between the icons.",
-                    "Sparks cool behind the pointer. The bronze panel shows example readings."
+                    new Caption(Effect.Letters, "Ignition",
+                                "A pinpoint of heat catches beside the caret. Deleting leaves a breath of smoke."),
+                    new Caption(Effect.Selection, "Hot wire",
+                                "A smouldering hairline follows the exposed borders of a selection."),
+                    new Caption(Effect.Charge, "Forge burst",
+                                "Sustain a flame. Press Enter to fold the fire inward and send the embers rising."),
+                    new Caption(Effect.PointerTrail, "Banked coals",
+                                "Sparks cool behind the pointer. The bronze panel shows example readings."),
+                    new Caption(Effect.Click, "Struck flint",
+                                "A spark catches. Steel, embers and molten cracks flash at the pointer."),
+                    new Caption(Effect.Drag, "Ember trail",
+                                "The ember fades to charcoal along the oldest part of your path."),
+                    new Caption(Effect.Scroll, "Updraft",
+                                "A narrow draft carries hot flecks with the scroll. Trackpad support varies."),
+                    new Caption(Effect.CrossDisplays, "Fire bridge",
+                                "A hot coal passes through a seam in the fire."),
+                    new Caption(Effect.CopyPaste, "Live coal",
+                                "Copy forms a coal. Paste feeds it air. Wisp never reads the clipboard."),
+                    new Caption(Effect.Undo, "Rekindle",
+                                "The sparks retrace their arc back into the coal."),
+                    new Caption(Effect.Save, "Die stamp",
+                                "Ctrl+S strikes warm bronze. Check the app itself to confirm the save."),
+                    new Caption(Effect.SwitchApps, "Heat front",
+                                "A short front of heat sweeps across the destination. Your charge cools at its usual pace."),
+                    new Caption(Effect.Taskbar, "Bronze wings",
+                                "A bronze visor spreads its wings between the icons.")
                 },
                 new VoiceBalance(1.08, 1, .96, 1.07, 1.18, 1.07), 141);
         }
 
         internal override void Prepare() { Warlord.Preheat(); }
 
-        internal override void Edges(EdgeCanvas canvas)
+        internal override void DrawCharge(EdgeCanvas canvas)
         {
             Warlord.Paint(canvas);
         }
 
-        internal override void Letter(Marks m, PointF at, float w, float h, int seed, bool writing,
+        internal override void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,
                                       double u, double amount, bool quiet)
         {
             double a = amount * Marks.Smooth((u + .075) / .18) * (1 - Marks.Smooth((u - .17) / .83));
             Warlord.Letter(m, at.X, at.Y, w, h, seed, writing, u, a, quiet ? .55 : 1);
         }
 
-        internal override void Practice(Marks m, int i, double x, double y, double s, double t, bool light)
+        internal override void DrawPracticeMark(Marks m, int i, double x, double y, double s, double t, bool light)
         {
             var state = m.Target.Save();
             m.Target.TranslateTransform((float)x, (float)y);
@@ -57,40 +66,40 @@ namespace WispDesktop
             m.Target.Restore(state);
         }
 
-        internal override void Gesture(Marks m, Rite kind, double u, double a, float scale)
+        internal override void DrawGesture(Marks m, GestureKind kind, double u, double a, float scale)
         {
             Warlord.Gesture(m, kind, u, a);
         }
 
-        internal override void Switch(Marks m, double half, double reach, double u, double a, bool quiet)
+        internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
         {
             Warlord.Front(m, half, reach, u, a);
         }
 
-        internal override void Highlight(Marks m, Rectangle b, int i, double age, double s,
+        internal override void DrawSelectionLine(Marks m, Rectangle b, int i, double age, double s,
                                          bool reverse, double a)
         {
             double spot = b.Left + (.5 - .5 * Math.Cos(2.35 * age + i * .34)) * b.Width;
             Warlord.Select(m, b, spot, a, s, reverse ? -1 : 1, i == 0);
         }
 
-        internal override void Wake(Marks m, double x, double y, double ox, double oy, double s,
+        internal override void DrawPointerTrail(Marks m, double x, double y, double ox, double oy, double s,
                                     int kind, double u, double a)
         {
             Warlord.Wake(m, x, y, ox, oy, s, kind, u, a);
         }
 
-        internal override void Drag(Marks m, DragSegment p)
+        internal override void DrawDragTrail(Marks m, DragSegment p)
         {
             Warlord.Trail(m, p.From, p.To, p.Scale, p.Distance, p.Age, p.Heat, p.Accent, p.Released);
         }
 
-        internal override void Inlay(Marks m, float length, bool left, double time, bool quiet)
+        internal override void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet)
         {
             Warlord.Inlay(m, length * .48, time, quiet ? .47 : .86, quiet);
         }
 
-        internal override void Panel(Marks m)
+        internal override void DrawPerformanceIcon(Marks m)
         {
             Warlord.Screen(m);
         }
@@ -104,7 +113,7 @@ namespace WispDesktop
             return Rectangle.Empty;
         }
 
-        internal override void Follow(Marks m, double x, double y, double nx, double ny, double tail,
+        internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny, double tail,
                                       double s, double t, double amount, bool page, bool quiet)
         {
             const int line = 0xFF650E;

@@ -19,10 +19,10 @@ namespace WispDesktop
             var info = TrayApp.BookLink(folder);
             if (info.FileName != Path.Combine(folder, "Spellbook.html") || !info.UseShellExecute)
                 return 261;
-            var dust = new LetterDust();
+            var dust = new LetterEffects();
             if (!dust.Area(0).IsEmpty || dust.Active)
                 return 262;
-            var cell = LetterDust.Cell(new Point(-201, 8), 22, 1, 1.5f);
+            var cell = LetterEffects.Cell(new Point(-201, 8), 22, 1, 1.5f);
             if (cell.Location != new Point(-201, -3) || cell.Width != 11)
                 return 263;
             dust.Break(cell, 0, true);
@@ -91,7 +91,7 @@ namespace WispDesktop
                         if (j % 3 == 0)
                         {
                             int px = -5900 + (int)((ink ? j : 160 - j) / 3 * (11 * scale));
-                            dust.Break(LetterDust.Cell(new Point(px, -5800), (int)(22 * scale), 1, scale),
+                            dust.Break(LetterEffects.Cell(new Point(px, -5800), (int)(22 * scale), 1, scale),
                                        now, ink);
                         }
                         var box = dust.Area(now);
@@ -127,7 +127,7 @@ namespace WispDesktop
                                   timings[400], timings[759]));
             log.Add("Synthetic positions only. No user input. Includes deletion and insertion, negative " +
                     "coordinates, jumps, fades, separate modes, bounds and link target.");
-            var trail = new DragSilk();
+            var trail = new DragTrail();
             for (int j = 0; j < 25; j++)
                 trail.Step(new Point(10 + j * 13, 220 - j * 3), 1, j / 60.0, true, j == 0, false);
             var bb = trail.Bounds(.401);

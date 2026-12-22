@@ -21,6 +21,19 @@ namespace WispDesktop
         }
     }
 
+    internal sealed class Caption
+    {
+        internal readonly Effect Id;
+        internal readonly string Name, Note;
+
+        internal Caption(Effect id, string name, string note)
+        {
+            Id = id;
+            Name = name;
+            Note = note;
+        }
+    }
+
     internal sealed class Theme
     {
         internal readonly ThemeId Id;
@@ -32,8 +45,9 @@ namespace WispDesktop
         internal readonly Color Accent, Paper, Ink;
         internal readonly string[] Titles, Notes;
 
-        internal Theme(ThemeDesign design, ThemeId id, string sample, string name, string motto, string release, int accent, int paper, int ink,
-                       string[] titles, string[] notes, VoiceBalance mix = null, int releaseReach = 194)
+        internal Theme(ThemeDesign design, ThemeId id, string sample, string name, string motto,
+                       int accent, int paper, int ink, Caption[] captions, VoiceBalance mix = null,
+                       int releaseReach = 194)
         {
             Design = design;
             Id = id;
@@ -44,14 +58,25 @@ namespace WispDesktop
             ReleaseReach = Math.Max(62, Math.Min(194, releaseReach));
             Name = name;
             Motto = motto;
-            Release = release;
             Accent = Rgb(accent);
             Paper = Rgb(paper);
             Ink = Rgb(ink);
-            if (titles.Length != 13 || notes.Length != titles.Length)
-                throw new ArgumentException("Expected 13 Spellbook entries for " + name);
-            Titles = titles;
-            Notes = notes;
+            int count = EffectPreview.ById.Length;
+            Titles = new string[count];
+            Notes = new string[count];
+            foreach (var entry in captions)
+            {
+                int slot = (int)entry.Id;
+                if (Titles[slot] != null || string.IsNullOrWhiteSpace(entry.Name) ||
+                    string.IsNullOrWhiteSpace(entry.Note))
+                    throw new ArgumentException("Check " + name + " caption for " + entry.Id);
+                Titles[slot] = entry.Name;
+                Notes[slot] = entry.Note;
+            }
+            foreach (var entry in EffectPreview.InOrder)
+                if (Titles[(int)entry.Id] == null)
+                    throw new ArgumentException("Missing " + name + " caption for " + entry.Id);
+            Release = Titles[(int)Effect.Charge];
         }
 
         static Color Rgb(int value)

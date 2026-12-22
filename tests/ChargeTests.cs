@@ -129,11 +129,11 @@ namespace WispDesktop
             Rectangle r = new Rectangle(-1920, 240, 1920, 1200);
             for (int i = 0; i < 4; i++)
             {
-                var band = Aurora.Band(r, i, 1.5f);
+                var band = ChargeDisplay.Band(r, i, 1.5f);
                 if (!r.Contains(band) || band.Contains(-960, 840))
                     return 106;
                 for (int j = 0; j < i; j++)
-                    if (band.IntersectsWith(Aurora.Band(r, j, 1.5f)))
+                    if (band.IntersectsWith(ChargeDisplay.Band(r, j, 1.5f)))
                         return 107;
             }
             using (var pic = new Bitmap(1200, 1200, PixelFormat.Format32bppPArgb)) using (
@@ -147,7 +147,7 @@ namespace WispDesktop
                     var display = new Rectangle(-1793, 123, 1793, 1019);
                     for (int edge = 0; edge < 4; edge++)
                     {
-                        var band = Aurora.Band(display, edge, scale);
+                        var band = ChargeDisplay.Band(display, edge, scale);
                         if (!display.Contains(band) ||
                             Math.Min(band.Height, band.Width) > Math.Ceiling(62 * scale))
                             throw new InvalidOperationException(
@@ -161,9 +161,9 @@ namespace WispDesktop
                     Rectangle window = new Rectangle(0, row * 300, 1200, 300);
                     for (int i = 0; i < 4; i++)
                     {
-                        Rectangle region = Aurora.Band(window, i, 1);
+                        Rectangle region = ChargeDisplay.Band(window, i, 1);
                         g.SetClip(region);
-                        Starlight.Paint(g, region, i, 1, 4.7, stages[row], .71, false);
+                        EdgeRenderer.Paint(g, region, i, 1, 4.7, stages[row], .71, false);
                         g.ResetClip();
                     }
                     if (pic.GetPixel(512, row * 300 + 120).ToArgb() !=
@@ -186,8 +186,8 @@ namespace WispDesktop
                 {
                     int index = n % 4;
                     // Exercise negative monitor coordinates and DPI scaling.
-                    var region = Aurora.Band(new Rectangle(-8000, -6000, 840, 500), index, 1.25f);
-                    Starlight.Paint(layer.Begin(region), region, index, 1.25f, n * .038, (n + 1) / 112.0, .7,
+                    var region = ChargeDisplay.Band(new Rectangle(-8000, -6000, 840, 500), index, 1.25f);
+                    EdgeRenderer.Paint(layer.Begin(region), region, index, 1.25f, n * .038, (n + 1) / 112.0, .7,
                                     n % 8 >= 4);
                     layer.Present(region);
                     if (!layer.Displayed)

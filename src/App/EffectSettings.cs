@@ -9,7 +9,7 @@ namespace WispDesktop
 {
     // The tray and the native Spellbook share these same switches. There is
     // no browser-to-desktop bridge, config server or additional process.
-    internal sealed class MagicOptions : IDisposable
+    internal sealed class EffectSettings : IDisposable
     {
         internal static readonly string[] Names = { "Whisper", "Arcane", "Unleashed" };
         internal readonly ToolStripMenuItem sound, keys, hum, cast, dust, battery, motion;
@@ -81,11 +81,11 @@ namespace WispDesktop
         internal int Mask
         {
             get {
-                int parts = (keys.Checked ? MagicMix.Keys : 0) | (hum.Checked ? MagicMix.Air : 0) |
-                            (cast.Checked ? MagicMix.Cast : 0) | (dust.Checked ? MagicMix.Erase : 0) |
-                            (pointer.Checked ? MagicMix.Pointer : 0) |
-                            (shortcuts.Checked ? MagicMix.Shortcuts : 0);
-                return parts == 0 ? 0 : parts | (Mix == 0 ? MagicMix.Mist : Mix == 2 ? MagicMix.Halo : 0);
+                int parts = (keys.Checked ? SoundMixer.Keys : 0) | (hum.Checked ? SoundMixer.Air : 0) |
+                            (cast.Checked ? SoundMixer.Cast : 0) | (dust.Checked ? SoundMixer.Erase : 0) |
+                            (pointer.Checked ? SoundMixer.Pointer : 0) |
+                            (shortcuts.Checked ? SoundMixer.Shortcuts : 0);
+                return parts == 0 ? 0 : parts | (Mix == 0 ? SoundMixer.Mist : Mix == 2 ? SoundMixer.Halo : 0);
             }
         }
         double nextCheck, blockedUntil;
@@ -98,7 +98,7 @@ namespace WispDesktop
 
         IntPtr audioOwner;
 
-        internal MagicOptions(ContextMenuStrip menu, Preferences saved, ToolStripMenuItem old, Action notify)
+        internal EffectSettings(ContextMenuStrip menu, Preferences saved, ToolStripMenuItem old, Action notify)
         {
             prefs = saved;
             changed = notify;

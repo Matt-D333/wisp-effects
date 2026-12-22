@@ -155,7 +155,7 @@ namespace WispDesktop
             if (!Current(dst) || Native.GetForegroundWindow() != dst.owner)
                 return false;
             IntPtr current;
-            if (Grimoire.ProtectedInput(dst.owner, out current) ||
+            if (InteractionEffects.ProtectedInput(dst.owner, out current) ||
                 (dst.child != IntPtr.Zero && current != dst.child) ||
                 !AllowsGeometry(element, AutomationElement.FocusedElement) ||
                 (dst.expected != null && !SelectionGlow.Matches(dst.expected, element.GetRuntimeId())))
@@ -288,7 +288,7 @@ namespace WispDesktop
                 if (!SameField(dst, live))
                     return;
             }
-            dst.cell = LetterDust.Cell(mid, b.Height, b.Width, Native.Scale(panel));
+            dst.cell = LetterEffects.Cell(mid, b.Height, b.Width, Native.Scale(panel));
         }
     }
 }

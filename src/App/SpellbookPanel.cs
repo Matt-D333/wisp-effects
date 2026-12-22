@@ -12,7 +12,7 @@ namespace WispDesktop
     // are refreshed on activation so changes from the tray stay in sync.
     internal class SpellbookPanel : Folio
     {
-        readonly MagicOptions options;
+        readonly EffectSettings options;
         readonly ToolStripMenuItem pause;
         readonly FocusRules rules;
         readonly List<Action> refresh = new List<Action>();
@@ -38,7 +38,7 @@ namespace WispDesktop
         string target = "";
         int selected;
 
-        internal SpellbookPanel(MagicOptions config, EffectGroup[] groups, ToolStripMenuItem paused,
+        internal SpellbookPanel(EffectSettings config, EffectGroup[] groups, ToolStripMenuItem paused,
                                 FocusRules policy, Action open, Action reset)
             : base("Wisp  ·  Settings", 556, 580)
         {
@@ -106,7 +106,7 @@ namespace WispDesktop
             for (int i = 0; i < mixes.Length; i++)
             {
                 int id = i;
-                mixes[i] = ActionButton(sound, MagicOptions.MixNames[i], 195 + i * 105, 0, 99,
+                mixes[i] = ActionButton(sound, EffectSettings.MixNames[i], 195 + i * 105, 0, 99,
                                         delegate { ChooseVoice(id); });
             }
             volume = Copy(sound, "", 0, 47, 125, 30);
@@ -506,7 +506,7 @@ namespace WispDesktop
             volume.Text = "Volume   " + options.Volume + "%";
             string audio = options.SoundLabel(stage.Failed);
             status.Text = (paused ? "Paused" : Themes.Current.Name) + "    ·    " +
-                          (options.AutoQuiet ? "Whisper (auto)" : MagicOptions.Names[options.Mode]) +
+                          (options.AutoQuiet ? "Whisper (auto)" : EffectSettings.Names[options.Mode]) +
                           "    ·    " + audio;
         }
 

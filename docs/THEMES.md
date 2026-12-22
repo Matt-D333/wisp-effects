@@ -36,7 +36,7 @@ Each image opens the corresponding replay. Wisp reacts to **Ctrl+S** while your 
 
 [Practice](../src/App/Practice.cs) counts printable keystrokes. Desktop input uses activity notifications, which can arrive at a different rate. [Charge](../src/Effects/Charge.cs) combines typing speed and duration. Nine pulses and enough remaining energy arm Enter. Backspace or Delete lets the light fade without adding charge. Shift+Enter leaves it unspent.
 
-[The edge renderer](../src/Drawing/Starlight.cs) carries the shape and rhythm of the last charged frame into the release. New light can gather while the last release fades.
+[The edge renderer](../src/Drawing/EdgeRenderer.cs) carries the shape and rhythm of the last charged frame into the release. New light can gather while the last release fades.
 
 ## Silent navigation
 

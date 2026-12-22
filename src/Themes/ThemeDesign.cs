@@ -15,22 +15,22 @@ namespace WispDesktop
         internal virtual double InlayInterval { get { return 0; } }
         internal virtual bool HoldLastFrame { get { return true; } }
 
-        internal abstract void Band(Starlight.SilkBand strip, Graphics target, Rectangle rect, int side,
+        internal abstract void DrawChargeBand(EdgeRenderer.SilkBand strip, Graphics target, Rectangle rect, int side,
                                     float scale, double phase, double energy, double beat, bool quiet,
                                     double release);
-        internal abstract void Letter(Marks m, PointF at, float w, float h, int seed, bool writing,
+        internal abstract void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,
                                       double u, double amount, bool quiet);
-        internal abstract void Practice(Marks m, int slot, double x, double y, double size,
+        internal abstract void DrawPracticeMark(Marks m, int slot, double x, double y, double size,
                                         double turn, bool light);
-        internal abstract void Switch(Marks m, double half, double reach, double u, double opacity, bool quiet);
-        internal abstract void Select(Graphics target, Rectangle[] boxes, double age, double amount,
+        internal abstract void DrawAppSwitch(Marks m, double half, double reach, double u, double opacity, bool quiet);
+        internal abstract void DrawSelection(Graphics target, Rectangle[] boxes, double age, double amount,
                                       float scale, bool reverse);
-        internal abstract void Drag(Marks m, DragSegment path);
-        internal abstract void Follow(Marks m, double x, double y, double nx, double ny,
+        internal abstract void DrawDragTrail(Marks m, DragSegment path);
+        internal abstract void DrawCaretMovement(Marks m, double x, double y, double nx, double ny,
                                       double tail, double s, double t, double amount, bool page, bool quiet);
-        internal abstract void Inlay(Marks m, float length, bool left, double time, bool quiet);
-        internal virtual void Rail(Graphics g, float width, bool quiet) {}
-        internal abstract void Panel(Marks m);
+        internal abstract void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet);
+        internal virtual void DrawTaskbarLine(Graphics g, float width, bool quiet) {}
+        internal abstract void DrawPerformanceIcon(Marks m);
 
         // Either a packed frame sequence or a brush supplies quick gestures.
         // Renderers never get a window handle or the contents of an editor.

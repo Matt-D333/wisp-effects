@@ -54,7 +54,7 @@ namespace WispDesktop
             g.DrawLine(pen, tip, h - 1.27f * s, tip, h + 1.27f * s);
         }
 
-        internal override void Select(Graphics g, Rectangle[] boxes, double age, double amount,
+        internal override void DrawSelection(Graphics g, Rectangle[] boxes, double age, double amount,
                                       float scale, bool reverse)
         {
             using (var pen = new Pen(Color.White)) using (var spark = new SolidBrush(Color.White))

@@ -53,8 +53,8 @@ namespace WispDesktop
                 nib.Width = .67f * s;
                 g.DrawLine(nib, left, y, end, y);
             }
-            Magic.Glow(g, end, y, .49f * h, Color.FromArgb(137, 92, 252), .44 * k);
-            Magic.Twinkle(g, end, y, s * (float)(2.15 + 1.5 * Math.Sin(3.14 * t)), k, true, true,
+            EffectBrush.Glow(g, end, y, .49f * h, Color.FromArgb(137, 92, 252), .44 * k);
+            EffectBrush.Twinkle(g, end, y, s * (float)(2.15 + 1.5 * Math.Sin(3.14 * t)), k, true, true,
                           (int)(6 + 54 * t));
             int count = quiet ? 4 : 10;
             for (int j = 0; j < count; j++)
@@ -67,7 +67,7 @@ namespace WispDesktop
                 float py = (float)(y - h * ((.26 + .82 * b) * (1 - f) + .085 * Math.Sin(7 * c + 4 * f)));
                 if (j == 1)
                 {
-                    Magic.Twinkle(g, px, py, s * 1.98f, k * .89, false, true, 12 + (int)(63 * t));
+                    EffectBrush.Twinkle(g, px, py, s * 1.98f, k * .89, false, true, 12 + (int)(63 * t));
                     continue;
                 }
                 float d = (float)((.97 + .88 * a) * s * (1 - .37 * f));
@@ -78,7 +78,7 @@ namespace WispDesktop
             }
         }
 
-        internal override void Letter(Marks m, PointF at, float w, float h, int salt, bool writing,
+        internal override void DrawLetters(Marks m, PointF at, float w, float h, int salt, bool writing,
                                       double t, double brightness, bool quiet)
         {
             var g = m.Target;
@@ -93,8 +93,8 @@ namespace WispDesktop
             double flash = brightness * Ramp((t + .045) / .105) * (1 - Ramp((t - .04) / .30));
             if (flash > .012)
             {
-                Magic.Glow(g, at.X, at.Y, h * .68f, Color.FromArgb(122, 55, 236), .46 * flash);
-                Magic.Glow(g, at.X, at.Y, h * .29f, Color.FromArgb(255, 198, 104), .57 * flash);
+                EffectBrush.Glow(g, at.X, at.Y, h * .68f, Color.FromArgb(122, 55, 236), .46 * flash);
+                EffectBrush.Glow(g, at.X, at.Y, h * .29f, Color.FromArgb(255, 198, 104), .57 * flash);
             }
             int count = quiet ? 20 : 44;
             for (int j = 0; j < count; j++)
@@ -125,7 +125,7 @@ namespace WispDesktop
                 float r = (float)(s * (.45 + 1.08 * x) * (.96 - .55 * progress));
                 if (j % 13 == 0)
                 {
-                    Magic.Twinkle(g, px, py, s * (float)(1.05 + 2.1 * x - .4 * progress), op,
+                    EffectBrush.Twinkle(g, px, py, s * (float)(1.05 + 2.1 * x - .4 * progress), op,
                                   j % 2 == 0, true, (int)(76 * c + progress * 38));
                 }
                 else

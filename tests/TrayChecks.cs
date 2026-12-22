@@ -220,7 +220,7 @@ namespace WispDesktop
             using (var app = new TrayApp(file))
             {
                 var o = app.options;
-                if (o.Mode != 1 || o.Volume != 35 || o.Enabled || o.Mask != MagicMix.Default || o.Started ||
+                if (o.Mode != 1 || o.Volume != 35 || o.Enabled || o.Mask != SoundMixer.Default || o.Started ||
                     !o.motion.Checked || o.battery.Checked)
                     return 576;
                 o.Listen((IntPtr)8, 1, true, true, false, .8, .75);
@@ -233,7 +233,7 @@ namespace WispDesktop
                 o.battery.PerformClick();
                 o.motion.PerformClick();
                 o.SetVolume(73);
-                if (!o.Enabled || !o.Strong || o.Mask != (MagicMix.Keys | MagicMix.Cast | MagicMix.Mist))
+                if (!o.Enabled || !o.Strong || o.Mask != (SoundMixer.Keys | SoundMixer.Cast | SoundMixer.Mist))
                     return 578;
                 o.keys.PerformClick();
                 o.cast.PerformClick();
@@ -255,7 +255,7 @@ namespace WispDesktop
                 o.shortcuts.PerformClick();
                 o.mixes[2].PerformClick();
                 if (o.Mask !=
-                    (MagicMix.Keys | MagicMix.Cast | MagicMix.Halo | MagicMix.Pointer | MagicMix.Shortcuts))
+                    (SoundMixer.Keys | SoundMixer.Cast | SoundMixer.Halo | SoundMixer.Pointer | SoundMixer.Shortcuts))
                     return 595;
                 app.focusRules.Change("practice-editor", 1);
                 app.thread.PerformClick();
@@ -264,8 +264,8 @@ namespace WispDesktop
             {
                 var o = app.options;
                 if (o.Mode != 2 || o.Volume != 73 || !o.Enabled || !o.battery.Checked || o.motion.Checked ||
-                    o.Mask != (MagicMix.Keys | MagicMix.Cast | MagicMix.Halo | MagicMix.Pointer |
-                               MagicMix.Shortcuts) ||
+                    o.Mask != (SoundMixer.Keys | SoundMixer.Cast | SoundMixer.Halo | SoundMixer.Pointer |
+                               SoundMixer.Shortcuts) ||
                     app.focusRules.Rule("practice-editor") != 1)
                     return 580;
                 var now = DateTime.UtcNow;
@@ -284,7 +284,7 @@ namespace WispDesktop
                 if (!app.pause.Checked)
                     return 583;
                 app.RestoreDefaults();
-                if (o.Mode != 1 || o.Enabled || o.Mask != MagicMix.Default || !app.pause.Checked ||
+                if (o.Mode != 1 || o.Enabled || o.Mask != SoundMixer.Default || !app.pause.Checked ||
                     o.Volume != 35 || !app.thread.Checked || app.focusRules.Rule("practice-editor") != 0)
                     return 584;
                 app.pause.PerformClick();
@@ -317,13 +317,13 @@ namespace WispDesktop
                     panel.Page(1);
                     panel.mixes[2].PerformClick();
                     if (o.Mix != 2 || o.Enabled || o.Started ||
-                        panel.stage.Mask != (MagicMix.All | MagicMix.Halo))
+                        panel.stage.Mask != (SoundMixer.All | SoundMixer.Halo))
                         return 596;
                     panel.mixes[1].PerformClick();
-                    if (o.Mix != 1 || o.Started || panel.stage.Mask != MagicMix.All)
+                    if (o.Mix != 1 || o.Started || panel.stage.Mask != SoundMixer.All)
                         return 597;
                     panel.mixes[0].PerformClick();
-                    if (o.Mix != 0 || panel.stage.Mask != MagicMix.Default || o.Started)
+                    if (o.Mix != 0 || panel.stage.Mask != SoundMixer.Default || o.Started)
                         return 598;
                     o.sound.Checked = true;
                     panel.UpdateView();

@@ -16,7 +16,7 @@ namespace WispDesktop
     {
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem legacy = new ToolStripMenuItem();
-        internal readonly MagicOptions Options;
+        internal readonly EffectSettings Options;
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Timer poll = new Timer { Interval = 900 };
         readonly ThemeTile[] cards = new ThemeTile[Themes.All.Length];
@@ -62,7 +62,7 @@ namespace WispDesktop
                 BackColor = paper;
                 ForeColor = pale;
             }
-            Options = new MagicOptions(menu, draft, legacy, delegate {});
+            Options = new EffectSettings(menu, draft, legacy, delegate {});
             Options.Refresh(0);
             Options.Switching += Stop;
             var logo = Copy(this, "Wisp", 56, 10, 96, 47);
@@ -164,7 +164,7 @@ namespace WispDesktop
             for (int i = 0; i < modes.Length; i++)
             {
                 int v = i;
-                modes[i] = Key(this, MagicOptions.Names[i], delegate {
+                modes[i] = Key(this, EffectSettings.Names[i], delegate {
                     Stop();
                     Options.Select(v);
                     RefreshChoices();
