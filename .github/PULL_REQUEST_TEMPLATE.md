@@ -11,4 +11,4 @@ Describe the interaction and the difference someone should notice.
 
 ## Evidence and limitations
 
-For visual changes, include a synthetic example and display scale. Omit real typing, personal paths, preferences and screenshots of other apps.
+For visual changes, include a synthetic example and display scale. Omit names of testers, personal context, real typing, private paths, preferences and screenshots of other apps. Check attachments for identifying metadata.

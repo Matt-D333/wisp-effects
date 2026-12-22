@@ -2,9 +2,9 @@
 
 Five [themes](THEMES.md) share one release. Try each one on [the same line of text](https://matt-d333.github.io/wisp-effects/). The checks below help us decide when the Windows preview is ready for a stable release.
 
-## Tried on a second PC
+## Checked in 2.0.0
 
-Wisp 2.0.0 downloaded, opened and reacted to typing on a second Windows laptop. This was a brief check. The Windows version and display scale were unconfirmed.
+Download, launch and typing effects passed a brief check on two Windows setups. Coverage by Windows version and display scale remains unconfirmed.
 
 ## Still to test
 

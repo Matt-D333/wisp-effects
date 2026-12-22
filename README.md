@@ -79,7 +79,7 @@ To **remove Wisp**, quit the app, restore your previous cursors if you changed t
 <details>
 <summary>Build Wisp or contribute</summary>
 
-I built Wisp with help from Codex.
+I built Wisp with OpenAI Codex. I designed the interactions and tested how they felt on Windows. Codex wrote the implementation and automated tests.
 
 The desktop overlay uses C# and Win32. A C++ renderer creates animation clips at build time. [Follow a keystroke](docs/ARCHITECTURE.md) from a timing pulse to a spark and a sound.
 

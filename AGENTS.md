@@ -32,6 +32,14 @@ The audit flags selected APIs and file changes. Review actual data flow as well.
 Get explicit maintainer approval before adding network access, clipboard access,
 input hooks, text reading or any other new capability.
 
+## What belongs in public
+
+Report the behaviour, test conditions, result and limits. Leave out personal
+stories, relationships, unrelated projects, device owners and private chat.
+Check commits, pull requests, release notes and media metadata as well as the
+source. Use the approved project credit and a GitHub no-reply address for
+maintainer commits. Keep other people's identities private unless they opt in.
+
 ## Before a pull request
 
 - Keep one concern per PR and make small commits. Explain what changed and what you verified.

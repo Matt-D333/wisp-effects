@@ -2,6 +2,8 @@
 
 **Trying it for the first time?** A short report is useful. Describe what you did, what you noticed and what you expected. For an effect that feels distracting, name the app, display scale, light or dark background and which intensity you chose. Use an empty document for any screenshots and crop out the rest of your screen.
 
+Keep public examples anonymous. Describe the behaviour and relevant settings. Omit names, personal stories, unrelated projects and identifying details from reports, commits, media and release notes.
+
 Use [the private reporting instructions](SECURITY.md) for security concerns.
 
 ## Changing code or artwork
