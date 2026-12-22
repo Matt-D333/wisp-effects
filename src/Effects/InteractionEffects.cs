@@ -141,25 +141,25 @@ namespace WispDesktop
         }
 
         readonly Chords chords;
-        readonly WheelRush rush = new WheelRush();
-        internal readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
+        readonly ScrollMotion scrollMotion = new ScrollMotion();
+        internal readonly ToolStripMenuItem copyPaste, undo, save, switchApps, scroll, crossDisplays, deletions;
 
-        internal void ConfigurePad(Buttons mouse, ToolStripMenuItem reading = null)
+        internal void ConfigurePad(Buttons mouse, ToolStripMenuItem caretMovement = null)
         {
             Action refreshPad = delegate
             {
-                mouse.SetPad(rain.Checked || (reading != null && reading.Checked));
+                mouse.SetPad(scroll.Checked || (caretMovement != null && caretMovement.Checked));
             };
             refreshPad();
-            if (reading != null)
-                reading.CheckedChanged += delegate
+            if (caretMovement != null)
+                caretMovement.CheckedChanged += delegate
                 {
                     refreshPad();
                 };
-            rain.CheckedChanged += delegate
+            scroll.CheckedChanged += delegate
             {
                 refreshPad();
-                rush.Reset();
+                scrollMotion.Reset();
                 mouse.TakeScroll();
                 foreach (var f in live)
                     if (f.kind == GestureKind.Scroll)
@@ -174,7 +174,7 @@ namespace WispDesktop
         internal ToolStripMenuItem[] Effects
         {
             get {
-                return new[] { transfer, rewind, seal, rift, rain, gate, erase };
+                return new[] { copyPaste, undo, save, switchApps, scroll, crossDisplays, deletions };
             }
         }
         bool tourPending;
@@ -187,23 +187,23 @@ namespace WispDesktop
             art = GestureClips.Shared;
             live = new[] { new Flash(art, 1), new Flash(art, 2), new Flash(art, 3) };
             crystal = new Flash(art, 4);
-            transfer = prefs.Option(menu, "Arcane transfer    Ctrl+C / V", true);
-            rewind = prefs.Option(menu, "Time reversal    Ctrl+Z", true);
-            seal = prefs.Option(menu, "Golden seal    Ctrl+S", true);
-            rift = prefs.Option(menu, "Teleport    Alt+Tab", true);
-            rain = prefs.Option(menu, "Meteor shower    Scroll", true);
-            gate = prefs.Option(menu, "Portals    Cross monitors", true);
-            erase = prefs.Option(menu, "Backspace sparks", true);
             // Keep the original preference keys stable when the labels evolve.
+            copyPaste = prefs.Option(menu, "Arcane transfer    Ctrl+C / V", true);
+            undo = prefs.Option(menu, "Time reversal    Ctrl+Z", true);
+            save = prefs.Option(menu, "Golden seal    Ctrl+S", true);
+            switchApps = prefs.Option(menu, "Teleport    Alt+Tab", true);
+            scroll = prefs.Option(menu, "Meteor shower    Scroll", true);
+            crossDisplays = prefs.Option(menu, "Portals    Cross monitors", true);
+            deletions = prefs.Option(menu, "Backspace sparks", true);
             Previews = new ToolStripMenuItem("Preview on desktop");
             menu.Items.Add(Previews);
-            var tourItem = new ToolStripMenuItem("All seven spells", null, delegate {
+            var tourItem = new ToolStripMenuItem("All seven actions", null, delegate {
                 if (resume != null)
                     resume();
                 tourPending = true;
             });
             Previews.DropDownItems.Add(tourItem);
-            one = new ToolStripMenuItem("One spell");
+            one = new ToolStripMenuItem("One action");
             Previews.DropDownItems.Add(one);
             var items = Effects;
             for (int i = 0; i < items.Length; i++)
@@ -228,7 +228,7 @@ namespace WispDesktop
             {
                 var item = entries[i];
                 int preview = (int)scenes[i];
-                item.Text = item == erase ? "Backspace / Delete" : EffectPreview.ById[preview].Name;
+                item.Text = item == deletions ? EffectNames.Deletions : EffectPreview.ById[preview].Name;
                 item.ShowShortcutKeys = actions[i].Length > 0;
                 item.ShortcutKeyDisplayString = actions[i];
                 item.ToolTipText = style.Titles[preview] + "   " + style.Notes[preview];
@@ -240,9 +240,9 @@ namespace WispDesktop
         int Enabled
         {
             get {
-                return (transfer.Checked ? Chords.Copy | Chords.Paste : 0) |
-                       (rewind.Checked ? Chords.Undo : 0) | (seal.Checked ? Chords.Save : 0) |
-                       (rift.Checked ? Chords.Switch : 0) | (erase.Checked || HearErase ? Chords.Erase : 0);
+                return (copyPaste.Checked ? Chords.Copy | Chords.Paste : 0) |
+                       (undo.Checked ? Chords.Undo : 0) | (save.Checked ? Chords.Save : 0) |
+                       (switchApps.Checked ? Chords.Switch : 0) | (deletions.Checked || HearErase ? Chords.Erase : 0);
             }
         }
 
@@ -321,11 +321,11 @@ namespace WispDesktop
         readonly Flash crystal;
         PanelMetric screen;
         Point mouse;
-        double last, refresh, lastGate = -1, nextDemo;
+        double last, refresh, lastCrossing = -1, nextDemo;
         int demo;
         double switchDue = -1;
         bool active, tracking;
-        readonly Flickers flicker = new Flickers();
+        readonly EditAndSwitchOverlays overlays = new EditAndSwitchOverlays();
         // Sample only the foreground editor, after the application's edit. Geometry
         // is transient. Nothing here decodes keyboard packets or asks for text.
         readonly CaretLocator locator = new CaretLocator();
@@ -341,10 +341,10 @@ namespace WispDesktop
         }
         Rectangle previousCell;
 
-        void CancelDust()
+        void CancelEdits()
         {
             locator.Cancel();
-            flicker.EndErase();
+            overlays.EndEdits();
             erasingIn = IntPtr.Zero;
             lookup = lastPress = lastEmission = -1;
             previousCell = Rectangle.Empty;
@@ -378,22 +378,22 @@ namespace WispDesktop
                     {
                         var part = cell;
                         part.X += (int)Math.Round((double)distance * k / n);
-                        flicker.Crumble(part, now - k * .012, writing);
+                        overlays.ShowEdit(part, now - k * .012, writing);
                     }
                 }
             }
-            flicker.Crumble(cell, now, writing);
+            overlays.ShowEdit(cell, now, writing);
             previousCell = cell;
             lastEmission = now;
         }
 
-        void TrackDust(IntPtr focus, double t, bool pressed, bool held, bool inkOn, bool pulse)
+        void TrackEdits(IntPtr focus, double t, bool pressed, bool held, bool inkOn, bool pulse)
         {
-            bool eraseNow = erase.Checked && (pressed || held);
+            bool eraseNow = deletions.Checked && (pressed || held);
             bool typeNow = inkOn && pulse && !pressed && !held;
             bool request = eraseNow || typeNow;
-            if (erasingIn != IntPtr.Zero && (focus != erasingIn || !(writing ? inkOn : erase.Checked)))
-                CancelDust();
+            if (erasingIn != IntPtr.Zero && (focus != erasingIn || !(writing ? inkOn : deletions.Checked)))
+                CancelEdits();
             if (request)
             {
                 if (erasingIn == IntPtr.Zero || writing != typeNow)
@@ -423,7 +423,7 @@ namespace WispDesktop
                 if (r.blocked)
                 {
                     Blocked = true;
-                    CancelDust();
+                    CancelEdits();
                     return;
                 }
                 if (!r.cell.IsEmpty)
@@ -440,8 +440,8 @@ namespace WispDesktop
             }
             if (t > expires)
             {
-                if (!flicker.Erasing)
-                    CancelDust();
+                if (!overlays.ShowingEdits)
+                    CancelEdits();
                 return;
             }
             if (held && lookup < 0)
@@ -453,7 +453,7 @@ namespace WispDesktop
             if (blockedField)
             {
                 Blocked = true;
-                CancelDust();
+                CancelEdits();
                 return;
             }
             bool native = !cell.IsEmpty;
@@ -471,7 +471,7 @@ namespace WispDesktop
         internal bool Busy
         {
             get {
-                return active || demo != 0 || flicker.Busy || erasingIn != IntPtr.Zero || switchDue >= 0 ||
+                return active || demo != 0 || overlays.Busy || erasingIn != IntPtr.Zero || switchDue >= 0 ||
                        chords.Switching;
             }
         }
@@ -485,10 +485,10 @@ namespace WispDesktop
             return held || chords.Deleting;
         }
 
-        internal bool RiftEnabled
+        internal bool AppSwitchEnabled
         {
             get {
-                return rift.Checked;
+                return switchApps.Checked;
             }
         }
         internal bool Switching
@@ -513,7 +513,7 @@ namespace WispDesktop
         internal bool RedirectedPointer(bool clickWaiting, bool scrollWaiting)
         {
             // With all keyboard effects off, only check Tab for an outstanding pointer effect.
-            return (clickWaiting || (scrollWaiting && rain.Checked)) && Enabled == 0 && chords.TabDown;
+            return (clickWaiting || (scrollWaiting && scroll.Checked)) && Enabled == 0 && chords.TabDown;
         }
 
         internal void ApplySwitches(ref InputFrame input)
@@ -536,12 +536,12 @@ namespace WispDesktop
             Erasing = Blocked = false;
             foreach (var x in live)
                 x.Stop();
-            flicker.Stop();
+            overlays.Stop();
             switchDue = -1;
-            CancelDust();
+            CancelEdits();
             crystal.Stop();
             chords.Clear(sampled);
-            rush.Reset();
+            scrollMotion.Reset();
             active = tracking = false;
             screen = new PanelMetric();
             demo = 0;
@@ -584,13 +584,13 @@ namespace WispDesktop
         }
 
         static readonly GestureKind[] tour = { GestureKind.Copy, GestureKind.Paste,   GestureKind.Undo, GestureKind.Save,
-                                        GestureKind.SwitchApps,   GestureKind.Scroll, GestureKind.CrossDisplays,   GestureKind.CopyOrb };
+                                        GestureKind.SwitchApps,   GestureKind.Scroll, GestureKind.CrossDisplays,   GestureKind.CopyHold };
 
         internal static double DemoSpacing(GestureKind kind)
         {
             return kind == GestureKind.Copy  ? 1.21
                    : kind == GestureKind.SwitchApps  ? .47
-                   : kind == GestureKind.CopyOrb ? .55
+                   : kind == GestureKind.CopyHold ? .55
                                         : GestureClips.Duration(kind) + .12;
         }
 
@@ -605,7 +605,7 @@ namespace WispDesktop
                 selected = 0;
                 nextDemo = t;
                 crystal.Stop();
-                flicker.Stop();
+                overlays.Stop();
                 foreach (Flash x in live)
                     x.Stop();
             }
@@ -616,7 +616,7 @@ namespace WispDesktop
             if (kind == GestureKind.Copy)
             {
                 p.X -= (int)(68 * screen.scale);
-                crystal.Start(GestureKind.CopyOrb, p, screen.scale, t + .48, 0);
+                crystal.Start(GestureKind.CopyHold, p, screen.scale, t + .48, 0);
             }
             if (kind == GestureKind.Paste)
             {
@@ -624,9 +624,9 @@ namespace WispDesktop
                 p.X += (int)(68 * screen.scale);
             }
             if (kind == GestureKind.SwitchApps)
-                flicker.Open(screen, t);
-            else if (kind == GestureKind.CopyOrb)
-                flicker.Example(p, screen.scale, t);
+                overlays.ShowAppSwitch(screen, t);
+            else if (kind == GestureKind.CopyHold)
+                overlays.Example(p, screen.scale, t);
             else
                 Cast(kind, p, screen.scale, t, kind == GestureKind.Scroll ? 1 : 0);
             nextDemo = t + DemoSpacing(kind);
@@ -654,15 +654,15 @@ namespace WispDesktop
                     Stop();
                     return;
                 }
-                if (changed && tracking && visible && gate.Checked && t - lastGate > .25 && t - last < .14)
+                if (changed && tracking && visible && crossDisplays.Checked && t - lastCrossing > .25 && t - last < .14)
                 {
                     Point at;
                     int dir;
                     if (Crossing(screen.bounds, m.bounds, mouse, pt, out at, out dir))
                     {
                         Cast(GestureKind.CrossDisplays, at, Math.Min(m.scale, screen.scale), t, dir);
-                        lastGate = t;
-                        SoundCue = Accent.Portal;
+                        lastCrossing = t;
+                        SoundCue = Accent.CrossDisplays;
                     }
                 }
                 screen = m;
@@ -671,13 +671,13 @@ namespace WispDesktop
             mouse = pt;
             last = t;
             tracking = true;
-            Erasing = (erase.Checked || HearErase) && ((commands & Chords.Erase) != 0 || input.deleting);
+            Erasing = (deletions.Checked || HearErase) && ((commands & Chords.Erase) != 0 || input.deleting);
             float scale = screen.scale * (Strong && !subtle ? 1.12f : 1f);
             if ((commands & Chords.Copy) != 0)
             {
                 SoundCue = Accent.Copy;
                 Cast(GestureKind.Copy, pt, scale, t, 0);
-                crystal.Start(GestureKind.CopyOrb, pt, scale, t + .401, 0);
+                crystal.Start(GestureKind.CopyHold, pt, scale, t + .401, 0);
             }
             if ((commands & Chords.Paste) != 0)
             {
@@ -689,7 +689,7 @@ namespace WispDesktop
             if ((commands & Chords.Undo) != 0)
             {
                 SoundCue = Accent.Undo;
-                field.Rewind(pt, scale, t);
+                field.UndoTrail(pt, scale, t);
                 Cast(GestureKind.Undo, pt, scale, t, 0);
             }
             if ((commands & Chords.Save) != 0)
@@ -701,22 +701,22 @@ namespace WispDesktop
                 switchDue = t + .018;
             if (switchDue >= 0 && t >= switchDue)
             {
-                if (t - switchDue < .12 && rift.Checked && !chords.Switching)
+                if (t - switchDue < .12 && switchApps.Checked && !chords.Switching)
                 {
-                    SoundCue = Accent.Switch;
-                    flicker.Open(PanelMetric.Measure(Native.MonitorFromWindow(focus, 2)), t);
+                    SoundCue = Accent.SwitchApps;
+                    overlays.ShowAppSwitch(PanelMetric.Measure(Native.MonitorFromWindow(focus, 2)), t);
                 }
                 switchDue = -1;
             }
-            TrackDust(focus, t, input.ErasePulse, input.deleting, inkOn, inkPulse && commands == 0);
-            int dirRain = rain.Checked ? rush.Add(delta, t) : 0;
-            if (dirRain != 0)
+            TrackEdits(focus, t, input.ErasePulse, input.deleting, inkOn, inkPulse && commands == 0);
+            int scrollDirection = scroll.Checked ? scrollMotion.Add(delta, t) : 0;
+            if (scrollDirection != 0)
             {
                 if (SoundCue == Accent.None)
                     SoundCue = Accent.Scroll;
-                Cast(GestureKind.Scroll, pt, scale, t, dirRain);
+                Cast(GestureKind.Scroll, pt, scale, t, scrollDirection);
             }
-            else if (delta != 0 && rain.Checked)
+            else if (delta != 0 && scroll.Checked)
             {
                 // A moving pointer can leave the original scroll layer behind.
                 // Follow only while fresh scroll input is arriving.
@@ -728,7 +728,7 @@ namespace WispDesktop
                     }
             }
             Preview(t);
-            flicker.Render(t, subtle);
+            overlays.Render(t, subtle);
             active = false;
             foreach (var x in live)
             {
@@ -757,7 +757,7 @@ namespace WispDesktop
         public void Dispose()
         {
             locator.Cancel();
-            flicker.Dispose();
+            overlays.Dispose();
             crystal.Dispose();
             foreach (var x in live)
                 x.Dispose();

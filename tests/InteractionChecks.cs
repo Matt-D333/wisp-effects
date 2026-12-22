@@ -26,39 +26,39 @@ namespace WispDesktop
                 bool down = false;
                 Func<int, short> keys = code => (short)(down && key == code ? -32768 : 0);
                 using (var menu = new ContextMenuStrip())
-                using (var book = new InteractionEffects(menu, new Preferences(null, null), null, keys))
+                using (var interactions = new InteractionEffects(menu, new Preferences(null, null), null, keys))
                 using (var rhythm = new Rhythm(on => true, keys))
                 {
                     var input = new InputFrame();
                     rhythm.Listen(true);
-                    book.Collect(ref input);
+                    interactions.Collect(ref input);
                     down = true;
                     rhythm.Activity();
-                    book.Collect(ref input);
+                    interactions.Collect(ref input);
                     if (input.commands != Chords.Erase || !input.deleting || rhythm.Take() != 0 ||
                         rhythm.TakeInk() || input.PointerOnly().ErasePulse)
                         throw new InvalidOperationException("Erase key leaked into typing or desktop effects");
 
                     var cell = new Rectangle(42, 52, 11, 20);
                     var focus = (IntPtr)7;
-                    book.TrackDust(focus, 0, input.ErasePulse, input.deleting, true, false);
-                    book.backoff = 1; // Use only the supplied cell, never a real editor.
-                    book.Emit(cell, .020);
-                    book.Collect(ref input);
-                    book.Emit(cell, .042);
-                    if (book.LatestLetter != cell || book.lastEmission != .020 || input.ErasePulse)
+                    interactions.TrackEdits(focus, 0, input.ErasePulse, input.deleting, true, false);
+                    interactions.backoff = 1; // Use only the supplied cell, never a real editor.
+                    interactions.Emit(cell, .020);
+                    interactions.Collect(ref input);
+                    interactions.Emit(cell, .042);
+                    if (interactions.LatestLetter != cell || interactions.lastEmission != .020 || input.ErasePulse)
                         throw new InvalidOperationException("A stationary caret replayed one deletion");
 
                     rhythm.TakeActivity();
                     rhythm.Activity();
                     input.activity = rhythm.TakeActivity();
-                    book.Collect(ref input);
-                    book.TrackDust(focus, .070, input.ErasePulse, input.deleting, true, false);
-                    book.Emit(cell, .080);
-                    if (book.lastEmission != .080 || book.LatestLetter != cell || rhythm.Take() != 0)
+                    interactions.Collect(ref input);
+                    interactions.TrackEdits(focus, .070, input.ErasePulse, input.deleting, true, false);
+                    interactions.Emit(cell, .080);
+                    if (interactions.lastEmission != .080 || interactions.LatestLetter != cell || rhythm.Take() != 0)
                         throw new InvalidOperationException("A repeated deletion at the same cell was lost");
-                    book.erase.Checked = false;
-                    book.ApplySwitches(ref input);
+                    interactions.deletions.Checked = false;
+                    interactions.ApplySwitches(ref input);
                     if (input.ErasePulse || input.deleting)
                         throw new InvalidOperationException("A disabled erasure survived the settings change");
                     down = false;
@@ -72,7 +72,7 @@ namespace WispDesktop
         internal static int TestPacing(string path)
         {
             using (var menu = new ContextMenuStrip()) using (
-                var book = new InteractionEffects(
+                var interactions = new InteractionEffects(
                     menu, new Preferences(null, null),
                     null)) using (var timer = new System.Windows.Forms
                                                   .Timer()) using (var proc = Process.GetCurrentProcess())
@@ -99,37 +99,37 @@ namespace WispDesktop
                         previous = t;
                         if (t < 3.6)
                         {
-                            int dir = book.rush.Add(t < 1.8 ? 120 : -120, t);
+                            int dir = interactions.scrollMotion.Add(t < 1.8 ? 120 : -120, t);
                             if (dir != 0)
                             {
-                                book.Cast(GestureKind.Scroll, hub, 1.5f, t, dir);
+                                interactions.Cast(GestureKind.Scroll, hub, 1.5f, t, dir);
                                 bolts++;
                             }
                             if (!saved && t >= .92)
                             {
-                                book.Cast(GestureKind.Save, hub, 1.5f, t, 0);
+                                interactions.Cast(GestureKind.Save, hub, 1.5f, t, 0);
                                 saved = true;
                             }
                             if (t == 0)
-                                book.crystal.Start(GestureKind.CopyOrb, hub, 1.5f, t + .2, 0);
+                                interactions.crystal.Start(GestureKind.CopyHold, hub, 1.5f, t + .2, 0);
                         }
                         bool exists = false;
-                        book.active = false;
-                        foreach (var x in book.live)
+                        interactions.active = false;
+                        foreach (var x in interactions.live)
                         {
                             x.Render(t, false);
-                            book.active |= x.span != 0;
+                            interactions.active |= x.span != 0;
                             if (x.kind == GestureKind.Save && x.span > 0)
                                 exists = true;
                         }
                         if (saved && t > 1.37 && t < .92 + GestureClips.Duration(GestureKind.Save) - .01 && !exists)
                             failure = 211;
-                        book.crystal.Render(t, false);
+                        interactions.crystal.Render(t, false);
                         load.Add((watch.Elapsed.TotalSeconds - now) * 1000);
                         if (t < 4.6)
                             return;
-                        if (book.Busy || book.crystal.panel.Displayed || book.live[0].panel.Displayed ||
-                            book.live[1].panel.Displayed || book.live[2].panel.Displayed)
+                        if (interactions.Busy || interactions.crystal.panel.Displayed || interactions.live[0].panel.Displayed ||
+                            interactions.live[1].panel.Displayed || interactions.live[2].panel.Displayed)
                             failure = 212;
                         timer.Stop();
                         Application.ExitThread();
@@ -167,30 +167,30 @@ namespace WispDesktop
         internal static int TestEveryday(string dir)
         {
             using (var menu = new ContextMenuStrip()) using (
-                var testBook = new InteractionEffects(menu, new Preferences(null, null), null))
+                var testInteractions = new InteractionEffects(menu, new Preferences(null, null), null))
             {
-                if (testBook.Enabled != 63 || !testBook.rain.Checked || !testBook.gate.Checked)
+                if (testInteractions.Enabled != 63 || !testInteractions.scroll.Checked || !testInteractions.crossDisplays.Checked)
                     return 192;
-                testBook.transfer.PerformClick();
-                testBook.seal.PerformClick();
-                if (testBook.Enabled != 52)
+                testInteractions.copyPaste.PerformClick();
+                testInteractions.save.PerformClick();
+                if (testInteractions.Enabled != 52)
                     return 193;
-                testBook.rift.PerformClick();
-                testBook.rewind.PerformClick();
-                testBook.erase.PerformClick();
-                if (testBook.Enabled != 0)
+                testInteractions.switchApps.PerformClick();
+                testInteractions.undo.PerformClick();
+                testInteractions.deletions.PerformClick();
+                if (testInteractions.Enabled != 0)
                     return 194;
                 for (int step = 0; step < 6; step++)
                 {
                     int direction = step % 3 == 2 ? 1 : -1;
-                    testBook.Cast(GestureKind.Scroll, Point.Empty, 1.5f, step, direction);
-                    var active = testBook.live[0];
+                    testInteractions.Cast(GestureKind.Scroll, Point.Empty, 1.5f, step, direction);
+                    var active = testInteractions.live[0];
                     if (active.kind != GestureKind.Scroll || active.dir != direction ||
                         active.mirror != (direction < 0))
                         return 224;
-                    testBook.Cast(GestureKind.Scroll, new Point(100, 100), 1.5f, step + .18, -direction);
+                    testInteractions.Cast(GestureKind.Scroll, new Point(100, 100), 1.5f, step + .18, -direction);
                     int activeShowers = 0;
-                    foreach (var f in testBook.live)
+                    foreach (var f in testInteractions.live)
                         if (f.kind == GestureKind.Scroll && f.span > 0)
                             activeShowers++;
                     if (activeShowers != 1 || active.dir != -direction ||
@@ -199,90 +199,90 @@ namespace WispDesktop
                     if (active.center != new Point(100, 100) || active.mirror != (direction > 0))
                         return 356;
                 }
-                testBook.Stop();
-                testBook.chords.Sample(0, false, false);
-                testBook.chords.Sample(Chords.Switch, true, false);
-                if (!testBook.chords.Switching)
+                testInteractions.Stop();
+                testInteractions.chords.Sample(0, false, false);
+                testInteractions.chords.Sample(Chords.Switch, true, false);
+                if (!testInteractions.chords.Switching)
                     return 251;
-                testBook.flicker.Open(
+                testInteractions.overlays.ShowAppSwitch(
                     new PanelMetric { bounds = new Rectangle(-9900, -9400, 1280, 900), scale = 1 }, 0);
-                if (!testBook.Busy)
+                if (!testInteractions.Busy)
                     return 252;
-                testBook.active = true;
-                testBook.Stop();
-                if (testBook.Busy || testBook.chords.Switching || testBook.live[0].span != 0)
+                testInteractions.active = true;
+                testInteractions.Stop();
+                if (testInteractions.Busy || testInteractions.chords.Switching || testInteractions.live[0].span != 0)
                     return 195;
             }
             using (var menu = new ContextMenuStrip()) using (
-                var book = new InteractionEffects(menu, new Preferences(null, null), null))
+                var interactions = new InteractionEffects(menu, new Preferences(null, null), null))
             {
                 var virtualPanel =
                     new PanelMetric { bounds = new Rectangle(-9000, -8900, 1280, 900),
                                       work = new Rectangle(-9000, -8900, 1280, 900), scale = 1.5f };
-                var host = book.Previews;
+                var host = interactions.Previews;
                 // Verify the exact update path from the typing and Backspace signals.
                 // Never poll a physical keyboard or point the test at a real app.
                 IntPtr testFocus = new IntPtr(7);
                 var glyph = new Rectangle(-5100, -4300, 12, 25);
-                book.TrackDust(testFocus, 0, false, false, true, true);
-                if (!book.writing || book.erasingIn != testFocus || !book.Busy || !book.LatestLetter.IsEmpty)
+                interactions.TrackEdits(testFocus, 0, false, false, true, true);
+                if (!interactions.writing || interactions.erasingIn != testFocus || !interactions.Busy || !interactions.LatestLetter.IsEmpty)
                     return 292;
-                book.Emit(glyph, .033);
-                if (book.LatestLetter.Left != glyph.Left - 12 || book.LatestLetter.Bottom != glyph.Bottom)
+                interactions.Emit(glyph, .033);
+                if (interactions.LatestLetter.Left != glyph.Left - 12 || interactions.LatestLetter.Bottom != glyph.Bottom)
                     return 293;
-                double when = book.lastEmission;
-                book.Emit(glyph, .045);
-                if (book.lastEmission != when)
+                double when = interactions.lastEmission;
+                interactions.Emit(glyph, .045);
+                if (interactions.lastEmission != when)
                     return 294;
-                book.TrackDust(testFocus, .060, true, true, true, false);
-                if (book.writing || !book.LatestLetter.IsEmpty)
+                interactions.TrackEdits(testFocus, .060, true, true, true, false);
+                if (interactions.writing || !interactions.LatestLetter.IsEmpty)
                     return 295;
-                book.Emit(glyph, .093);
-                if (book.LatestLetter != glyph)
+                interactions.Emit(glyph, .093);
+                if (interactions.LatestLetter != glyph)
                     return 296;
-                book.TrackDust(new IntPtr(8), .10, false, false, true, false);
-                if (book.Busy || !book.LatestLetter.IsEmpty || book.flicker.Erasing)
+                interactions.TrackEdits(new IntPtr(8), .10, false, false, true, false);
+                if (interactions.Busy || !interactions.LatestLetter.IsEmpty || interactions.overlays.ShowingEdits)
                     return 297;
-                book.TrackDust(testFocus, .2, false, false, false, true);
-                if (book.Busy)
+                interactions.TrackEdits(testFocus, .2, false, false, false, true);
+                if (interactions.Busy)
                     return 298;
-                book.TrackDust(testFocus, .21, false, false, true, true);
-                book.TrackDust(testFocus, .42, false, false, true, false);
-                if (book.Busy)
+                interactions.TrackEdits(testFocus, .21, false, false, true, true);
+                interactions.TrackEdits(testFocus, .42, false, false, true, false);
+                if (interactions.Busy)
                     return 299;
-                book.Stop();
+                interactions.Stop();
                 var single = (ToolStripMenuItem)host.DropDownItems[host.DropDownItems.Count - 1];
                 if (single.DropDownItems.Count != 7)
                     return 203;
-                if (!book.transfer.ShowShortcutKeys ||
-                    book.transfer.ShortcutKeyDisplayString != "Ctrl+C / Ctrl+V" ||
-                    book.transfer.ShortcutKeys != Keys.None || book.transfer.ToolTipText.Length < 40)
+                if (!interactions.copyPaste.ShowShortcutKeys ||
+                    interactions.copyPaste.ShortcutKeyDisplayString != "Ctrl+C / Ctrl+V" ||
+                    interactions.copyPaste.ShortcutKeys != Keys.None || interactions.copyPaste.ToolTipText.Length < 40)
                     return 208;
-                var flags = book.Enabled;
+                var flags = interactions.Enabled;
                 for (int i = 0; i < 7; i++)
                 {
-                    book.screen = virtualPanel;
+                    interactions.screen = virtualPanel;
                     single.DropDownItems[i].PerformClick();
-                    if (book.selected != (i == 0 ? 1 : i + 2) || book.Enabled != flags)
+                    if (interactions.selected != (i == 0 ? 1 : i + 2) || interactions.Enabled != flags)
                         return 204;
-                    book.Preview(0);
-                    if (book.selected != 0)
+                    interactions.Preview(0);
+                    if (interactions.selected != 0)
                         return 205;
-                    if (i == 3   ? !book.flicker.RiftActive
-                        : i == 6 ? !book.flicker.Erasing
-                                 : book.live[0].kind != tour[i == 0 ? 0 : i + 1])
+                    if (i == 3   ? !interactions.overlays.AppSwitchActive
+                        : i == 6 ? !interactions.overlays.ShowingEdits
+                                 : interactions.live[0].kind != tour[i == 0 ? 0 : i + 1])
                         throw new InvalidOperationException(
                             "Spell preview did not start the requested effect" + " at index " + i);
                     if (i == 0)
                     {
-                        book.Preview(1.23);
-                        if (book.live[0].kind != GestureKind.Paste || book.live[0].span == 0 ||
-                            book.crystal.span != 0)
+                        interactions.Preview(1.23);
+                        if (interactions.live[0].kind != GestureKind.Paste || interactions.live[0].span == 0 ||
+                            interactions.crystal.span != 0)
                             throw new InvalidOperationException("Copy preview did not transition to scatter");
                     }
-                    if (book.demo != 0)
+                    if (interactions.demo != 0)
                         return 207;
-                    book.Stop();
+                    interactions.Stop();
                 }
             }
             Chords c = new Chords();
@@ -318,7 +318,7 @@ namespace WispDesktop
             c.Poll(0);
             if (c.Take() != 0)
                 return 177;
-            var w = new WheelRush();
+            var w = new ScrollMotion();
             if (w.Add(120, 0) != -1 || w.Add(120, .04) != 0 || w.Add(-1, .05) != 1 || w.Add(0, .1) != 0)
                 return 178;
             if (w.Add(-120, .41) != 1 || w.Add(-120, .427) != 0 || w.Add(1, .53) != -1)
@@ -361,7 +361,7 @@ namespace WispDesktop
             using (var f = new Field())
             {
                 f.Stroke(new Point(0, 1), new Point(80, 1), 1, 1, .01, false);
-                if (f.Rewind(new Point(86, 1), 1, 1.09) < 3 || f.Rewind(new Point(86, 1), 1, 1.1) != 0)
+                if (f.UndoTrail(new Point(86, 1), 1, 1.09) < 3 || f.UndoTrail(new Point(86, 1), 1, 1.1) != 0)
                     return 187;
                 p = new Point(86, 1);
                 if (f.Area(1.12, p, 1).IsEmpty || !f.Area(1.75, p, 1).IsEmpty)

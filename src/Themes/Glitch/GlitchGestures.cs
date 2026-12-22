@@ -504,7 +504,7 @@ namespace WispDesktop
                 Cascade(m, u, a);
             else if (kind == GestureKind.CrossDisplays)
                 Handoff(m, u, a);
-            else if (kind == GestureKind.CopyOrb)
+            else if (kind == GestureKind.CopyHold)
                 Packet(m, 9, -9, .67, u, a);
             else if (kind == GestureKind.Save)
                 Interlock(m, u, a);

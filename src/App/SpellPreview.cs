@@ -107,9 +107,9 @@ namespace WispDesktop
             case 0:
                 return Accent.Click;
             case 5:
-                return Accent.Silk;
+                return Accent.Drag;
             case 6:
-                return Accent.Switch;
+                return Accent.SwitchApps;
             case 7:
                 return Accent.Selection;
             case 8:
@@ -121,7 +121,7 @@ namespace WispDesktop
             case 11:
                 return Accent.Scroll;
             case 12:
-                return Accent.Portal;
+                return Accent.CrossDisplays;
             default:
                 return Accent.None;
             }

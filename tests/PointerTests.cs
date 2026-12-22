@@ -57,7 +57,7 @@ namespace WispDesktop
                     int seen = 0;
                     for (int k = 0; k < EffectBrush.SpellCount; k++)
                     {
-                        int id = f.NextRune();
+                        int id = f.NextClickVariant();
                         if (id == prev || id < 0 || id >= EffectBrush.SpellCount || (seen & (1 << id)) != 0)
                             return 51;
                         seen |= 1 << id;

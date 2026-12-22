@@ -214,10 +214,10 @@ namespace WispDesktop
                 using (var app = new TrayApp(path, new Rhythm(on => true, k => 0), mouse, guard))
                 {
                     IntPtr top = (IntPtr)42, child = (IntPtr)43;
-                    app.letters.Checked = app.book.Effects[6].Checked = false;
+                    app.newLetters.Checked = app.interactions.Effects[6].Checked = false;
                     app.options.sound.Checked = app.options.keys.Checked = true;
                     app.Destination(top, .01, false, false);
-                    app.aurora.Simulate(.02, 4);
+                    app.chargeDisplay.Simulate(.02, 4);
                     var keptLayout = app.inlay.SeedLayout();
                     var data = new InputFrame { pulses = 2, activity = true, wheel = 120, primary = click };
                     if (!app.options.Enabled || app.Approve(top, child, false, .03, ref data) ||
@@ -241,7 +241,7 @@ namespace WispDesktop
                                       data.pulses);
                     if (full)
                         return;
-                    if (data.Keys || app.aurora.Busy || app.book.Busy || app.options.Started)
+                    if (data.Keys || app.chargeDisplay.Busy || app.interactions.Busy || app.options.Started)
                         throw new InvalidOperationException(name + " retained text, light or sound");
                     app.PlayCue(top, .06, data, Accent.Copy);
                     if (app.options.Started)
@@ -253,7 +253,7 @@ namespace WispDesktop
                         guard.Finish(sent, Verdict.Safe);
                         app.Approve(top, child, false, .42, ref data);
                     }
-                    if (data.Keys || app.aurora.Busy || app.options.Started)
+                    if (data.Keys || app.chargeDisplay.Busy || app.options.Started)
                         throw new InvalidOperationException(name + " replayed a rejected batch");
                 }
             }

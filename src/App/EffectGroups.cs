@@ -30,42 +30,46 @@ namespace WispDesktop
 
         void GroupEffects(ToolStripMenuItem monitor)
         {
-            shimmer.Tag = "Selection needs Drag trail";
-            starfall.Tag = "Enter needs typing charge";
-            shuffle.Tag = "Variations need Clicks";
+            textSelection.Tag = "Selection needs Drag trail";
+            releaseOnEnter.Tag = "Enter needs typing charge";
+            varyClicks.Tag = "Variations need Clicks";
+            var desktop = new EffectGroup("Desktop", taskbarArtwork);
+            desktop.Menu.DropDownItems.Add(monitor);
             groups = new[] {
-                new EffectGroup("Typing magic", letters, book.erase, reading, shimmer, typing, starfall),
-                new EffectGroup("Cursor magic", trail, rings, shuffle, thread, book.rain, book.gate),
-                new EffectGroup("Spell magic", book.transfer, book.rewind, book.seal, book.rift),
-                new EffectGroup("Desktop", gild)
+                new EffectGroup("Typing magic", newLetters, interactions.deletions, caretMovement,
+                                textSelection, chargeWhileTyping, releaseOnEnter),
+                new EffectGroup(EffectNames.Cursor, pointerTrail, clicks, varyClicks, dragTrail,
+                                interactions.scroll, interactions.crossDisplays),
+                new EffectGroup(EffectNames.Shortcuts, interactions.copyPaste, interactions.undo,
+                                interactions.save, interactions.switchApps),
+                desktop
             };
             foreach (var group in groups)
                 menu.Items.Add(group.Menu);
-            groups[3].Menu.DropDownItems.Add(monitor);
         }
 
         void ThemeLabels()
         {
             var style = Themes.Current;
-            book.Describe(style);
-            letters.Text = "New letters";
-            shimmer.Text = EffectPreview.ById[(int)Effect.Selection].Name;
-            typing.Text = "Charge while typing";
-            starfall.Text = "Release on Enter";
-            trail.Text = EffectPreview.ById[(int)Effect.PointerTrail].Name;
-            rings.Text = EffectPreview.ById[(int)Effect.Click].Name;
-            shuffle.Text = "Vary each click";
-            thread.Text = EffectPreview.ById[(int)Effect.Drag].Name;
-            gild.Text = EffectPreview.ById[(int)Effect.Taskbar].Name;
-            letters.ToolTipText = style.Notes[(int)Effect.Letters];
-            shimmer.ToolTipText = style.Notes[(int)Effect.Selection] + " Requires Drag trail in Cursor magic.";
-            typing.ToolTipText = style.Notes[(int)Effect.Charge];
-            starfall.ToolTipText = style.Release + ". Requires Charge while typing.";
-            trail.ToolTipText = style.Notes[(int)Effect.PointerTrail];
-            rings.ToolTipText = style.Notes[(int)Effect.Click];
-            shuffle.ToolTipText = "Vary the shape of successive clicks. Requires Clicks.";
-            thread.ToolTipText = style.Notes[(int)Effect.Drag];
-            gild.ToolTipText = style.Notes[(int)Effect.Taskbar];
+            interactions.Describe(style);
+            newLetters.Text = EffectNames.NewLetters;
+            textSelection.Text = EffectPreview.ById[(int)Effect.Selection].Name;
+            chargeWhileTyping.Text = EffectNames.Charge;
+            releaseOnEnter.Text = EffectNames.Release;
+            pointerTrail.Text = EffectPreview.ById[(int)Effect.PointerTrail].Name;
+            clicks.Text = EffectPreview.ById[(int)Effect.Click].Name;
+            varyClicks.Text = "Vary each click";
+            dragTrail.Text = EffectPreview.ById[(int)Effect.Drag].Name;
+            taskbarArtwork.Text = EffectPreview.ById[(int)Effect.Taskbar].Name;
+            newLetters.ToolTipText = style.Notes[(int)Effect.Letters];
+            textSelection.ToolTipText = style.Notes[(int)Effect.Selection] + " Requires Drag trail in Cursor magic.";
+            chargeWhileTyping.ToolTipText = style.Notes[(int)Effect.Charge];
+            releaseOnEnter.ToolTipText = style.Release + ". Requires Charge while typing.";
+            pointerTrail.ToolTipText = style.Notes[(int)Effect.PointerTrail];
+            clicks.ToolTipText = style.Notes[(int)Effect.Click];
+            varyClicks.ToolTipText = "Vary the shape of successive clicks. Requires Clicks.";
+            dragTrail.ToolTipText = style.Notes[(int)Effect.Drag];
+            taskbarArtwork.ToolTipText = style.Notes[(int)Effect.Taskbar];
         }
     }
 }

@@ -358,7 +358,7 @@ namespace WispDesktop
                 Scroll(m, u, a);
             else if (kind == GestureKind.CrossDisplays)
                 Cross(m, u, a);
-            else if (kind == GestureKind.CopyOrb)
+            else if (kind == GestureKind.CopyHold)
             {
                 double angle = -1.37 + .24 * Math.Sin(8 * u);
                 m.Petal(8, -7, 7.4, 1.68, angle + .94, a, true);

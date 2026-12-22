@@ -14,6 +14,7 @@ namespace WispDesktop
     {
         sealed class Headless : Studio
         {
+            internal Headless(bool practiceOnly = false) : base(practiceOnly, practiceOnly) {}
             protected override bool ShowWithoutActivation
             {
                 get {
@@ -101,6 +102,13 @@ namespace WispDesktop
             }
             Require(peak >= .999 && releases == 3 && !r.ReplayActive,
                     "matched replay, peak " + peak + ", releases " + releases);
+            using (var practice = new Headless(true))
+            {
+                string path = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".preferences");
+                Require(practice.Controls["Desktop"].Text == "Done" && !practice.Options.Enabled &&
+                        !practice.Stage.AudioStarted && !practice.Accept(path, DialogResult.OK) &&
+                        !File.Exists(path) && practice.TakeLease() == null, "practice can start or save");
+            }
             using (var studio = new Headless())
             {
                 studio.StartPosition = FormStartPosition.Manual;

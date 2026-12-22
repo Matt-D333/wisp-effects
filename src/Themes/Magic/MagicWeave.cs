@@ -8,7 +8,7 @@ namespace WispDesktop
 {
     internal static partial class EdgeRenderer
     {
-        internal sealed partial class SilkBand
+        internal sealed partial class ChargeBand
         {
             const int V = 0, B = 1, G = 2, I = 3, M = 4, W = 5, D = 6;
             static readonly int[][] dyes = Palette();
@@ -34,7 +34,7 @@ namespace WispDesktop
             readonly Action<int> weave;
             Braid braid;
 
-            internal SilkBand()
+            internal ChargeBand()
             {
                 weave = Weave;
             }
@@ -181,7 +181,7 @@ namespace WispDesktop
                                      offsetSin = new double[10], offsetCos = new double[10];
             static readonly double[] bendCos = new double[15], bendSin = new double[15];
 
-            static SilkBand()
+            static ChargeBand()
             {
                 for (int i = 0; i < bendCos.Length; i++)
                 {

@@ -65,8 +65,8 @@ namespace WispDesktop
                     for (int k = 0; k < 4; k++)
                         dust.Break(new Rectangle(1012 - k * 27, 71, 26, 52), .015 + .048 * k);
                     dust.Paint(g, .218, false);
-                    EdgeRenderer.Rift(g, new Rectangle(0, 173, 1120, 48), 1.8f, .32, false);
-                    EdgeRenderer.Rift(g, new Rectangle(0, 243, 1120, 48), 1.8f, .54, false);
+                    EdgeRenderer.DrawAppSwitch(g, new Rectangle(0, 173, 1120, 48), 1.8f, .32, false);
+                    EdgeRenderer.DrawAppSwitch(g, new Rectangle(0, 243, 1120, 48), 1.8f, .54, false);
                     g.Restore(sv);
                 }
                 sheet.Save(Path.Combine(folder, "Motion-proof.png"), ImageFormat.Png);
@@ -105,23 +105,23 @@ namespace WispDesktop
                 return 239;
             var panel = new PanelMetric { bounds = new Rectangle(-9000, -7000, 3840, 2160),
                                           work = new Rectangle(-9000, -7000, 3840, 2088), scale = 1.5f };
-            var band = EdgeRenderer.RiftBox(panel.bounds, panel.scale);
+            var band = EdgeRenderer.AppSwitchBounds(panel.bounds, panel.scale);
             if (band.Width != 3840 || band.Height > 40 || !panel.bounds.Contains(band))
                 return 240;
-            using (var flash = new Flickers())
+            using (var flash = new EditAndSwitchOverlays())
             {
-                flash.Open(panel, 0);
+                flash.ShowAppSwitch(panel, 0);
                 flash.Example(new Point(-7000, -5100), panel.scale, 0);
                 for (int i = 0; i < 25; i++)
                 {
                     double t = i / 60.0;
                     flash.Render(t, false);
-                    if (flash.RiftActive != (t < EdgeRenderer.RiftTime))
+                    if (flash.AppSwitchActive != (t < EdgeRenderer.AppSwitchDuration))
                         return 242;
                 }
                 if (flash.Busy)
                     return 243;
-                flash.Open(panel, 2);
+                flash.ShowAppSwitch(panel, 2);
                 flash.Example(start, 1.2f, 2);
                 flash.Stop();
                 if (flash.Busy)
@@ -162,15 +162,15 @@ namespace WispDesktop
             using (var window = new Layer("Wisp isolated drag test"))
             {
                 Point at = new Point(-6150, -6050);
-                f.silk.Step(at, 1.5f, 0, true, true, false);
+                f.dragTrail.Step(at, 1.5f, 0, true, true, false);
                 at.Offset(48, 3);
-                f.silk.Step(at, 1.5f, .082, true, false, false);
+                f.dragTrail.Step(at, 1.5f, .082, true, false, false);
                 if (!TrayApp.ShowField(f, window, .082, at, 1.5f) || !window.Displayed)
                     return 253;
-                f.silk.Step(at, 1.5f, .16, false, false, false);
+                f.dragTrail.Step(at, 1.5f, .16, false, false, false);
                 if (!TrayApp.ShowField(f, window, .16, at, 1.5f) || !window.Displayed)
                     return 254;
-                f.silk.Step(at, 1.5f, .495, false, false, false);
+                f.dragTrail.Step(at, 1.5f, .495, false, false, false);
                 if (!TrayApp.ShowField(f, window, .495, at, 1.5f) || window.Displayed || f.Active)
                     return 255;
                 report.Add("Isolated drag with regular trail and click wisps off clears its layer.");

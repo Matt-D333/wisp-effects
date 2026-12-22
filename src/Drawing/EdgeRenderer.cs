@@ -33,7 +33,7 @@ namespace WispDesktop
         // sample the curve along its long axis. This keeps fine subpixel threads
         // even on UHD and avoids hundreds of intersecting GDI+ paths per frame.
         [ThreadStatic]
-        static SilkBand wide, tall;
+        static ChargeBand wide, tall;
 
         internal static void Release()
         {
@@ -49,7 +49,7 @@ namespace WispDesktop
             }
         }
 
-        internal sealed partial class SilkBand : IDisposable
+        internal sealed partial class ChargeBand : IDisposable
         {
             int[] px;
             int stride, rows, limit, depth, step, basePixel, jump;
@@ -161,7 +161,7 @@ namespace WispDesktop
         // Window handles, GDI and present calls stay on the tray's UI thread.
         internal sealed class Perimeter : IDisposable
         {
-            readonly SilkBand[] canvas = { new SilkBand(), new SilkBand(), new SilkBand(), new SilkBand() };
+            readonly ChargeBand[] canvas = { new ChargeBand(), new ChargeBand(), new ChargeBand(), new ChargeBand() };
             readonly Rectangle[] strips = new Rectangle[4];
             readonly Action<int> worker;
             double clock, charge, beat, release;
@@ -269,11 +269,11 @@ namespace WispDesktop
                                    double beat, bool subtle, double release = 0, ThemeId? sample = null)
         {
             bool horizontal = (edge & 1) == 0;
-            var flow = horizontal ? (wide ?? (wide = new SilkBand())) : (tall ?? (tall = new SilkBand()));
+            var flow = horizontal ? (wide ?? (wide = new ChargeBand())) : (tall ?? (tall = new ChargeBand()));
             DrawBand(g, flow, band, edge, scale, t, level, beat, subtle, release, sample);
         }
 
-        static void DrawBand(Graphics g, SilkBand flow, Rectangle band, int edge, float scale, double t,
+        static void DrawBand(Graphics g, ChargeBand flow, Rectangle band, int edge, float scale, double t,
                              double level, double beat, bool subtle, double release, ThemeId? sample = null)
         {
             if (level < .012 || band.Width <= 0 || band.Height <= 0)

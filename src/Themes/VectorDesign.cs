@@ -9,7 +9,7 @@ namespace WispDesktop
     internal abstract class VectorDesign : ThemeDesign
     {
         internal sealed override VectorDesign Vectors { get { return this; } }
-        internal sealed override void DrawChargeBand(EdgeRenderer.SilkBand strip, Graphics target, Rectangle area,
+        internal sealed override void DrawChargeBand(EdgeRenderer.ChargeBand strip, Graphics target, Rectangle area,
                                            int side, float scale, double phase, double energy, double beat,
                                            bool quiet, double release)
         {

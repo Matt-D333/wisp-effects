@@ -12,6 +12,18 @@ namespace WispDesktop
         CrossDisplays, Taskbar, PointerTrail
     }
 
+    // These individual switches also appear on the Sound page. The preview
+    // pairs writing with deletion and charging with release.
+    internal static class EffectNames
+    {
+        internal const string NewLetters = "New letters";
+        internal const string Deletions = "Backspace / Delete";
+        internal const string Charge = "Charge while typing";
+        internal const string Release = "Release on Enter";
+        internal const string Cursor = "Cursor magic";
+        internal const string Shortcuts = "Spell magic";
+    }
+
     internal sealed class EffectPreview
     {
         internal readonly Effect Id;

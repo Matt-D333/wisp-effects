@@ -12,7 +12,7 @@ namespace WispDesktop
         {
             if (kind == GestureKind.Copy)
                 g.ScaleTransform(-1, 1);
-            if (kind != GestureKind.Copy && kind != GestureKind.Paste && kind != GestureKind.CopyOrb)
+            if (kind != GestureKind.Copy && kind != GestureKind.Paste && kind != GestureKind.CopyHold)
                 Project(m, kind, u, a, scale);
             if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
                 Seed(m, (int)kind - (int)GestureKind.Click1, u, a);
@@ -21,12 +21,12 @@ namespace WispDesktop
             else if (kind == GestureKind.Save)
                 Knot(m, u, a);
             else if (kind == GestureKind.Undo)
-                Rewind(m, u, a);
+                UndoTrail(m, u, a);
             else if (kind == GestureKind.Scroll)
                 Helix(m, u, a);
             else if (kind == GestureKind.CrossDisplays)
                 Mirrors(m, u, a);
-            else if (kind == GestureKind.CopyOrb)
+            else if (kind == GestureKind.CopyHold)
             {
                 double t = 2.5 * u + .8;
                 Prism(m, 0, -1.5 * Math.Sin(4 * t), 6.4 + .51 * Math.Cos(7 * t), t, .89 + .37 * u, .87 * a);
@@ -250,7 +250,7 @@ namespace WispDesktop
             }
         }
 
-        static void Rewind(Marks m, double u, double a)
+        static void UndoTrail(Marks m, double u, double a)
         {
             double collapse = EdgeCanvas.Smooth((u - .43) / .53);
             double turn = .91 - 3.21 * u - .69 * collapse;

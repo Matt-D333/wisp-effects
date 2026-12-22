@@ -7,7 +7,7 @@ namespace WispDesktop
 {
     internal static partial class EdgeRenderer
     {
-        internal sealed partial class SilkBand
+        internal sealed partial class ChargeBand
         {
             // Blend two premultiplied pairs in parallel. An exact byte alpha is
             // preserved at both endpoints, without relying on unsafe pointer code.

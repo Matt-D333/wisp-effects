@@ -12,7 +12,7 @@ namespace WispDesktop
         internal override bool HoldLastFrame { get { return false; } }
         internal override VectorDesign Vectors { get { return null; } }
 
-        internal override void DrawChargeBand(EdgeRenderer.SilkBand flow, Graphics g, Rectangle band, int edge,
+        internal override void DrawChargeBand(EdgeRenderer.ChargeBand flow, Graphics g, Rectangle band, int edge,
                                     float scale, double t, double level, double beat, bool subtle, double release)
         {
             bool horizontal = (edge & 1) == 0;

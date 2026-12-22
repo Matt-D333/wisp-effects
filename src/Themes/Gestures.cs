@@ -53,8 +53,8 @@ namespace WispDesktop
 
         internal static Rectangle Bounds(GestureKind kind, Point center, float scale, int direction)
         {
-            int w = kind == GestureKind.Scroll ? 34 : kind == GestureKind.CrossDisplays ? 86 : kind == GestureKind.CopyOrb ? 32 : 72;
-            int h = kind == GestureKind.Scroll ? 101 : kind == GestureKind.CrossDisplays ? 55 : kind == GestureKind.CopyOrb ? 32 : 72;
+            int w = kind == GestureKind.Scroll ? 34 : kind == GestureKind.CrossDisplays ? 86 : kind == GestureKind.CopyHold ? 32 : 72;
+            int h = kind == GestureKind.Scroll ? 101 : kind == GestureKind.CrossDisplays ? 55 : kind == GestureKind.CopyHold ? 32 : 72;
             bool turn = (GestureClips.Angle(kind, direction) & 1) != 0;
             int x = (int)Math.Ceiling((turn ? h : w) * scale) + 2,
                 y = (int)Math.Ceiling((turn ? w : h) * scale) + 2;

@@ -10,15 +10,15 @@ namespace WispDesktop
     // Alt+Tab paints only a narrow strip on the destination display.
     internal static partial class EdgeRenderer
     {
-        internal const double RiftTime = .215;
+        internal const double AppSwitchDuration = .215;
 
-        internal static Rectangle RiftBox(Rectangle screen, float dpi)
+        internal static Rectangle AppSwitchBounds(Rectangle screen, float dpi)
         {
             int h = Math.Min(screen.Height, (int)Math.Ceiling(26 * dpi));
             return new Rectangle(screen.Left, screen.Top + (screen.Height - h) / 2, screen.Width, h);
         }
 
-        internal static void Rift(Graphics g, Rectangle strip, float dpi, double u, bool quiet)
+        internal static void DrawAppSwitch(Graphics g, Rectangle strip, float dpi, double u, bool quiet)
         {
             if (u < 0 || u >= 1)
                 return;

@@ -15,7 +15,7 @@ namespace WispDesktop
         internal virtual double InlayInterval { get { return 0; } }
         internal virtual bool HoldLastFrame { get { return true; } }
 
-        internal abstract void DrawChargeBand(EdgeRenderer.SilkBand strip, Graphics target, Rectangle rect, int side,
+        internal abstract void DrawChargeBand(EdgeRenderer.ChargeBand strip, Graphics target, Rectangle rect, int side,
                                     float scale, double phase, double energy, double beat, bool quiet,
                                     double release);
         internal abstract void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,

@@ -79,7 +79,7 @@ namespace WispDesktop
                     }
                     if (!app.prefs.Loaded || Themes.Current.Id != ThemeId.Warlord || app.options.Enabled ||
                         app.options.Mode != 2 || app.options.Mix != 2 || app.options.Volume != 15 ||
-                        app.options.sound.Checked || app.reading.Checked || app.rhythm.Listening ||
+                        app.options.sound.Checked || app.caretMovement.Checked || app.rhythm.Listening ||
                         app.buttons.Registered || app.options.Started)
                         throw new InvalidOperationException("Studio choices or safe defaults lost");
                 }
@@ -98,15 +98,15 @@ namespace WispDesktop
                     Themes.Use(ThemeId.Blossom);
                     using (var app = OfflineTray(path))
                     {
-                        if (!app.prefs.Loaded || Themes.Current != style || app.letters.Checked ||
+                        if (!app.prefs.Loaded || Themes.Current != style || app.newLetters.Checked ||
                             !app.options.sound.Checked || !app.options.shortcuts.Checked ||
                             app.options.Mode != 0 || app.options.Mix != 1 || app.options.Volume != 30 ||
                             app.prefs.FullMode() != 2 || app.focusRules.Rule("Sample-Terminal") != 1 ||
                             !app.pause.Checked || app.pauseUntil != until || app.options.Started ||
                             app.rhythm.Listening || app.buttons.Registered ||
-                            app.reading.Checked != (style.Id != ThemeId.Magic))
+                            app.caretMovement.Checked != (style.Id != ThemeId.Magic))
                             throw new InvalidOperationException(style.Name + " lost saved settings");
-                        app.reading.Checked = true;
+                        app.caretMovement.Checked = true;
                         app.options.SetTheme((ThemeId)(((int)style.Id + 1) % Themes.All.Length));
                     }
                 }
@@ -118,7 +118,7 @@ namespace WispDesktop
                 }
                 using (var app = OfflineTray(path))
                 {
-                    if (Themes.Current.Id != ThemeId.Magic || !app.pause.Checked || app.reading.Checked ||
+                    if (Themes.Current.Id != ThemeId.Magic || !app.pause.Checked || app.caretMovement.Checked ||
                         app.options.Enabled || app.options.Started ||
                         app.focusRules.Rule("sample-terminal") != 0)
                         throw new InvalidOperationException("Reset lost pause or kept a custom setting");
@@ -148,13 +148,21 @@ namespace WispDesktop
         {
             var order = new[] { "Typing magic", "Cursor magic", "Spell magic", "Desktop" };
             var expected = new[] {
-                new[] { app.letters, app.book.erase, app.reading, app.shimmer, app.typing, app.starfall },
-                new[] { app.trail, app.rings, app.shuffle, app.thread, app.book.rain, app.book.gate },
-                new[] { app.book.transfer, app.book.rewind, app.book.seal, app.book.rift },
-                new[] { app.gild }
+                new[] { app.newLetters, app.interactions.deletions, app.caretMovement, app.textSelection,
+                        app.chargeWhileTyping, app.releaseOnEnter },
+                new[] { app.pointerTrail, app.clicks, app.varyClicks, app.dragTrail,
+                        app.interactions.scroll, app.interactions.crossDisplays },
+                new[] { app.interactions.copyPaste, app.interactions.undo, app.interactions.save, app.interactions.switchApps },
+                new[] { app.taskbarArtwork }
             };
             panel.Page(2);
             var first = Themes.Current.Id;
+            if (app.options.keys.Text != app.newLetters.Text ||
+                app.options.deletions.Text != app.interactions.deletions.Text ||
+                app.options.hum.Text != app.chargeWhileTyping.Text ||
+                app.options.cast.Text != app.releaseOnEnter.Text ||
+                app.options.pointer.Text != order[1] || app.options.shortcuts.Text != order[2])
+                throw new InvalidOperationException("The Sound and Effects labels disagree");
             var labels = new string[17];
             int total = 0;
             foreach (var style in Themes.All)
@@ -228,7 +236,7 @@ namespace WispDesktop
                     return 577;
                 o.choices[2].PerformClick();
                 o.sound.PerformClick();
-                o.dust.PerformClick();
+                o.deletions.PerformClick();
                 o.hum.PerformClick();
                 o.battery.PerformClick();
                 o.motion.PerformClick();
@@ -258,7 +266,7 @@ namespace WispDesktop
                     (SoundMixer.Keys | SoundMixer.Cast | SoundMixer.Halo | SoundMixer.Pointer | SoundMixer.Shortcuts))
                     return 595;
                 app.focusRules.Change("practice-editor", 1);
-                app.thread.PerformClick();
+                app.dragTrail.PerformClick();
             }
             using (var app = new TrayApp(file))
             {
@@ -285,7 +293,7 @@ namespace WispDesktop
                     return 583;
                 app.RestoreDefaults();
                 if (o.Mode != 1 || o.Enabled || o.Mask != SoundMixer.Default || !app.pause.Checked ||
-                    o.Volume != 35 || !app.thread.Checked || app.focusRules.Rule("practice-editor") != 0)
+                    o.Volume != 35 || !app.dragTrail.Checked || app.focusRules.Rule("practice-editor") != 0)
                     return 584;
                 app.pause.PerformClick();
                 using (var panel = new SilentPanel(app))
@@ -407,19 +415,19 @@ namespace WispDesktop
                         return 521;
                     first.pinned.PerformClick();
                     first.atTop.PerformClick();
-                    first.thread.PerformClick();
-                    if (first.shimmer.Enabled)
+                    first.dragTrail.PerformClick();
+                    if (first.textSelection.Enabled)
                         return 560;
-                    first.thread.PerformClick();
-                    if (!first.shimmer.Enabled)
+                    first.dragTrail.PerformClick();
+                    if (!first.textSelection.Enabled)
                         return 561;
-                    first.shimmer.PerformClick();
-                    first.rings.PerformClick();
-                    first.letters.PerformClick();
-                    first.typing.PerformClick();
+                    first.textSelection.PerformClick();
+                    first.clicks.PerformClick();
+                    first.newLetters.PerformClick();
+                    first.chargeWhileTyping.PerformClick();
                     first.prefs.SetFullMode(1);
                     first.prefs.SetAppRule("Sample-Editor", 1);
-                    if (!first.pinned.Checked || first.starfall.Enabled || first.shuffle.Enabled ||
+                    if (!first.pinned.Checked || first.releaseOnEnter.Enabled || first.varyClicks.Enabled ||
                         first.rhythm.Listening || first.buttons.Registered)
                         return 522;
                 }
@@ -429,17 +437,17 @@ namespace WispDesktop
                     return 523;
                 using (var next = new TrayApp(file))
                 {
-                    if (next.shimmer.Checked || !next.light.Checked || !next.atTop.Checked ||
-                        next.rings.Checked || next.typing.Checked || next.letters.Checked ||
+                    if (next.textSelection.Checked || !next.light.Checked || !next.atTop.Checked ||
+                        next.clicks.Checked || next.chargeWhileTyping.Checked || next.newLetters.Checked ||
                         next.pinned.Checked || next.prefs.AppRule("SAMPLE-editor") != 1 ||
                         next.prefs.FullMode() != 1)
                         return 524;
                     next.prefs.SetAppRule("sample-editor", 0);
                     if (File.ReadAllText(file).Contains("sample-editor"))
                         return 525;
-                    next.typing.PerformClick();
-                    next.letters.PerformClick();
-                    if (!next.starfall.Enabled || next.rhythm.Listening || next.buttons.Registered)
+                    next.chargeWhileTyping.PerformClick();
+                    next.newLetters.PerformClick();
+                    if (!next.releaseOnEnter.Enabled || next.rhythm.Listening || next.buttons.Registered)
                         return 526;
                     if (!desktop)
                         return 0;

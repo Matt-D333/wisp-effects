@@ -446,7 +446,7 @@ namespace WispDesktop
         }
     }
 
-    internal sealed class WheelRush
+    internal sealed class ScrollMotion
     {
         // One input begins a pass. A stream is coalesced into successive passes.
         // A reversal replaces the active pass right away. Nothing is queued.

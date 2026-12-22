@@ -34,13 +34,13 @@ namespace WispDesktop
                         if (!app.Destination(top, .01, false, false) ||
                             app.Approve(top, child, false, .02, ref input) || sent == null)
                             throw new InvalidOperationException(step + "missing guarded batch");
-                        app.aurora.Simulate(.03, 15);
+                        app.chargeDisplay.Simulate(.03, 15);
                         key.Pulse();
                         buttons.Accumulate(1);
                         var stale = sent;
                         app.options.SetTheme(to.Id);
-                        if (Themes.Current != to || app.approvedWindow != IntPtr.Zero || app.aurora.Busy ||
-                            app.options.Started || app.field.Active || app.book.Busy || key.Take() != 0 ||
+                        if (Themes.Current != to || app.approvedWindow != IntPtr.Zero || app.chargeDisplay.Busy ||
+                            app.options.Started || app.field.Active || app.interactions.Busy || key.Take() != 0 ||
                             buttons.Sample(false) != 0)
                             throw new InvalidOperationException(step + "retained state");
                         guard.Finish(stale, FieldGuard.Verdict.Safe);
@@ -49,7 +49,7 @@ namespace WispDesktop
                             throw new InvalidOperationException(step + "delivered stale input");
                         guard.Finish(sent, FieldGuard.Verdict.Unknown);
                         if (app.Approve(top, child, false, .06, ref input) || input.Any ||
-                            !app.protectedField || app.aurora.Busy || app.options.Started)
+                            !app.protectedField || app.chargeDisplay.Busy || app.options.Started)
                             throw new InvalidOperationException(step + "unknown field became active");
                         app.PauseFor(0, DateTime.UtcNow);
                         app.options.SetTheme(from.Id);
@@ -91,7 +91,7 @@ namespace WispDesktop
                         t += .02;
                         if (app.Destination(top, t, false, false))
                         {
-                            app.book.Collect(ref frame);
+                            app.interactions.Collect(ref frame);
                             app.Approve(top, child, password, t, ref frame);
                         }
                         return frame;
@@ -236,25 +236,25 @@ namespace WispDesktop
                 var guard = new FieldGuard(q => sent = q);
                 using (var app = new TrayApp(null, keys, buttons, guard))
                 {
-                    app.letters.Checked = app.typing.Checked = app.reading.Checked = false;
-                    var effects = app.book.Effects;
+                    app.newLetters.Checked = app.chargeWhileTyping.Checked = app.caretMovement.Checked = false;
+                    var effects = app.interactions.Effects;
                     foreach (int i in new[] { 0, 1, 2, 3, 6 })
                         effects[i].Checked = false;
                     app.Destination(top, .01, false, false);
                     var frame = new InputFrame { primary = click, wheel = click ? 0 : 120 };
-                    app.book.Collect(ref frame);
+                    app.interactions.Collect(ref frame);
                     if (app.Approve(top, top, false, .05, ref frame) || sent == null || polls != 0)
                         throw new InvalidOperationException("Unexpected polling before a pointer check");
                     var before = sent;
                     guard.Finish(before, FieldGuard.Verdict.Safe);
-                    app.book.Collect(ref frame);
+                    app.interactions.Collect(ref frame);
                     bool accepted = app.Approve(top, top, false, .07, ref frame);
                     if (accepted == tab || frame.Any == tab || (sent == before) == tab)
                         throw new InvalidOperationException("Pointer approval did not follow focus");
                     if (tab)
                         guard.Finish(sent, FieldGuard.Verdict.Password);
                     frame = new InputFrame();
-                    app.book.Collect(ref frame);
+                    app.interactions.Collect(ref frame);
                     app.Approve(top, top, false, .09, ref frame);
                     if (frame.Any || keys.Listening || polls != 1)
                         throw new InvalidOperationException("Unexpected replay or idle key polling");
@@ -275,7 +275,7 @@ namespace WispDesktop
                 var guard = new FieldGuard(q => sent = q);
                 using (var app = new TrayApp(null, keys, buttons, guard))
                 {
-                    app.letters.Checked = app.typing.Checked = app.reading.Checked = false;
+                    app.newLetters.Checked = app.chargeWhileTyping.Checked = app.caretMovement.Checked = false;
                     if (!app.Destination(top, .01, false, false) || keys.Listening)
                         throw new InvalidOperationException("Expected shortcuts without typing rhythm");
                     var frame = new InputFrame { commands = Chords.Copy | Chords.Save | Chords.Erase,
@@ -288,10 +288,10 @@ namespace WispDesktop
                         tab = true;
                     else
                     {
-                        app.book.Effects[2].Checked = false;
-                        app.book.Effects[6].Checked = false;
+                        app.interactions.Effects[2].Checked = false;
+                        app.interactions.Effects[6].Checked = false;
                     }
-                    app.book.Collect(ref frame);
+                    app.interactions.Collect(ref frame);
                     bool accepted = app.Approve(top, child, false, .07, ref frame);
                     if (keys.Listening)
                         throw new InvalidOperationException("Shortcut check attached a listener");
@@ -305,7 +305,7 @@ namespace WispDesktop
                         throw new InvalidOperationException("Tab kept approval from the old field");
                     tab = false;
                     guard.Finish(sent, FieldGuard.Verdict.Password);
-                    app.book.Collect(ref frame);
+                    app.interactions.Collect(ref frame);
                     if (app.Approve(top, child, false, .09, ref frame) || frame.Any)
                         throw new InvalidOperationException("Shortcut reached a protected field");
                 }
@@ -325,8 +325,8 @@ namespace WispDesktop
             {
                 IntPtr a = (IntPtr)1, b = (IntPtr)2, child = (IntPtr)5;
                 var empty = new InputFrame();
-                app.letters.Checked = false;
-                app.book.Effects[6].Checked = false;
+                app.newLetters.Checked = false;
+                app.interactions.Effects[6].Checked = false;
                 app.options.sound.Checked = true;
                 app.options.shortcuts.Checked = app.options.pointer.Checked = true;
                 if (!app.Destination(a, .01, false, false))
@@ -347,7 +347,7 @@ namespace WispDesktop
                 if (app.Approve(a, child, false, .4, ref frame) || frame.Any || app.options.Started)
                     return 634;
                 guard.Finish(sent, FieldGuard.Verdict.Password);
-                if (app.Approve(a, child, false, .42, ref frame) || app.options.Started || app.book.Busy)
+                if (app.Approve(a, child, false, .42, ref frame) || app.options.Started || app.interactions.Busy)
                     return 635;
 
                 // An eligible window, with a pending shortcut that must die on departure.
@@ -377,8 +377,8 @@ namespace WispDesktop
                 }
                 Console.WriteLine("Repeated Tab and Shift+Tab kept the taskbar layout through focus checks.");
                 for (int i = 0; i <= 300; i++)
-                    app.aurora.Simulate(1 + i / 60.0, i % 6 == 0 ? 1 : 0);
-                double power = app.aurora.Stored;
+                    app.chargeDisplay.Simulate(1 + i / 60.0, i % 6 == 0 ? 1 : 0);
+                double power = app.chargeDisplay.Stored;
                 frame = new InputFrame { commands = Chords.Paste, enter = true, ink = true };
                 if (!app.Approve(a, child, false, 6, ref frame) || frame.Any)
                     return 638;
@@ -387,8 +387,8 @@ namespace WispDesktop
                 enter = true;
                 if (app.Destination(IntPtr.Zero, 6.02, false, false) ||
                     app.Destination((IntPtr)6, 6.04, true, true) || !app.Destination(b, 6.06, false, false) ||
-                    key.Released() || app.aurora.Stored < power * .95 || app.book.Busy ||
-                    app.aurora.Strike != 0)
+                    key.Released() || app.chargeDisplay.Stored < power * .95 || app.interactions.Busy ||
+                    app.chargeDisplay.Strike != 0)
                     return 639;
                 alt = enter = false;
                 guard.Finish(old, FieldGuard.Verdict.Safe);
@@ -396,35 +396,35 @@ namespace WispDesktop
                     return 640;
                 guard.Finish(sent, FieldGuard.Verdict.Safe);
                 if (!app.Approve(b, child, false, 6.09, ref empty) || empty.commands != Chords.Switch ||
-                    empty.enter || empty.ink || empty.pulses != 0 || app.aurora.Stored < power * .95)
+                    empty.enter || empty.ink || empty.pulses != 0 || app.chargeDisplay.Stored < power * .95)
                     return 641;
                 empty = new InputFrame();
                 if (!app.Approve(b, child, false, 6.10, ref empty) || empty.Any)
                     return 642;
-                app.aurora.Simulate(6.12, 0, true);
-                if (!app.aurora.Busy || app.aurora.Stored != 0)
+                app.chargeDisplay.Simulate(6.12, 0, true);
+                if (!app.chargeDisplay.Busy || app.chargeDisplay.Stored != 0)
                     return 643;
                 var keptLayout = app.inlay.SeedLayout();
-                if (!app.Destination(a, 6.15, false, false) || app.aurora.Busy || !keptLayout())
+                if (!app.Destination(a, 6.15, false, false) || app.chargeDisplay.Busy || !keptLayout())
                     return 644;
 
                 // Native password and excluded/game policy are hard boundaries.
-                app.aurora.Simulate(7, 4);
+                app.chargeDisplay.Simulate(7, 4);
                 frame = new InputFrame { ink = true, pulses = 1 };
-                if (app.Approve(a, child, true, 7.01, ref frame) || app.aurora.Busy || app.options.Started ||
+                if (app.Approve(a, child, true, 7.01, ref frame) || app.chargeDisplay.Busy || app.options.Started ||
                     frame.Any)
                     return 645;
                 if (keptLayout())
                     throw new InvalidOperationException("Native password left the taskbar artwork visible");
                 keptLayout = app.inlay.SeedLayout();
-                app.aurora.Simulate(8, 4);
+                app.chargeDisplay.Simulate(8, 4);
                 if (app.Destination(b, 8.01, true, false) || key.Listening || mouse.Registered ||
-                    app.aurora.Busy || app.approvedWindow != IntPtr.Zero || keptLayout())
+                    app.chargeDisplay.Busy || app.approvedWindow != IntPtr.Zero || keptLayout())
                     return 646;
-                if (!app.Destination(a, 8.02, false, false) || !key.Listening || app.aurora.Stored != 0)
+                if (!app.Destination(a, 8.02, false, false) || !key.Listening || app.chargeDisplay.Stored != 0)
                     return 647;
 
-                app.aurora.Simulate(9, 3);
+                app.chargeDisplay.Simulate(9, 3);
                 if (app.Approve(a, child, false, 9.01, ref empty))
                     return 648;
                 keptLayout = app.inlay.SeedLayout();
@@ -433,7 +433,7 @@ namespace WispDesktop
                     throw new InvalidOperationException("Pause left the taskbar artwork visible");
                 guard.Finish(sent, FieldGuard.Verdict.Safe);
                 if (app.Destination(a, 9.02, false, false) || app.Approve(a, child, false, 9.02, ref empty) ||
-                    app.aurora.Busy || app.options.Started)
+                    app.chargeDisplay.Busy || app.options.Started)
                     return 649;
                 enter = true;
                 app.pause.PerformClick();

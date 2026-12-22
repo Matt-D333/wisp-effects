@@ -450,7 +450,7 @@ namespace WispDesktop
             case GestureKind.CrossDisplays:
                 Cross(m, u, a);
                 break;
-            case GestureKind.CopyOrb:
+            case GestureKind.CopyHold:
                 Carry(m, u, a);
                 break;
             case GestureKind.Save:
