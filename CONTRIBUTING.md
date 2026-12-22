@@ -14,6 +14,8 @@ Use [the private reporting instructions](SECURITY.md) for security concerns.
 
 ## Design constraints
 
+Read the [privacy invariants](docs/ARCHITECTURE.md#privacy-invariants) before changing input, sound or storage. Ask the maintainer before adding an app capability.
+
 - Keep overlays click-through and avoid grabbing focus. Preserve keyboard and mouse behaviour in the underlying app.
 - Keep the centre readable. A short action gets a short response. Full charge should be earned. Try all three presets and the effect’s off switch.
 - Keep audio optional. Use original or compatible redistributable material with editable sources, keep voices bounded and check the audio worker goes idle after a release.

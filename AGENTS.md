@@ -1,0 +1,47 @@
+# Working on Wisp
+
+Start with the [code map](docs/ARCHITECTURE.md) and the [build guide](docs/BUILD.md).
+Use [PRIVACY.md](PRIVACY.md) to check what we tell people about their data.
+
+## Where to edit
+
+| Area | Start here |
+| --- | --- |
+| Desktop and settings | `src/App/` for launch, tray, preferences and studio |
+| Input and focus | `src/Input/` for event counts and field checks, `src/Desktop/` for app rules and windows |
+| Motion | `src/Effects/` for timing, `src/Drawing/` and `src/Themes/` for rendering |
+| Artwork and audio | `art/`, `cursors/` and `src/Sound/` |
+| Browser experience | `docs/index.html` and `docs/play/` for the editor, `spellbook/` for exports |
+| Distribution | `tools/build.py`, `tools/package.py` and [release instructions](docs/RELEASING.md) |
+
+## Privacy review
+
+Read the [privacy invariants](docs/ARCHITECTURE.md#privacy-invariants) before changing input.
+Use fictional text, disposable profiles and synthetic events. Keep private preferences,
+personal paths and real desktop captures out of reports and commits.
+
+| Boundary | Checks to read and run |
+| --- | --- |
+| Activation and pausing | `tests/StudioChecks.cs`, `tests/SafetyTests.cs`, `tests/TrayChecks.cs` |
+| Limited input and optional navigation | `tools/audit.py`, `tests/NavigationGuardChecks.cs`, `tests/TerminalNavigationChecks.cs` |
+| Protected fields, focus and app exceptions | `tests/AutomationTests.cs`, `tests/FocusRulesChecks.cs`, `tests/SafetyTests.cs` |
+| Local data and sound | `tests/Runner.cs` (settings), `tests/SoundTests.cs`, `tools/audit.py` |
+| Browser input and media | `tests/checkbook.cjs`, `tools/audit.py` |
+
+The audit flags selected APIs and file changes. Review actual data flow as well.
+Get explicit maintainer approval before adding network access, clipboard access,
+input hooks, text reading or any other new capability.
+
+## Before a pull request
+
+- Keep one concern per PR and make small commits. Explain what changed and what you verified.
+- Keep editable sources. Regenerate the catalogue, clips and sample wrappers through
+  `tools/build.py refresh-media` when needed. See the build guide for narrower updates.
+- Keep `tools/source-files.txt` sorted and aligned with the Git index.
+  Leave local builds, preferences and temporary output out of Git.
+- Run `python3 -B tools/audit.py` and `python3 -B tests/packaging.py`.
+- From WSL on a Windows drive, `python3 -B tools/build.py all --ci` builds and
+  exercises synthetic Windows fixtures. Run `python3 -B tools/build.py galleries`
+  with the browser dependencies for preview changes. Use `compare` for charge timing.
+- State any untested device behaviour. A green synthetic run cannot confirm how
+  another editor, screen reader or physical device behaves.
