@@ -241,8 +241,8 @@ src/App/PracticeEditor.cs
 src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
+src/App/Settings/SettingsWindow.cs
 src/App/SpellPreview.cs
-src/App/SpellbookPanel.cs
 src/App/Studio.cs
 src/App/StudioArt.cs
 src/App/ThemeTile.cs

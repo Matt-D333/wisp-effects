@@ -12,7 +12,7 @@ namespace WispDesktop
 {
     internal sealed partial class TrayApp
     {
-        sealed class SilentPanel : SpellbookPanel
+        sealed class SilentPanel : SettingsWindow
         {
             internal SilentPanel(TrayApp app)
                 : base(app.options, app.groups, app.pause, app.focusRules, delegate {},
@@ -155,7 +155,7 @@ namespace WispDesktop
                 new[] { app.interactions.copyPaste, app.interactions.undo, app.interactions.save, app.interactions.switchApps },
                 new[] { app.taskbarArtwork }
             };
-            panel.Page(2);
+            panel.ShowPage(SettingsTab.Effects);
             var first = Themes.Current.Id;
             if (app.options.keys.Text != app.newLetters.Text ||
                 app.options.deletions.Text != app.interactions.deletions.Text ||
@@ -205,7 +205,7 @@ namespace WispDesktop
                     app.buttons.Registered || app.options.Started)
                     throw new InvalidOperationException("Unexpected switches or active session");
                 total += seen;
-                panel.Page(4);
+                panel.ShowPage(SettingsTab.Spellbook);
                 for (int i = 0; i < EffectPreview.InOrder.Length; i++)
                 {
                     var entry = EffectPreview.InOrder[i];
@@ -214,7 +214,7 @@ namespace WispDesktop
                         panel.spellsList.Items[i] != entry)
                         throw new InvalidOperationException("Wrong Spellbook page for " + entry.Name);
                 }
-                panel.Page(2);
+                panel.ShowPage(SettingsTab.Effects);
             }
             panel.spellsList.SelectedIndex = 0;
             app.options.SetTheme(first);
@@ -306,25 +306,26 @@ namespace WispDesktop
                     if (panel.stage.Play || panel.stage.Paused || o.Started)
                         return 585;
                     EffectSwitches(app, panel);
-                    for (int i = 0; i < 4; i++)
+                    foreach (SettingsTab tab in Enum.GetValues(typeof(SettingsTab)))
                     {
-                        panel.Page(i);
+                        panel.ShowPage(tab);
                         panel.UpdateView();
-                        if (i == 0)
+                        StudioChecks.CheckBounds(panel);
+                        if (tab == SettingsTab.Practice)
                             panel.stage.Editor.TypeSample("A little light follows every key.");
                         else if (panel.stage.Editor.TextLength != 0)
                             throw new InvalidOperationException("Practice text survived in another tab");
                         using (var picture = new Bitmap(panel.Width, panel.Height))
                         {
                             panel.DrawToBitmap(picture, new Rectangle(Point.Empty, picture.Size));
-                            picture.Save(Path.Combine(folder, "Settings-" + i + ".png"), ImageFormat.Png);
+                            picture.Save(Path.Combine(folder, "Settings-" + tab + ".png"), ImageFormat.Png);
                         }
                     }
-                    panel.Page(2);
+                    panel.ShowPage(SettingsTab.Effects);
                     var effects = panel.Controls.OfType<Button>().Single(b => b.Text == "Effects");
                     if (panel.GetNextControl(effects, true).Text != "Practice")
                         throw new InvalidOperationException("Tab should reach Practice before effect toggles");
-                    panel.Page(1);
+                    panel.ShowPage(SettingsTab.Sound);
                     panel.mixes[2].PerformClick();
                     if (o.Mix != 2 || o.Enabled || o.Started ||
                         panel.stage.Mask != (SoundMixer.All | SoundMixer.Halo))
@@ -347,7 +348,7 @@ namespace WispDesktop
                     panel.UpdateView();
                     panel.stage.MoveLight(false, false, true);
                     panel.Hush();
-                    panel.Page(4);
+                    panel.ShowPage(SettingsTab.Spellbook);
                     if (panel.spellsList.Items.Count != 13 || panel.stage.Visible || panel.preview.Running)
                         return 629;
                     for (int n = 0; n < 13; n++)
@@ -365,17 +366,17 @@ namespace WispDesktop
                     panel.preview.Replay();
                     if (!panel.preview.Running || app.rhythm.Listening || app.buttons.Registered)
                         return 655;
-                    panel.Page(0);
+                    panel.ShowPage(SettingsTab.Practice);
                     if (panel.preview.Running || !panel.stage.Visible)
                         return 656;
                     if (panel.Px(800) <= panel.Available.Width && panel.Px(400) <= panel.Available.Height)
                     {
                         panel.ArrangeWide();
-                        for (int page = 0; page < 5; page++)
+                        foreach (SettingsTab page in Enum.GetValues(typeof(SettingsTab)))
                         {
-                            panel.Page(page);
+                            panel.ShowPage(page);
                             StudioChecks.CheckBounds(panel);
-                            if (page == 2)
+                            if (page == SettingsTab.Effects)
                             {
                                 using (var wide = new Bitmap(panel.Width, panel.Height))
                                 {

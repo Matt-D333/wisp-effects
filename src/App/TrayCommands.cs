@@ -9,7 +9,7 @@ namespace WispDesktop
     internal sealed partial class TrayApp
     {
         readonly EffectSettings options;
-        SpellbookPanel controls;
+        SettingsWindow controls;
         bool inspecting, comparing;
         DateTime pauseUntil;
         ToolStripMenuItem timed, exclude;
@@ -179,9 +179,9 @@ namespace WispDesktop
             }
         }
 
-        SpellbookPanel MakeControls()
+        SettingsWindow MakeControls()
         {
-            return new SpellbookPanel(options, groups, pause, focusRules, OpenBook,
+            return new SettingsWindow(options, groups, pause, focusRules, OpenBook,
                                       RestoreDefaults);
         }
 
@@ -213,7 +213,7 @@ namespace WispDesktop
                 controls.Activate();
             }
             if (spells && controls != null)
-                controls.Page(4);
+                controls.ShowPage(SettingsTab.Spellbook);
         }
     }
 }
