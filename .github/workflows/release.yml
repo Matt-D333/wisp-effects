@@ -38,16 +38,6 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
           oid=$(git rev-parse "$GITHUB_REF")
           echo "oid=$oid" >> "$GITHUB_OUTPUT"
-      - name: Refuse an existing release or draft
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
-          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
-            echo "This version already has a release or draft."
-            exit 1
-          fi
 
   # Keep the two build stages in step with verify.yml through pack.
   artwork:
@@ -201,12 +191,18 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
           path: dist
-      - name: Check the tag still points to the original object and create a draft
+      # GitHub only lists drafts for callers with push access.
+      - name: Refuse an existing release or draft and recheck the tag before creating a draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_OID: ${{ needs.tag.outputs.oid }}
         run: |
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "This version already has a release or draft."
+            exit 1
+          fi
           current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)
           [[ -n "$TAG_OID" && "$current" == "$TAG_OID" ]]
           version="${GITHUB_REF_NAME#v}"

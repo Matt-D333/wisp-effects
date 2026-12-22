@@ -13,10 +13,12 @@ The [verification workflow](../.github/workflows/verify.yml) checks branches and
 
 | Job | Responsibility | Token permissions |
 | --- | --- | --- |
-| Tag | Match the version and main ancestry. Refuse an existing draft or release. | Read contents |
+| Tag | Match the version and main ancestry. | Read contents |
 | Artwork and Windows | Rebuild from the tag, test and pack. Transfer the four files together. | Read contents |
 | Attest | Recompute the ZIP hashes, attest all four files and verify each against the workflow, tag and commit. | Read contents, write attestations and request an identity token |
-| Draft | Retrieve the same artifact by ID, recheck the tag and attach all four files to an unpublished prerelease. | Write contents |
+| Draft | Retrieve the same artifact by ID, reject any existing draft or release, recheck the tag and create the draft. | Write contents |
+
+GitHub [limits draft visibility](https://docs.github.com/en/rest/releases/releases#list-releases) to callers with push access. The draft job checks for duplicates immediately before creating a release. A failed lookup stops the job.
 
 The two jobs with write access never check out or execute project code. The GitHub attestation records build provenance. The Windows executable remains unsigned. Published previews v1.20.2 and v2.0.0 predate this process.
 
