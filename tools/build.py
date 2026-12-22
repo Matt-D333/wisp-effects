@@ -141,7 +141,11 @@ def compile_exe(out, entry, *, extra=(), windowed=False, cursor_test=False):
             args.append("/r:" + wpf + "\\" + name + ".dll")
         if entry == "WispDesktop.Checks":
             args.append("/r:" + wpf + "\\UIAutomationProvider.dll")
-        files.extend(sorted((ROOT / "src").glob("*/*.cs")))
+        # Build only reviewed source entries, including the individual theme folders.
+        files.extend(
+            path for name, path in source_files(ROOT).items()
+            if name.startswith("src/") and name.endswith(".cs")
+        )
     files.extend(extra)
     run(csc, *args, *map(winpath, files))
 
