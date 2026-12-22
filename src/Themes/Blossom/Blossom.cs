@@ -7,25 +7,6 @@ namespace WispDesktop
 {
     internal static partial class Blossom
     {
-        internal static readonly Theme Profile = new Theme(
-            ThemeId.Blossom, "Blossom", "Wake the garden.", "First bloom", 0xFFB9D4, 0xFFF7FA,
-            0x281F2C,
-            new[] { "First bloom", "Unfurl", "Pollen", "Return", "Pressed flower", "Crosswind", "Little bud",
-                    "Leaf trail", "Flower border", "Petal drift", "Crossing", "Orchard", "Pollen trail" },
-            new[] { "Branches spread as you type. Enter opens the remaining buds and sets the petals free.",
-                    "A bud opens by the caret. Erase a letter to send its petals aloft.",
-                    "Copy gathers pollen in a bud. Paste scatters it. No clipboard access.",
-                    "Petals return to the stem and close.",
-                    "Ctrl+S presses a tiny flower. Check the app itself to confirm the save.",
-                    "A brief breeze catches a spray of leaves.", "Tiny buds open, petals scatter and a moth takes wing.",
-                    "Tender leaves open on the winding tip of your trail.",
-                    "A slender stem with a bud follows the exposed edges of the selection.",
-                    "A breeze carries petals in the direction you scroll. Trackpad support varies.",
-                    "A flowering arch opens as petals cross the seam.",
-                    "A fine branch follows the gaps, carrying scattered buds.",
-                    "Leaves settle behind you. The flower panel shows example readings." },
-            new VoiceBalance(.93, .96, .94, 1.02, .92, .95), 142);
-
         const int Bark = 0x59303E, Twig = 0xBF7961, Sage = 0x77B486, Mint = 0xE5F8B1;
         const int Berry = 0xA12A56, Rose = 0xF37496, Petal = 0xFFB7CC, Pearl = 0xFFF1E8, Pollen = 0xFFCD63;
         const int Copper = 0xAC512D, Fern = 0x376856;

@@ -14,11 +14,6 @@ namespace WispDesktop
     // view, file access, metric sampling or desktop overlay is needed.
     internal sealed class SpellPreview : Control
     {
-        internal static readonly string[] Names = { "Starfall",         "Letter magic", "Arcane transfer",
-                                                    "Time reversal",    "Golden seal",  "Dimension rift",
-                                                    "Click wisps",      "Drag threads", "Selection shimmer",
-                                                    "Scroll lightning", "Portals",      "Celestial taskbar",
-                                                    "Stardust and HUD" };
         internal static readonly string[] Triggers = { "Type, then press Enter",
                                                        "Type, Backspace or Delete",
                                                        "Ctrl+C and Ctrl+V",
@@ -32,21 +27,6 @@ namespace WispDesktop
                                                        "Cross displays",
                                                        "Look along the taskbar",
                                                        "Move the mouse" };
-        internal static readonly string[] Notes = {
-            "Light gathers at the edges as you type. Enter spends the charge in one cast.",
-            "Letters glint as you type and dissolve as you erase, where the app shares the caret.",
-            "Copy gathers the light and paste lets it go. Wisp never reads the clipboard.",
-            "A violet dial unwinds. The last few sparks retrace their path.",
-            "A mark of gold and violet. Check the app itself to confirm the save.",
-            "A brief seam opens on arrival. Your typing charge fades at its usual pace.",
-            "Six fine brushstrokes in violet, gold and ice. Turn off variation for just the quill.",
-            "A silk ribbon follows each bend. Hold the pointer still and it fades.",
-            "A fine border lingers on the selection when the app shares its shape.",
-            "Thin forks follow the direction of a scroll. Trackpad support varies by device.",
-            "A pair of portals lights up the join between two extended displays.",
-            "Gold and violet thread through the gaps between Windows icons.",
-            "The tray can show a performance panel. All readings in this preview are fictional."
-        };
         internal static readonly int[] Scenes = { 2, 4, 8, 9, 10, 6, 0, 5, 7, 11, 12, 3, 1 };
         readonly Timer timer = new Timer { Interval = 16 };
         readonly Stopwatch clock = new Stopwatch();

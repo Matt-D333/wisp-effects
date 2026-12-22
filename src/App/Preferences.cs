@@ -81,7 +81,7 @@ namespace WispDesktop
                     foreach (var theme in Themes.All)
                         if (name == theme.Id.ToString())
                             return theme.Id;
-                return ThemeId.Magic;
+                return Themes.Default;
             }
             set {
                 settings["Theme"] = value.ToString();

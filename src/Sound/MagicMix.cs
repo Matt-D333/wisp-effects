@@ -95,7 +95,7 @@ namespace WispDesktop
 
         static short[] ReadBank(ThemeId id)
         {
-            int seconds = id == ThemeId.Magic ? BankSeconds : 24;
+            int seconds = Themes.All[(int)id].Mix == null ? BankSeconds : 24;
             using (var s = typeof(MagicMix).Assembly.GetManifestResourceStream("Wisp." + id))
             {
                 if (s == null || s.Length != 44 + Rate * seconds * 4)

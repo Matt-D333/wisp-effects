@@ -71,7 +71,7 @@ namespace WispDesktop
                         e.Dispose();
             }
             string report =
-                Themes.Original ? "Perimeter-check.txt" : "Perimeter-" + Themes.Current.Id + ".txt";
+                Themes.Current.Id == ThemeId.Magic ? "Perimeter-check.txt" : "Perimeter-" + Themes.Current.Id + ".txt";
             Console.WriteLine("{0} / {1} native edge uploads, max channel difference {2}",
                               Themes.Current.Name, frames, worst);
             File.WriteAllText(Path.Combine(folder, report),

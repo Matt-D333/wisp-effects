@@ -51,7 +51,7 @@ namespace WispDesktop
                 double spent = charge.Spend(t);
                 if (spent > 0)
                 {
-                    bool visible = !Themes.Original && showing && shownLevel >= .012;
+                    bool visible = Themes.Current.Design.HoldLastFrame && showing && shownLevel >= .012;
                     carry = visible ? shownPhase : phase;
                     accentAtRelease = visible ? shownBeat : beat;
                     force = visible ? shownLevel : spent;

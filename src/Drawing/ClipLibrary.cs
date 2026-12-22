@@ -268,7 +268,7 @@ namespace WispDesktop
                               float dpi, bool subtle)
         {
             var c = library[(int)kind];
-            if (!Themes.Original)
+            if (Themes.Current.Design.Vectors != null)
             {
                 float scale = dpi * (subtle ? .78f : 1);
                 var area = Marks.Bounds(kind, center, scale, dir);
@@ -306,7 +306,7 @@ namespace WispDesktop
         {
             if (u < 0 || u > 1 || opacity < .004f || scale <= 0)
                 return;
-            if (!Themes.Original)
+            if (Themes.Current.Design.Vectors != null)
             {
                 Marks.Gesture(g, kind, u, x, y, scale, opacity, 0, false, stretch);
                 return;

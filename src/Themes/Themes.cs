@@ -6,15 +6,6 @@ using System.Drawing;
 
 namespace WispDesktop
 {
-    internal enum ThemeId
-    {
-        Magic,
-        Warlord,
-        Glitch,
-        Blossom,
-        Kaleidoscope
-    }
-
     internal sealed class VoiceBalance
     {
         internal readonly double Tap, Erase, Bed, Rush, Body, Accents;
@@ -33,16 +24,22 @@ namespace WispDesktop
     internal sealed class Theme
     {
         internal readonly ThemeId Id;
+        internal readonly ThemeDesign Design;
+        internal readonly string Sample;
         internal readonly VoiceBalance Mix;
         internal readonly int ReleaseReach;
         internal readonly string Name, Motto, Release;
         internal readonly Color Accent, Paper, Ink;
         internal readonly string[] Titles, Notes;
 
-        internal Theme(ThemeId id, string name, string motto, string release, int accent, int paper, int ink,
+        internal Theme(ThemeDesign design, ThemeId id, string sample, string name, string motto, string release, int accent, int paper, int ink,
                        string[] titles, string[] notes, VoiceBalance mix = null, int releaseReach = 194)
         {
+            Design = design;
             Id = id;
+            Sample = sample;
+            if (sample.Length != 6)
+                throw new ArgumentException("The sample word must have six letters.");
             Mix = mix;
             ReleaseReach = Math.Max(62, Math.Min(194, releaseReach));
             Name = name;
@@ -65,30 +62,24 @@ namespace WispDesktop
 
     internal static class Themes
     {
-        internal static readonly Theme[] All = {
-            new Theme(ThemeId.Magic, "Magic", "Gather starlight.", "Starfall", 0xF1CF91, 0xF9F6FF,
-                      0x1D1734, SpellPreview.Names, SpellPreview.Notes),
-            Warlord.Profile, Glitch.Profile, Blossom.Profile, Kaleidoscope.Profile
-        };
+        internal static readonly Theme[] All = RegisteredThemes.All;
         static volatile Theme current = All[0];
-        internal static Theme Current
+
+        static Themes()
         {
-            get {
-                return current;
-            }
+            for (int i = 0; i < All.Length; i++)
+                if ((int)All[i].Id != i)
+                    throw new InvalidOperationException("Check the theme ID in " + (ThemeId)i + "/Design.cs");
         }
-        internal static bool Original
-        {
-            get {
-                return current.Id == ThemeId.Magic;
-            }
-        }
+
+        internal static Theme Current { get { return current; } }
+        internal static ThemeId Default { get { return All[0].Id; } }
 
         internal static void Use(ThemeId id)
         {
-            if (id == ThemeId.Warlord)
-                Warlord.Preheat();
-            current = All[(int)id];
+            var profile = All[(int)id];
+            profile.Design.Prepare();
+            current = profile;
         }
     }
 }

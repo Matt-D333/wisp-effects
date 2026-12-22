@@ -7,29 +7,6 @@ namespace WispDesktop
 {
     internal static partial class Kaleidoscope
     {
-        internal static readonly Theme Profile = new Theme(
-            ThemeId.Kaleidoscope, "Kaleidoscope", "Fold the spectrum.", "Inside out", 0x65F9E7, 0xFFF7FD,
-            0x110B29,
-            new[] { "Inside out", "Prism ink", "Refraction", "Time fold", "Infinity knot", "Looking glass",
-                    "Crystal seed", "Liquid silk", "Opal edge", "Helix", "Twin mirrors", "Iridescence",
-                    "Ghost light" },
-            new[] {
-                "Type to draw liquid colour through a hall of mirrors. Enter turns the pattern inside out.",
-                "A slip of glass splits into colour. Erasing draws the fragments back through the lens.",
-                "Copy gathers a spectrum into a prism. Paste fans it out. Wisp never opens the clipboard.",
-                "Reflections spiral back through a square tunnel.",
-                "A strip of light ties itself into a knot. Check the app itself to confirm the save.",
-                "One line of mirrored light folds shut as you switch windows.",
-                "A tiny crystal unfolds around the click, then scatters into splinters.",
-                "A film of iridescent light twists as you drag. Release to let it dissolve.",
-                "Reflected colours catch the edges of an exposed selection.",
-                "Twin waves of light twist in the direction of the scroll.",
-                "A geometric echo slips between two matching lenses at the display boundary.",
-                "A narrow band of shifting colour threads through the gaps in the taskbar.",
-                "Reflections trail behind the pointer. The panel here uses example readings."
-            },
-            new VoiceBalance(.88, .87, .92, .92, .91, .84), 148);
-
         const double Tau = 2 * Math.PI;
         const int White = 0xFFFBEF, Blue = 0x4946FF;
 

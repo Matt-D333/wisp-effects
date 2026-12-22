@@ -286,10 +286,10 @@ namespace WispDesktop
                     var v = views[j];
                     v.used = true;
                     if (!v.layer.Displayed || !Same(v.drawn, t) || v.dim != subtle ||
-                        (Themes.Current.Id == ThemeId.Glitch && !subtle && now >= v.nextSignal))
+                        (Themes.Current.Design.InlayInterval > 0 && !subtle && now >= v.nextSignal))
                     {
                         Inlay.Draw(v.layer.Begin(t.area), t.area, t.scale, t.gaps, subtle, subtle ? 0 : now);
-                        v.nextSignal = now + .46;
+                        v.nextSignal = now + Themes.Current.Design.InlayInterval;
                         v.layer.Present(t.area);
                         v.drawn = t;
                         v.dim = subtle;

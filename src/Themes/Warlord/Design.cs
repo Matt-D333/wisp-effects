@@ -1,0 +1,124 @@
+// Wisp by @Matt-D333
+// SPDX-License-Identifier: GPL-3.0-only
+// Preserve the attribution in NOTICE under GPLv3 section 7(b).
+using System;
+using System.Drawing;
+
+namespace WispDesktop
+{
+    internal sealed partial class WarlordDesign : VectorDesign
+    {
+        internal override Theme Describe()
+        {
+            return new Theme(this,
+                ThemeId.Warlord, "Cinder", "Fiery Warlord", "Stoke the forge.", "Forge burst", 0xFFB668, 0xFFFAF3,
+                0x251918,
+                new[] { "Forge burst", "Ignition", "Live coal", "Rekindle", "Die stamp", "Heat front",
+                        "Struck flint", "Ember trail", "Hot wire", "Updraft", "Fire bridge", "Bronze wings",
+                        "Banked coals" },
+                new[] {
+                    "Sustain a flame. Press Enter to fold the fire inward and send the embers rising.",
+                    "A pinpoint of heat catches beside the caret. Deleting leaves a breath of smoke.",
+                    "Copy forms a coal. Paste feeds it air. Wisp never reads the clipboard.",
+                    "The sparks retrace their arc back into the coal.",
+                    "Ctrl+S strikes warm bronze. Check the app itself to confirm the save.",
+                    "A short front of heat sweeps across the destination. Your charge cools at its usual pace.",
+                    "A spark catches. Steel, embers and molten cracks flash at the pointer.",
+                    "The ember fades to charcoal along the oldest part of your path.",
+                    "A smouldering hairline follows the exposed borders of a selection.",
+                    "A narrow draft carries hot flecks with the scroll. Trackpad support varies.",
+                    "A hot coal passes through a seam in the fire.",
+                    "A bronze visor spreads its wings between the icons.",
+                    "Sparks cool behind the pointer. The bronze panel shows example readings."
+                },
+                new VoiceBalance(1.08, 1, .96, 1.07, 1.18, 1.07), 141);
+        }
+
+        internal override void Prepare() { Warlord.Preheat(); }
+
+        internal override void Edges(EdgeCanvas canvas)
+        {
+            Warlord.Paint(canvas);
+        }
+
+        internal override void Letter(Marks m, PointF at, float w, float h, int seed, bool writing,
+                                      double u, double amount, bool quiet)
+        {
+            double a = amount * Marks.Smooth((u + .075) / .18) * (1 - Marks.Smooth((u - .17) / .83));
+            Warlord.Letter(m, at.X, at.Y, w, h, seed, writing, u, a, quiet ? .55 : 1);
+        }
+
+        internal override void Practice(Marks m, int i, double x, double y, double s, double t, bool light)
+        {
+            var state = m.Target.Save();
+            m.Target.TranslateTransform((float)x, (float)y);
+            m.Target.ScaleTransform((float)s, (float)s);
+            Warlord.Ember(m, t);
+            m.Target.Restore(state);
+        }
+
+        internal override void Gesture(Marks m, Rite kind, double u, double a, float scale)
+        {
+            Warlord.Gesture(m, kind, u, a);
+        }
+
+        internal override void Switch(Marks m, double half, double reach, double u, double a, bool quiet)
+        {
+            Warlord.Front(m, half, reach, u, a);
+        }
+
+        internal override void Highlight(Marks m, Rectangle b, int i, double age, double s,
+                                         bool reverse, double a)
+        {
+            double spot = b.Left + (.5 - .5 * Math.Cos(2.35 * age + i * .34)) * b.Width;
+            Warlord.Select(m, b, spot, a, s, reverse ? -1 : 1, i == 0);
+        }
+
+        internal override void Wake(Marks m, double x, double y, double ox, double oy, double s,
+                                    int kind, double u, double a)
+        {
+            Warlord.Wake(m, x, y, ox, oy, s, kind, u, a);
+        }
+
+        internal override void Drag(Marks m, DragSegment p)
+        {
+            Warlord.Trail(m, p.From, p.To, p.Scale, p.Distance, p.Age, p.Heat, p.Accent, p.Released);
+        }
+
+        internal override void Inlay(Marks m, float length, bool left, double time, bool quiet)
+        {
+            Warlord.Inlay(m, length * .48, time, quiet ? .47 : .86, quiet);
+        }
+
+        internal override void Panel(Marks m)
+        {
+            Warlord.Screen(m);
+        }
+
+        internal override Rectangle PreviewBounds(int scene)
+        {
+            if (scene == 9)
+                return SpellScenes.Frame(340, 248, -10);
+            if (scene == 10)
+                return SpellScenes.Frame(356, 276, 0, -22);
+            return Rectangle.Empty;
+        }
+
+        internal override void Follow(Marks m, double x, double y, double nx, double ny, double tail,
+                                      double s, double t, double amount, bool page, bool quiet)
+        {
+            const int line = 0xFF650E;
+            double a = amount * (page ? .74 : 1);
+            var p = new StrokePath(x, y, nx, ny, tail, page);
+            while (p.Next())
+            {
+                double arc = Math.Sin(p.U * Math.PI) * s;
+                p.Bend(arc * (Marks.Rand(p.Index + 17) - .5) * 1.6);
+                double fade = a * (1 - p.U);
+                Warlord.Follow(m, p.FromX, p.FromY, p.X, p.Y, nx, ny, s, fade, p.Index, page);
+            }
+            m.Light(x, y, 7.4 * s, line, a * .75);
+            Warlord.Probe(m, x, y, Math.Atan2(ny, nx), t, s, a);
+        }
+    }
+}
