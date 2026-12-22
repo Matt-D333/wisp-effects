@@ -28,8 +28,6 @@ namespace WispDesktop
         readonly Panel stagePage, galleryPage;
         readonly Label description, trigger, spellTitle, hint, message;
         readonly ListBox list;
-        internal readonly SpellPreview Preview;
-        internal readonly new Practice Stage;
         readonly Font brand = new Font("Georgia", 20);
         readonly Font headline = new Font("Segoe UI Semibold", 11);
         readonly Font caption = new Font("Segoe UI", 9);
@@ -99,7 +97,7 @@ namespace WispDesktop
             nextThemes.AccessibleName = "More themes";
 
             stagePage = Put(new Panel(), this, 0, 0, 880, 338);
-            Stage = StageControl();
+            PlacePractice(stagePage, 0, 0, 840, 290, headline);
             Navigation =
                 Put(new NavigationPractice { Visible = false, Font = caption }, this, 0, 0, 880, 338);
             var replay = Key(stagePage, "Fast replay", Stage.ToggleReplay);
@@ -129,7 +127,7 @@ namespace WispDesktop
                                      ForeColor = contrast ? SystemColors.WindowText : pale },
                        galleryPage, 0, 0, 224, 305);
             list.DrawItem += Row;
-            Preview = Put(new SpellPreview(Options), galleryPage, 0, 0, 305, 290);
+            PlacePreview(Options, galleryPage, 0, 0, 305, 290);
             trigger = Copy(galleryPage, "", 0, 0, 224, 28);
             trigger.Font = eyebrow;
             description = Copy(galleryPage, "", 0, 0, 224, 100);
@@ -234,9 +232,11 @@ namespace WispDesktop
             RefreshChoices();
         }
 
-        Practice StageControl()
+        protected override void StepPage(int direction)
         {
-            return Put(new Practice { Font = headline }, stagePage, 0, 0, 840, 290);
+            int current = viewing ? 2 : navigating ? 1 : 0;
+            int next = (current + direction + 3) % 3;
+            Page(next == 2, next == 1);
         }
 
         void Arrange()

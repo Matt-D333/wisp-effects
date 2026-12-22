@@ -9,7 +9,7 @@ namespace WispDesktop
 {
     // Shared portable WinForms surface. No embedded webview, IPC endpoint
     // or access to the content of the active application.
-    internal class Folio : Form
+    internal abstract class Folio : Form
     {
         readonly Font body = new Font("Segoe UI", 10);
         readonly Font title = new Font("Georgia", 19);
@@ -97,9 +97,41 @@ namespace WispDesktop
             return heading;
         }
 
-        internal Practice Stage(Control parent, int x, int y, int w, int h)
+        internal Practice Stage { get; private set; }
+        internal SpellPreview Preview { get; private set; }
+
+        protected void PlacePractice(Control parent, int x, int y, int w, int h, Font font = null)
         {
-            return Put(new Practice { Font = accent }, parent, x, y, w, h);
+            Stage = Put(new Practice { Font = font ?? accent }, parent, x, y, w, h);
+        }
+
+        protected void PlacePreview(EffectSettings options, Control parent, int x, int y, int w, int h)
+        {
+            Preview = Put(new SpellPreview(options), parent, x, y, w, h);
+        }
+
+        protected abstract void StepPage(int direction);
+
+        // Form-local shortcuts only. Child controls keep their usual Tab and Escape behaviour.
+        protected override bool ProcessCmdKey(ref Message msg, Keys data)
+        {
+            if (data == (Keys.Control | Keys.Tab) || data == (Keys.Control | Keys.Shift | Keys.Tab))
+            {
+                StepPage((data & Keys.Shift) == 0 ? 1 : -1);
+                return true;
+            }
+            if (data == Keys.Escape && Preview != null && Preview.Running)
+            {
+                Preview.Halt();
+                Preview.Still();
+                return true;
+            }
+            if (data == Keys.Escape && Stage != null && Stage.Run.ReplayActive)
+            {
+                Stage.ToggleReplay();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, data);
         }
 
         internal CheckBox Check(Control parent, string value, int x, int y, int w)

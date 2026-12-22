@@ -20,6 +20,13 @@ namespace WispDesktop
             {
             }
 
+            internal void PageKey(Keys keys)
+            {
+                var msg = Message.Create(Handle, 0x100, (IntPtr)(keys & Keys.KeyCode), (IntPtr)1);
+                if (!ProcessCmdKey(ref msg, keys))
+                    throw new InvalidOperationException("Unhandled local command " + keys);
+            }
+
             protected override bool ShowWithoutActivation
             {
                 get {
@@ -148,7 +155,7 @@ namespace WispDesktop
         {
             panel.ShowPage(SettingsTab.Workspace);
             var page = panel.workspace;
-            if (page.entries.Items.Count != 0 || page.remove.Enabled || panel.stage.Visible)
+            if (page.entries.Items.Count != 0 || page.remove.Enabled || panel.Stage.Visible)
                 throw new InvalidOperationException("Workspace showed unconfigured apps or a hidden action");
             app.focusRules.Change("Sample-Editor", 1);
             app.focusRules.Change("Another-Example", 2);
@@ -252,7 +259,7 @@ namespace WispDesktop
                 {
                     var entry = EffectPreview.InOrder[i];
                     panel.spellsList.SelectedIndex = i;
-                    if (panel.preview.Running || panel.preview.AccessibleName != entry.Name + " preview" ||
+                    if (panel.Preview.Running || panel.Preview.AccessibleName != entry.Name + " preview" ||
                         panel.spellsList.Items[i] != entry)
                         throw new InvalidOperationException("Wrong Spellbook page for " + entry.Name);
                 }
@@ -345,7 +352,7 @@ namespace WispDesktop
                     panel.Location = new Point(-16000, -16000);
                     panel.Show();
                     panel.PerformLayout();
-                    if (panel.stage.Play || panel.stage.Paused || o.Started)
+                    if (panel.Stage.Play || panel.Stage.Paused || o.Started)
                         return 585;
                     EffectSwitches(app, panel);
                     WorkspaceChecks(app, panel, folder);
@@ -355,8 +362,8 @@ namespace WispDesktop
                         panel.UpdateView();
                         StudioChecks.CheckBounds(panel);
                         if (tab == SettingsTab.Practice)
-                            panel.stage.Editor.TypeSample("A little light follows every key.");
-                        else if (panel.stage.Editor.TextLength != 0)
+                            panel.Stage.Editor.TypeSample("A little light follows every key.");
+                        else if (panel.Stage.Editor.TextLength != 0)
                             throw new InvalidOperationException("Practice text survived in another tab");
                         using (var picture = new Bitmap(panel.Width, panel.Height))
                         {
@@ -368,36 +375,61 @@ namespace WispDesktop
                     var effects = panel.Controls.OfType<Button>().Single(b => b.Text == "Effects");
                     if (panel.GetNextControl(effects, true).Text != "Practice")
                         throw new InvalidOperationException("Tab should reach Practice before effect toggles");
-                    panel.ShowPage(SettingsTab.Sound);
+                    panel.PageKey(Keys.Control | Keys.Tab);
+                    panel.Stage.Editor.TypeSample("Temporary practice line");
+                    var buttons = panel.Controls.OfType<Button>().Where(b => b.Visible)
+                                       .OrderBy(b => b.TabIndex).Select(b => b.Text).ToList();
+                    if (!panel.Stage.Visible || buttons.IndexOf("Fast replay") < 0 ||
+                        buttons.IndexOf("Full charge") != buttons.IndexOf("Fast replay") + 1 ||
+                        buttons.IndexOf("Clear") != buttons.IndexOf("Full charge") + 1)
+                        throw new InvalidOperationException("Practice footer and Tab order must agree");
+                    panel.Stage.Editor.Press(Keys.Control | Keys.Tab);
+                    if (!panel.Preview.Visible || panel.Stage.Editor.TextLength != 0 || panel.Preview.Running)
+                        throw new InvalidOperationException("Page change should clear the editor and show a still");
+                    panel.Preview.Replay();
+                    panel.PageKey(Keys.Escape);
+                    if (!panel.Visible || panel.Preview.Running)
+                        throw new InvalidOperationException("Escape should stop the Settings replay");
+                    panel.PageKey(Keys.Control | Keys.Tab);
+                    if (!panel.mixes[0].Visible)
+                        throw new InvalidOperationException("Sound tab missing");
+                    panel.PageKey(Keys.Control | Keys.Tab);
+                    panel.PageKey(Keys.Control | Keys.Tab);
+                    if (!panel.families[0].Visible)
+                        throw new InvalidOperationException("Ctrl+Tab should wrap to Effects");
+                    panel.PageKey(Keys.Control | Keys.Shift | Keys.Tab);
+                    panel.PageKey(Keys.Control | Keys.Shift | Keys.Tab);
+                    if (!panel.mixes[0].Visible)
+                        throw new InvalidOperationException("Reverse tab order");
                     panel.mixes[2].PerformClick();
                     if (o.Mix != 2 || o.Enabled || o.Started ||
-                        panel.stage.Mask != (SoundMixer.All | SoundMixer.Halo))
+                        panel.Stage.Mask != (SoundMixer.All | SoundMixer.Halo))
                         return 596;
                     panel.mixes[1].PerformClick();
-                    if (o.Mix != 1 || o.Started || panel.stage.Mask != SoundMixer.All)
+                    if (o.Mix != 1 || o.Started || panel.Stage.Mask != SoundMixer.All)
                         return 597;
                     panel.mixes[0].PerformClick();
-                    if (o.Mix != 0 || panel.stage.Mask != SoundMixer.Default || o.Started)
+                    if (o.Mix != 0 || panel.Stage.Mask != SoundMixer.Default || o.Started)
                         return 598;
                     o.sound.Checked = true;
                     panel.UpdateView();
                     foreach (var item in panel.mixes)
                     {
                         item.PerformClick();
-                        if (panel.stage.AudioStarted || panel.stage.Level != 0 || o.Started)
+                        if (panel.Stage.AudioStarted || panel.Stage.Level != 0 || o.Started)
                             return 599;
                     }
                     o.sound.Checked = false;
                     panel.UpdateView();
-                    panel.stage.MoveLight(false, false, true);
+                    panel.Stage.MoveLight(false, false, true);
                     panel.Hush();
                     panel.ShowPage(SettingsTab.Spellbook);
-                    if (panel.spellsList.Items.Count != 13 || panel.stage.Visible || panel.preview.Running)
+                    if (panel.spellsList.Items.Count != 13 || panel.Stage.Visible || panel.Preview.Running)
                         return 629;
                     for (int n = 0; n < 13; n++)
                     {
                         panel.spellsList.SelectedIndex = n;
-                        if (panel.preview.Running)
+                        if (panel.Preview.Running)
                             return 657;
                         panel.PerformLayout();
                         using (var shot = new Bitmap(panel.Width, panel.Height))
@@ -406,11 +438,11 @@ namespace WispDesktop
                             shot.Save(Path.Combine(folder, "Spells-" + n + ".png"), ImageFormat.Png);
                         }
                     }
-                    panel.preview.Replay();
-                    if (!panel.preview.Running || app.rhythm.Listening || app.buttons.Registered)
+                    panel.Preview.Replay();
+                    if (!panel.Preview.Running || app.rhythm.Listening || app.buttons.Registered)
                         return 655;
                     panel.ShowPage(SettingsTab.Practice);
-                    if (panel.preview.Running || !panel.stage.Visible)
+                    if (panel.Preview.Running || !panel.Stage.Visible)
                         return 656;
                     if (panel.Px(800) <= panel.Available.Width && panel.Px(400) <= panel.Available.Height)
                     {

@@ -23,7 +23,7 @@ namespace WispDesktop
             WndProc(ref msg);
         }
 
-        void Press(Keys data, bool repeat = false)
+        internal void Press(Keys data, bool repeat = false)
         {
             var msg = Message.Create(Handle, KeyDownMessage, (IntPtr)(data & Keys.KeyCode),
                                      (IntPtr)(repeat ? 0x40000001 : 1));

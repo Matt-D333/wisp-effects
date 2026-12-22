@@ -15,6 +15,13 @@ namespace WispDesktop
         sealed class Headless : Studio
         {
             internal Headless(bool practiceOnly = false) : base(practiceOnly, practiceOnly) {}
+            internal void PageKey(Keys keys)
+            {
+                var msg = Message.Create(Handle, 0x100, (IntPtr)(keys & Keys.KeyCode), (IntPtr)1);
+                if (!ProcessCmdKey(ref msg, keys))
+                    throw new InvalidOperationException("Unhandled local command " + keys);
+            }
+
             protected override bool ShowWithoutActivation
             {
                 get {
@@ -119,8 +126,18 @@ namespace WispDesktop
                 studio.Page(false);
                 studio.Stage.Editor.CheckEditing();
                 studio.Stage.Editor.TypeSample("A page change clears this phrase");
-                studio.Page(true);
-                Require(studio.Stage.Editor.TextLength == 0, "practice words survived a page change");
+                studio.Stage.Editor.Press(Keys.Control | Keys.Tab);
+                Require(studio.Navigation.Visible && studio.Stage.Editor.TextLength == 0,
+                        "navigation should clear the practice phrase");
+                studio.PageKey(Keys.Control | Keys.Tab);
+                Require(studio.Preview.Visible && !studio.Preview.Running, "gallery shortcut");
+                studio.Preview.Replay();
+                studio.PageKey(Keys.Escape);
+                Require(!studio.Preview.Running && studio.Visible, "Escape should only stop a replay");
+                studio.PageKey(Keys.Control | Keys.Tab);
+                Require(studio.Stage.Visible, "forward wrap to Practice");
+                studio.Stage.Editor.Press(Keys.Control | Keys.Shift | Keys.Tab);
+                Require(studio.Preview.Visible && !studio.Preview.Running, "backward wrap to Spellbook");
                 studio.Page(false);
                 Require(studio.TakeLease() == null && !studio.Options.Enabled && !studio.Stage.AudioStarted,
                         "unsafe launch");
