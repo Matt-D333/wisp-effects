@@ -53,6 +53,35 @@ namespace WispDesktop
             Press(Keys.Escape);
             Require(TextLength == 0 && !CanUndo && !stage.Run.Live, "reset");
 
+            TypeSample("one");
+            Press(Keys.Shift | Keys.Enter);
+            Require(CaretCell(TextLength).Y > Cell(0).Y && CaretCell(TextLength).X == 0,
+                    "empty final line");
+            TypeSample("word");
+            stage.Silence();
+            Local(KeyDownMessage, (int)Keys.Up);
+            Require(SelectionStart < 4 && stage.Moving && !stage.Run.Live, "previous line");
+            stage.ResetPage();
+            Require(!stage.Moving, "stale movement after clear");
+            TypeSample("one word");
+            stage.Silence();
+            Local(KeyDownMessage, (int)Keys.Right);
+            Require(SelectionStart == 8 && !stage.Moving, "step at end of sample");
+            Local(KeyDownMessage, (int)Keys.Left);
+            Require(SelectionStart == 7 && stage.Moving && !stage.Run.Live && !stage.AudioStarted,
+                    "silent step from end");
+            Local(KeyDownMessage, (int)Keys.Home);
+            Require(SelectionStart == 0 && stage.Moving, "jump home");
+            Local(KeyDownMessage, (int)Keys.Left);
+            Require(!stage.Moving, "no phantom step before start");
+            Local(KeyDownMessage, (int)Keys.End);
+            Require(SelectionStart == 8 && stage.Moving, "jump to final insertion point");
+            TypeSample("s");
+            Require(!stage.Moving && stage.Run.Typing, "fresh letter stopped movement");
+            Local(KeyDownMessage, (int)Keys.Left);
+            Press(Keys.Control | Keys.A);
+            Require(SelectionLength == TextLength && !stage.Moving, "selection interrupted step");
+            stage.ResetPage();
             TypeSample("writing");
             Select(1, 4);
             TypeSample("i");
@@ -103,7 +132,7 @@ namespace WispDesktop
             TypeSample("ab");
             Require(TextLength == Limit && stage.Run.Position == 1, "no charge beyond length limit");
             stage.ResetPage();
-            Console.WriteLine("Local edits, release, repeat, replacement, deletion, pause and length limit passed");
+            Console.WriteLine("Local edits, silent movement, release, repeat, replacement, deletion, pause and length limit passed");
         }
     }
 }

@@ -11,7 +11,7 @@ python3 -B tools/themes.py new TidePool
 python3 -B tools/build.py studio
 ```
 
-Open `.build/studio/ThemeStudio.exe` from Windows and pick **TidePool**. You can also pass the folder name as the first argument. Type a few words in **Practice**, erase a letter and press **Full charge** then **Enter**. Switch to Magic or Kaleidoscope and compare the same words on a light page. Studio starts muted, ignores your desktop settings and closes with **Done**.
+Open `.build/studio/ThemeStudio.exe` from Windows and pick **TidePool**. You can also pass the folder name as the first argument. Type a few words in **Practice**, erase a letter, try Ctrl+Left and press **Full charge** then **Enter**. Switch to Magic or Kaleidoscope and compare the same words on a light page. Studio starts muted, ignores your desktop settings and closes with **Done**.
 
 ## Iterate on one design
 

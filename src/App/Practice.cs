@@ -19,6 +19,9 @@ namespace WispDesktop
         readonly Font detail = new Font("Segoe UI", 10);
         readonly SoundTrack audio = new SoundTrack();
         readonly LetterEffects letters = new LetterEffects();
+        readonly NavigationMotion motion = new NavigationMotion();
+        readonly float scale;
+        internal bool Moving { get; private set; }
         const int Slots = Rehearsal.Slots;
         Bitmap keyRow;
         ThemeId rowTheme;
@@ -78,10 +81,11 @@ namespace WispDesktop
             Cursor = Cursors.IBeam;
             AccessibleName = "Typing practice";
             AccessibleRole = AccessibleRole.Grouping;
+            scale = detail.GetHeight() / detail.GetHeight(96);
             Editor = new PracticeEditor(this);
             Controls.Add(Editor);
             Editor.Enter += delegate { Invalidate(); };
-            Editor.Leave += delegate { Invalidate(); };
+            Editor.Leave += delegate { StopTravel(); Invalidate(); };
             UpdatePalette();
             timer.Interval = 17;
             timer.Tick += delegate
@@ -145,6 +149,7 @@ namespace WispDesktop
             timer.Stop();
             audio.Stop();
             letters.Clear();
+            StopTravel();
             Run.Reset();
             ShowReplay(false);
             Editor.Invalidate();
@@ -186,6 +191,7 @@ namespace WispDesktop
             int side = Math.Min(Width / 10, 3 * unit);
             int top = Math.Min(Height / 5, 3 * unit);
             int bottom = Math.Min(Height / 3, 5 * unit);
+            StopTravel();
             Editor.SetBounds(side, top, Math.Max(1, Width - 2 * side), Math.Max(1, Height - top - bottom));
             letters.Clear();
         }
@@ -207,9 +213,41 @@ namespace WispDesktop
                 UpdatePalette();
         }
 
+        internal void Travel(NavigationStep step, Rectangle from, Rectangle to)
+        {
+            if (Paused || !Editor.Visible || !Editor.ClientRectangle.IntersectsWith(to))
+            {
+                StopTravel();
+                return;
+            }
+            double now = clock.Elapsed.TotalSeconds;
+            if (step.Page)
+                motion.Flip(Editor.ClientRectangle, step.Reverse, now, scale);
+            else
+                motion.Travel(NavigationMotion.Tip(from), NavigationMotion.Tip(to), step, now, scale);
+            Moving = motion.Active(now);
+            if (Moving)
+            {
+                Editor.Invalidate();
+                timer.Start();
+            }
+        }
+
+        internal void StopTravel()
+        {
+            if (!Moving)
+                return;
+            motion.Clear();
+            Moving = false;
+            Editor.Invalidate();
+        }
+
         internal void PaintEdits(Graphics g)
         {
-            letters.Paint(g, clock.Elapsed.TotalSeconds, Intensity == 0);
+            double now = clock.Elapsed.TotalSeconds;
+            letters.Paint(g, now, Intensity == 0);
+            if (Moving)
+                motion.Paint(g, now, scale, Intensity);
         }
 
         internal void MoveLight(bool tap, bool back, bool enter)
@@ -237,6 +275,8 @@ namespace WispDesktop
                 return;
             }
             double now = clock.Elapsed.TotalSeconds;
+            if (pulse != Pulse.Rest)
+                StopTravel();
             if (Run.ReplayActive && pulse == Pulse.Rest)
             {
                 Run.ReplayTo(1 + (int)((now - started) * 60));
@@ -267,10 +307,11 @@ namespace WispDesktop
                 audio.Stop();
             Invalidate();
             timer.Interval = Intensity == 0 ? 33 : 16;
-            if (letters.Active && Editor.Visible)
+            if ((Moving || letters.Active) && Editor.Visible)
                 Editor.Invalidate();
+            Moving = motion.Active(now);
             var area = letters.Area(now);
-            timer.Enabled = Run.Live || !area.IsEmpty;
+            timer.Enabled = Run.Live || Moving || !area.IsEmpty;
         }
 
         internal static double Gain(int mode, int volume)
@@ -358,6 +399,8 @@ namespace WispDesktop
                 return Math.Round(Level * 100) + "%   ·   Enter to release";
             if (Level > .001)
                 return "Keep typing   ·   " + Math.Round(Level * 100) + "%";
+            if (Editor.TextLength != 0 && !shortLine)
+                return "Try the arrows or keep typing";
             return shortLine ? "Type, then press Enter" : "Type a few words, then press Enter";
         }
 

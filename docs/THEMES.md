@@ -40,7 +40,7 @@ In the Windows studio and Settings, **Ctrl+Tab** moves to the next page and **Ct
 
 On Windows, right-click the star and choose **Theme studio…** to compare themes. **Use this theme** applies just the theme. Open **Settings…** to change the saved intensity, sound and app rules. **Spellbook…** opens the replay list. The [optional pointer pack](../cursors/READ%20ME.txt) works separately.
 
-- **Practice** lets you type and erase your own sample. Press **Enter** to release the charge without losing the words. **Shift+Enter** starts a new line. **Light page** and **Dark page** help compare the same phrase. **Full charge** skips the climb. **Fast replay** runs the same fictional sequence in every theme. **Clear** erases the sample.
+- **Practice** lets you type and erase your own sample. Move through it with the arrows or Ctrl+Left and Ctrl+Right. The trail stays silent and adds no charge. Press **Enter** to release the charge without losing the words. **Shift+Enter** starts a new line. **Light page** and **Dark page** help compare the same phrase. **Full charge** skips the climb. **Fast replay** runs the same fictional sequence in every theme. **Clear** erases the sample.
 - **Desktop** needs an approved position to mark letters and exposed rectangles to outline a selection. App switches can briefly hide the edges. Two-finger scrolling depends on the device. Taskbar artwork needs visible gaps. The HUD shows live readings only when enabled.
 - **Browser** gives you live typing and charge in its own box. Quick charge starts on. Turn it off under **Effects and sound settings** to compare with desktop timing. The gallery replays are recorded from synthetic Windows scenes. Some effects flash.
 
