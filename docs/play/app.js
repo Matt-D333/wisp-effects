@@ -146,6 +146,8 @@
     if (next !== phrase) {
       phrase = next;
       $("energy").textContent = next;
+      $("meter").setAttribute("aria-valuetext", next);
+      updateClear();
     }
     if ($("cast").disabled === charge.armed) $("cast").disabled = !charge.armed;
   }
@@ -175,7 +177,10 @@
       sound.level(charge.power);
       indicator();
     }
-    if (sparks.length || release || charge.power > .0001) request();
+    if (sparks.length || release || charge.power > .0001)
+      request();
+    else
+      updateClear();
   }
 
   function resetLive() {
@@ -195,10 +200,13 @@
     gallery.stop();
     sound.stop();
   }
+  function updateClear() {
+    // Touch users can cancel Full charge even when the editor is empty.
+    $("clear").disabled = !field.value && !release && charge.power < .0001;
+  }
   function changed() {
-    const empty = !field.value;
-    stage.classList.toggle("empty", empty);
-    $("clear").disabled = empty;
+    stage.classList.toggle("empty", !field.value);
+    updateClear();
   }
   function write(back, location) {
     if (!editable()) return;
@@ -321,6 +329,7 @@
     $("practice").classList.toggle("busy", charging());
     $("rim").hidden = !charging();
     $("liveLabel").textContent = charging() ? "Live charge" : "Live typing";
+    field.placeholder = charging() ? "Type to charge…" : "Type a few words here…";
     const hint = $("hint");
     const kbd = document.createElement("kbd");
     if (charging()) {
@@ -382,6 +391,7 @@
     }
     title();
     landscape();
+    fitWritingSpace();
     if (mode === "book") {
       gallery.show(scene);
     } else {
@@ -588,6 +598,30 @@
   }
   window.addEventListener("hashchange", openView);
 
+  // A touch keyboard can shrink the visible area independently of the
+  // layout viewport. Make room for the controls without moving the caret.
+  function fitWritingSpace() {
+    const view = window.visualViewport;
+    const focused = document.activeElement === field;
+    if (fine.matches || !editable() || !view || view.scale !== 1 || innerWidth > 790 ||
+        view.height > 520) {
+      stage.classList.remove("compact");
+      stage.style.removeProperty("--editor-room");
+      return;
+    }
+    if (!focused) return;
+    const bar = $("practice");
+    const room = Math.max(152, Math.floor(view.height - bar.offsetHeight - 16));
+    stage.classList.add("compact");
+    stage.style.setProperty("--editor-room", room + "px");
+    const top = stage.getBoundingClientRect().top - view.offsetTop;
+    if (top < 0 || bar.getBoundingClientRect().bottom > view.offsetTop + view.height)
+      window.scrollBy(0, top - 8);
+  }
+  if (window.visualViewport) {
+    visualViewport.addEventListener("resize", fitWritingSpace);
+    field.addEventListener("focus", fitWritingSpace);
+  }
   new ResizeObserver(size).observe(stage);
   window.addEventListener("resize", size);
   field.value = "";

@@ -388,6 +388,22 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #practice.busy #hint { min-height:2.4rem }
   h2 { font-size:1.3rem }
 }
+/* Keep the charge buttons with the writing box on short phones. */
+@media (max-width:660px) and (max-height:700px) {
+  .top { padding-top:0 }
+  nav { height:42px }
+  #themes { margin:.68rem auto .42rem; gap:.47rem }
+  #themes button { height:clamp(46px,12vw,58px) }
+  #live .title { margin-bottom:.38rem }
+  #stage { height:clamp(184px,calc(100svh - 394px),280px) }
+  #practice, #practice.busy { padding-block:.58rem; gap:.37rem }
+  #practice.busy #hint { min-height:0 }
+}
+@media (max-width:790px) {
+  #stage { max-height:var(--editor-room, none) }
+  #stage.compact .sheet { inset:16px }
+  #stage.compact .lines { padding:.4rem .55rem }
+}
 @media (max-height:640px) and (min-width:791px) {
   .top { min-height:58px }
   #themes { margin:1rem 0 .65rem }
