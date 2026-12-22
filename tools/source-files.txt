@@ -210,9 +210,11 @@ docs/play/themes/kaleidoscope.js
 docs/play/themes/magic.js
 docs/play/themes/warlord.js
 docs/showcase/Download.svg
+docs/showcase/Effects.png
 docs/showcase/Moonsteel-strip.webp
 docs/showcase/Moonsteel.png
 docs/showcase/Pointers.png
+docs/showcase/Practice.png
 docs/showcase/Studio.png
 docs/showcase/Themes-mobile.jpg
 docs/showcase/Themes.jpg

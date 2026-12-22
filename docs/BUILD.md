@@ -27,6 +27,12 @@ To add live desktop checks, run `python3 -B tools/build.py test` on a signed-in 
 
 The `--ci` command above uses synthetic fixtures. The [field tests](../tests/AutomationTests.cs) create empty, invisible controls on Windows. They exercise UI Automation through their own handles without inspecting the foreground app or playing audio. The [timing tests](../tests/ChargeDisplayChecks.cs) use a simulated clock to check Enter across delayed focus replies.
 
+## Iterate on a theme
+
+Use `python3 -B tools/themes.py check` after editing a design. From WSL, `python3 -B tools/build.py studio` produces a practice-only executable without creating any ZIPs. It always compiles the C# files and reuses a generated asset only when the stored hashes of its inputs and output match. The cache lives under `.build/studio/assets`.
+
+Close the old Studio before building it again. A Windows-only change needs no browser export. The [creator guide](CREATE-A-THEME.md) explains how to change the starter, update a folder's file list and review all the interactions. For distribution, build from a clean checkout with `all --ci`.
+
 ## Separate stages
 
 | Command after `python3 -B tools/build.py` | Result |
@@ -38,7 +44,7 @@ The `--ci` command above uses synthetic fixtures. The [field tests](../tests/Aut
 | `book` | Re-embed the checked-in media after changing the Spellbook. |
 | `cursors` | Linux. Draw the optional Moonsteel set and validate sizes, masks, animation and hotspots. |
 | `build` | Windows or WSL. Compile the tray app with warnings as errors. |
-| `test --ci` | Windows or WSL. Use synthetic fixtures, including the portable settings tests and native cursor loading if present. |
+| `test --ci` | Windows or WSL. Check theme registration, practice editing, portable settings and synthetic desktop behaviour. Check native cursor loading when present. |
 | `test` | Windows desktop or WSL. Add actual window, display, input registration and pacing checks. |
 | `compare` | WSL with Node.js. Feed identical timing samples to the desktop and browser charge models. |
 | `profile` | Measure synthetic scene timings offscreen. These exclude the foreground app and hardware input. |
@@ -64,7 +70,7 @@ The checks open only local files in headless Chromium, turn away external page r
 
 ## Changing the visuals
 
-[Create a Windows theme](CREATE-A-THEME.md) gives you a running starter and an action map. [Theme artwork and timing](THEMES.md) maps each effect to its drawing code. The [studio tests](../tests/StudioChecks.cs) render `.build/tests/Practice-Kaleidoscope.png` for [the studio image](showcase/Studio.png).
+[Create a Windows theme](CREATE-A-THEME.md) gives you a running starter and an action map. [Theme artwork and timing](THEMES.md) maps each effect to its drawing code. The [studio tests](../tests/StudioChecks.cs) render `.build/tests/Practice-Kaleidoscope.png` for [the studio image](showcase/Studio.png). The [settings tests](../tests/TrayChecks.cs) draw `Settings-Effects.png` and `Settings-Practice.png` in that folder. Review those synthetic captures at their original size before updating the [guide](THEMES.md).
 
 - [Typing charge](../src/Effects/Charge.cs) controls the build-up and decay. [EdgeRenderer](../src/Drawing/EdgeRenderer.cs) draws the perimeter and release. [ChargeDisplay](../src/Effects/ChargeDisplay.cs) schedules the layers.
 - [The art generator](../art/forge.cpp) paints the indexed motion clips. [The decoder](../src/Drawing/GestureClips.cs) reuses their palettes and visible bounds. Run `art` again after changing generated artwork.
