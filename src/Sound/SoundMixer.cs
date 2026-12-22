@@ -24,7 +24,7 @@ namespace WispDesktop
 
     // Time in frames for a stereo, 24 kHz, signed 16-bit sample bank.
     // The renderer never asks which character was typed.
-    internal sealed class MagicMix
+    internal sealed class SoundMixer
     {
         internal const int Rate = 24000, Block = 240;
         internal const int Keys = 1, Air = 2, Cast = 4, Erase = 8, All = 15;
@@ -71,9 +71,9 @@ namespace WispDesktop
         readonly VoiceBalance balance;
         internal readonly ThemeId Style;
 
-        internal MagicMix() : this(Themes.Current.Id) {}
+        internal SoundMixer() : this(Themes.Current.Id) {}
 
-        internal MagicMix(ThemeId id)
+        internal SoundMixer(ThemeId id)
         {
             Style = id;
             pcm = banks[(int)id].Value;
@@ -96,7 +96,7 @@ namespace WispDesktop
         static short[] ReadBank(ThemeId id)
         {
             int seconds = Themes.All[(int)id].Mix == null ? BankSeconds : 24;
-            using (var s = typeof(MagicMix).Assembly.GetManifestResourceStream("Wisp." + id))
+            using (var s = typeof(SoundMixer).Assembly.GetManifestResourceStream("Wisp." + id))
             {
                 if (s == null || s.Length != 44 + Rate * seconds * 4)
                     throw new InvalidDataException("Missing " + id + " samples");

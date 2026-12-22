@@ -17,7 +17,7 @@ namespace WispDesktop
         {
             var report = new List<string>();
             // Effects follow only movement while held. Clicks and tiny jitter stay quiet.
-            var ribbon = new DragSilk();
+            var ribbon = new DragTrail();
             Point start = new Point(240, 140);
             for (int n = 0; n < 120; n++)
             {
@@ -58,15 +58,15 @@ namespace WispDesktop
                     ribbon.Step(last, 1.74f, 1.31, false, false, false);
                     if (ribbon.Active || !ribbon.Bounds(1.31).IsEmpty)
                         return 235;
-                    var dust = new LetterDust();
+                    var dust = new LetterEffects();
                     dust.Break(new Rectangle(745, 71, 26, 52), 0);
                     dust.Paint(g, .089, false);
                     dust.Clear();
                     for (int k = 0; k < 4; k++)
                         dust.Break(new Rectangle(1012 - k * 27, 71, 26, 52), .015 + .048 * k);
                     dust.Paint(g, .218, false);
-                    Starlight.Rift(g, new Rectangle(0, 173, 1120, 48), 1.8f, .32, false);
-                    Starlight.Rift(g, new Rectangle(0, 243, 1120, 48), 1.8f, .54, false);
+                    EdgeRenderer.Rift(g, new Rectangle(0, 173, 1120, 48), 1.8f, .32, false);
+                    EdgeRenderer.Rift(g, new Rectangle(0, 243, 1120, 48), 1.8f, .54, false);
                     g.Restore(sv);
                 }
                 sheet.Save(Path.Combine(folder, "Motion-proof.png"), ImageFormat.Png);
@@ -81,8 +81,8 @@ namespace WispDesktop
                     var section = new Rectangle(480 * index, 0, 480, 440);
                     for (int e = 0; e < 4; e++)
                     {
-                        var box = Aurora.ReleaseBand(section, e, .88f, power, false);
-                        Starlight.ReleaseEdge(g, box, e, .88f, .203, power, false, 2.4, .85);
+                        var box = ChargeDisplay.ReleaseBand(section, e, .88f, power, false);
+                        EdgeRenderer.ReleaseEdge(g, box, e, .88f, .203, power, false, 2.4, .85);
                     }
                     index++;
                 }
@@ -105,7 +105,7 @@ namespace WispDesktop
                 return 239;
             var panel = new PanelMetric { bounds = new Rectangle(-9000, -7000, 3840, 2160),
                                           work = new Rectangle(-9000, -7000, 3840, 2088), scale = 1.5f };
-            var band = Starlight.RiftBox(panel.bounds, panel.scale);
+            var band = EdgeRenderer.RiftBox(panel.bounds, panel.scale);
             if (band.Width != 3840 || band.Height > 40 || !panel.bounds.Contains(band))
                 return 240;
             using (var flash = new Flickers())
@@ -116,7 +116,7 @@ namespace WispDesktop
                 {
                     double t = i / 60.0;
                     flash.Render(t, false);
-                    if (flash.RiftActive != (t < Starlight.RiftTime))
+                    if (flash.RiftActive != (t < EdgeRenderer.RiftTime))
                         return 242;
                 }
                 if (flash.Busy)
@@ -192,7 +192,7 @@ namespace WispDesktop
                 if (value <= prev || c.Spend(length + 1.01) != 0)
                     return 248;
                 report.Add(string.Format("{0}s typing + 1s pause gives {1:F2} charge and {2:F2}s release",
-                                         length, value, Starlight.Span(value)));
+                                         length, value, EdgeRenderer.Span(value)));
                 prev = value;
             }
             if (prev < .95)

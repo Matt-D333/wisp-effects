@@ -69,7 +69,7 @@ namespace WispDesktop
         public bool Open(AutoResetEvent ready)
         {
             var format =
-                new Format { type = 1,      channels = 2, rate = MagicMix.Rate, average = 4 * MagicMix.Rate,
+                new Format { type = 1,      channels = 2, rate = SoundMixer.Rate, average = 4 * SoundMixer.Rate,
                              alignment = 4, bits = 16 };
             const uint callbackEvent = 0x50000;
             if (waveOutOpen(out device, uint.MaxValue, ref format, ready.SafeWaitHandle.DangerousGetHandle(),
@@ -80,7 +80,7 @@ namespace WispDesktop
             }
             for (int i = 0; i < Slots; i++)
             {
-                int bytes = MagicMix.Block * 4;
+                int bytes = SoundMixer.Block * 4;
                 IntPtr memory = headers[i] = Marshal.AllocHGlobal((int)headerSize + bytes);
                 var head = new Header { data = IntPtr.Add(memory, (int)headerSize), length = (uint)bytes };
                 Marshal.StructureToPtr(head, memory, false);
@@ -115,7 +115,7 @@ namespace WispDesktop
 
         public bool Write(short[] pcm)
         {
-            if (pcm.Length != MagicMix.Block * 2 || !Available)
+            if (pcm.Length != SoundMixer.Block * 2 || !Available)
                 return false;
             IntPtr p = headers[at];
             Marshal.Copy(pcm, 0, IntPtr.Add(p, (int)headerSize), pcm.Length);

@@ -11,7 +11,7 @@ namespace WispDesktop
         {
             double a = (quiet ? .42 : .81) * Smooth((u + .02) / .17) * (1 - Smooth((u - .23) / .77));
             if (a >= .007)
-                Design.Vectors.Wake(this, x, y, ox, oy, s, kind, u, a);
+                Design.Vectors.DrawPointerTrail(this, x, y, ox, oy, s, kind, u, a);
         }
     }
 }

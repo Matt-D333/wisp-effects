@@ -20,7 +20,7 @@ namespace WispDesktop
             var panels = new Layer[4];
             try
             {
-                using (var rim = new Starlight.Perimeter()) using (var reference =
+                using (var rim = new EdgeRenderer.Perimeter()) using (var reference =
                                                                        new Layer("Wisp reference"))
                 {
                     var sizes = new[] {
@@ -41,15 +41,15 @@ namespace WispDesktop
                             {
                                 if (panels[i] == null || !panels[i].Displayed)
                                     return 371;
-                                var baseBand = Aurora.Band(test, i, dpi);
-                                var box = cast ? Aurora.ReleaseBand(test, i, dpi, 1, false) : baseBand;
+                                var baseBand = ChargeDisplay.Band(test, i, dpi);
+                                var box = cast ? ChargeDisplay.ReleaseBand(test, i, dpi, 1, false) : baseBand;
                                 var g = reference.Begin(box);
                                 if (cast)
-                                    Starlight.ReleaseEdge(g, box, i, dpi, u, 1, false, 2.46, .8);
+                                    EdgeRenderer.ReleaseEdge(g, box, i, dpi, u, 1, false, 2.46, .8);
                                 else
-                                    Starlight.Paint(g, box, i, dpi, 2.46, 1, .8, false);
+                                    EdgeRenderer.Paint(g, box, i, dpi, 2.46, 1, .8, false);
                                 if (fresh > 0)
-                                    Starlight.Paint(g, baseBand, i, dpi, 5.16, fresh, .8, false);
+                                    EdgeRenderer.Paint(g, baseBand, i, dpi, 5.16, fresh, .8, false);
                                 int[] a = panels[i].TestPixels(box.Size), b = reference.TestPixels(box.Size);
                                 for (int j = 0; j < a.Length; j++)
                                     if (a[j] != b[j])
@@ -132,9 +132,9 @@ namespace WispDesktop
                         g.FillRectangle(Brushes.FloralWhite, rect);
                     for (int e = 0; e < 4; e++)
                     {
-                        var box = Aurora.ReleaseBand(rect, e, 1, 1, false);
+                        var box = ChargeDisplay.ReleaseBand(rect, e, 1, 1, false);
                         g.SetClip(box);
-                        Starlight.ReleaseEdge(g, box, e, 1, phases[i], 1, false, 3, .8);
+                        EdgeRenderer.ReleaseEdge(g, box, e, 1, phases[i], 1, false, 3, .8);
                     }
                     g.ResetClip();
                 }
@@ -158,8 +158,8 @@ namespace WispDesktop
                                 g.Clear(Color.Transparent);
                                 for (int e = 0; e < 4; e++)
                                 {
-                                    var box = Aurora.ReleaseBand(area, e, s, level, subtle);
-                                    Starlight.ReleaseEdge(g, box, e, s, u, level, subtle, 3.591, .71);
+                                    var box = ChargeDisplay.ReleaseBand(area, e, s, level, subtle);
+                                    EdgeRenderer.ReleaseEdge(g, box, e, s, u, level, subtle, 3.591, .71);
                                 }
                                 int n = 0;
                                 for (int x = 0; x < 640; x += 4)
@@ -195,12 +195,12 @@ namespace WispDesktop
                     }
                 }
                 g.Clear(Color.Transparent);
-                Rectangle edge = Aurora.Band(area, 0, 1.5f);
-                Starlight.Paint(g, edge, 0, 1.5f, 3.2, 1, .64, false);
+                Rectangle edge = ChargeDisplay.Band(area, 0, 1.5f);
+                EdgeRenderer.Paint(g, edge, 0, 1.5f, 3.2, 1, .64, false);
                 using (var expected = b.Clone(edge, b.PixelFormat))
                 {
                     g.Clear(Color.Transparent);
-                    Starlight.ReleaseEdge(g, edge, 0, 1.5f, 0, 1, false, 3.2, .64);
+                    EdgeRenderer.ReleaseEdge(g, edge, 0, 1.5f, 0, 1, false, 3.2, .64);
                     for (int x = 0; x < edge.Width; x++)
                         for (int y = 0; y < edge.Height; y++)
                             if (b.GetPixel(x, y) != expected.GetPixel(x, y))

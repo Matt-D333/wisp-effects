@@ -12,30 +12,18 @@ using System.Windows.Forms;
 
 namespace WispDesktop
 {
-    // The effects share the palette and linework of Starfall. Distances are logical
-    // pixels. Each animation has one continuous phase, independent of frame rate.
-    internal enum Rite
+    // The order is the binary clip format. Each renderer draws its own
+    // interpretation of these actions. Switching apps uses a display strip.
+    internal enum GestureKind
     {
-        Gather,
-        Scatter,
-        Rewind,
-        Seal,
-        Lightning,
-        Gate,
-        Ember,
-        Quill,
-        Plume,
-        Wing,
-        Flick,
-        Shard,
-        Whisper,
-        Rift // Rendered directly on the screen strips, outside the clip pack.
+        Copy, Paste, Undo, Save, Scroll, CrossDisplays, CopyOrb,
+        Click1, Click2, Click3, Click4, Click5, Click6, SwitchApps
     }
 
     // The 150% masters are a private managed resource, never a loose download.
     // A Wisp instance keeps an index, palettes and one scratch surface. Frames
     // are read on demand. There is no worker racing the tray's UI thread.
-    internal sealed partial class Lumen : IDisposable
+    internal sealed partial class GestureClips : IDisposable
     {
         internal const int Side = 288;
 
@@ -52,15 +40,15 @@ namespace WispDesktop
             internal int[] ink;
         }
 
-        internal readonly Clip[] library = new Clip[(int)Rite.Whisper + 1];
+        internal readonly Clip[] library = new Clip[(int)GestureKind.Click6 + 1];
         // The resource decoder and its pinned scratch buffer are local to the UI thread.
 
         [ThreadStatic]
-        static Lumen shared;
-        internal static Lumen Shared
+        static GestureClips shared;
+        internal static GestureClips Shared
         {
             get {
-                return shared ?? (shared = new Lumen());
+                return shared ?? (shared = new GestureClips());
             }
         }
 
@@ -80,7 +68,7 @@ namespace WispDesktop
         GCHandle pin;
         Bitmap tile;
 
-        internal Lumen()
+        internal GestureClips()
         {
             Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Wisp.Everyday");
             if (stream == null)
@@ -139,34 +127,34 @@ namespace WispDesktop
             return n;
         }
 
-        internal static double Duration(Rite kind)
+        internal static double Duration(GestureKind kind)
         {
             switch (kind)
             {
-            case Rite.Gather:
+            case GestureKind.Copy:
                 return .66;
-            case Rite.Scatter:
+            case GestureKind.Paste:
                 return .70;
-            case Rite.Rewind:
+            case GestureKind.Undo:
                 return .75;
-            case Rite.Seal:
+            case GestureKind.Save:
                 return .80;
-            case Rite.Rift:
+            case GestureKind.SwitchApps:
                 return .87;
-            case Rite.Lightning:
+            case GestureKind.Scroll:
                 return .55;
-            case Rite.Gate:
+            case GestureKind.CrossDisplays:
                 return .76;
-            case Rite.Ember:
+            case GestureKind.CopyOrb:
                 return 2.02;
             default:
-                return Magic.ClickLife;
+                return EffectBrush.ClickLife;
             }
         }
 
-        internal static int Angle(Rite kind, int dir)
+        internal static int Angle(GestureKind kind, int dir)
         {
-            return kind == Rite.Gate ? dir & 3 : kind == Rite.Lightning && dir < 0 ? 2 : 0;
+            return kind == GestureKind.CrossDisplays ? dir & 3 : kind == GestureKind.Scroll && dir < 0 ? 2 : 0;
         }
 
         // Spans outside the cropped region are transparent. The transparent
@@ -239,7 +227,7 @@ namespace WispDesktop
                                  Math.Max(1, (int)Math.Round(r.Height * s)));
         }
 
-        internal int Nearest(Rite kind, double u)
+        internal int Nearest(GestureKind kind, double u)
         {
             int count = library[(int)kind].sequence.Length;
             return Math.Min(count - 1, Math.Max(0, (int)Math.Round(u * (count - 1))));
@@ -264,7 +252,7 @@ namespace WispDesktop
             g.Flush(FlushIntention.Sync);
         }
 
-        internal bool Display(Layer panel, Rite kind, int frame, int dir, bool reflect, Point center,
+        internal bool Display(Layer panel, GestureKind kind, int frame, int dir, bool reflect, Point center,
                               float dpi, bool subtle)
         {
             var c = library[(int)kind];
@@ -301,7 +289,7 @@ namespace WispDesktop
 
         // Composite a frame into an existing effect. Keep the complete design's
         // origin constant as its transparent gutters grow and shrink each frame.
-        internal static void Paint(Graphics g, Rite kind, double u, float x, float y, float scale,
+        internal static void Paint(Graphics g, GestureKind kind, double u, float x, float y, float scale,
                                    float opacity = 1, float stretch = 1)
         {
             if (u < 0 || u > 1 || opacity < .004f || scale <= 0)

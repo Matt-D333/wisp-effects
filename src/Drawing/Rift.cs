@@ -8,7 +8,7 @@ using System.Drawing.Drawing2D;
 namespace WispDesktop
 {
     // Alt+Tab paints only a narrow strip on the destination display.
-    internal static partial class Starlight
+    internal static partial class EdgeRenderer
     {
         internal const double RiftTime = .215;
 
@@ -30,7 +30,7 @@ namespace WispDesktop
             double reach = (1 - Math.Pow(1 - Clamp(u / .34), 3.3)) * (w + .5);
             double fade = Ease(u / .126) * (1 - Ease((u - .28) / .72)) * (quiet ? .38 : .76);
             if (fade >= .002 && reach > 1)
-                using (var m = new Marks(g)) m.Design.Switch(m, w, reach, u, fade, quiet);
+                using (var m = new Marks(g)) m.Design.DrawAppSwitch(m, w, reach, u, fade, quiet);
             g.Restore(saved);
         }
     }

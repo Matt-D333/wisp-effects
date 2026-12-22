@@ -10,39 +10,52 @@ namespace WispDesktop
     {
         internal override Theme Describe()
         {
-            return new Theme(this,
-                ThemeId.Blossom, "Petals", "Blossom", "Wake the garden.", "First bloom", 0xFFB9D4, 0xFFF7FA,
-                0x281F2C,
-                new[] { "First bloom", "Unfurl", "Pollen", "Return", "Pressed flower", "Crosswind", "Little bud",
-                        "Leaf trail", "Flower border", "Petal drift", "Crossing", "Orchard", "Pollen trail" },
-                new[] { "Branches spread as you type. Enter opens the remaining buds and sets the petals free.",
-                        "A bud opens by the caret. Erase a letter to send its petals aloft.",
-                        "Copy gathers pollen in a bud. Paste scatters it. No clipboard access.",
-                        "Petals return to the stem and close.",
-                        "Ctrl+S presses a tiny flower. Check the app itself to confirm the save.",
-                        "A brief breeze catches a spray of leaves.", "Tiny buds open, petals scatter and a moth takes wing.",
-                        "Tender leaves open on the winding tip of your trail.",
-                        "A slender stem with a bud follows the exposed edges of the selection.",
-                        "A breeze carries petals in the direction you scroll. Trackpad support varies.",
-                        "A flowering arch opens as petals cross the seam.",
-                        "A fine branch follows the gaps, carrying scattered buds.",
-                        "Leaves settle behind you. The flower panel shows example readings." },
+            return new Theme(this, ThemeId.Blossom, "Petals", "Blossom", "Wake the garden.",
+                0xFFB9D4, 0xFFF7FA, 0x281F2C,
+                new[] {
+                    new Caption(Effect.Letters, "Unfurl",
+                                "A bud opens by the caret. Erase a letter to send its petals aloft."),
+                    new Caption(Effect.Selection, "Flower border",
+                                "A slender stem with a bud follows the exposed edges of the selection."),
+                    new Caption(Effect.Charge, "First bloom",
+                                "Branches spread as you type. Enter opens the remaining buds and sets the petals free."),
+                    new Caption(Effect.PointerTrail, "Pollen trail",
+                                "Leaves settle behind you. The flower panel shows example readings."),
+                    new Caption(Effect.Click, "Little bud",
+                                "Tiny buds open, petals scatter and a moth takes wing."),
+                    new Caption(Effect.Drag, "Leaf trail",
+                                "Tender leaves open on the winding tip of your trail."),
+                    new Caption(Effect.Scroll, "Petal drift",
+                                "A breeze carries petals in the direction you scroll. Trackpad support varies."),
+                    new Caption(Effect.CrossDisplays, "Crossing",
+                                "A flowering arch opens as petals cross the seam."),
+                    new Caption(Effect.CopyPaste, "Pollen",
+                                "Copy gathers pollen in a bud. Paste scatters it. No clipboard access."),
+                    new Caption(Effect.Undo, "Return",
+                                "Petals return to the stem and close."),
+                    new Caption(Effect.Save, "Pressed flower",
+                                "Ctrl+S presses a tiny flower. Check the app itself to confirm the save."),
+                    new Caption(Effect.SwitchApps, "Crosswind",
+                                "A brief breeze catches a spray of leaves."),
+                    new Caption(Effect.Taskbar, "Orchard",
+                                "A fine branch follows the gaps, carrying scattered buds.")
+                },
                 new VoiceBalance(.93, .96, .94, 1.02, .92, .95), 142);
         }
 
-        internal override void Edges(EdgeCanvas canvas)
+        internal override void DrawCharge(EdgeCanvas canvas)
         {
             Blossom.Paint(canvas);
         }
 
-        internal override void Letter(Marks m, PointF at, float w, float h, int seed, bool writing,
+        internal override void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,
                                       double u, double amount, bool quiet)
         {
             double a = amount * Marks.Smooth((u + .075) / .18) * (1 - Marks.Smooth((u - .17) / .83));
             Blossom.Letter(m, at.X, at.Y, w, h, seed, writing, u, a, quiet ? .55 : 1);
         }
 
-        internal override void Practice(Marks m, int i, double x, double y, double s, double t, bool light)
+        internal override void DrawPracticeMark(Marks m, int i, double x, double y, double s, double t, bool light)
         {
             double stem = y + 2 * s * Math.Sin(.97 * i);
             if (i % 5 == 2)
@@ -55,40 +68,40 @@ namespace WispDesktop
             }
         }
 
-        internal override void Gesture(Marks m, Rite kind, double u, double a, float scale)
+        internal override void DrawGesture(Marks m, GestureKind kind, double u, double a, float scale)
         {
             Blossom.Gesture(m, kind, u, a);
         }
 
-        internal override void Switch(Marks m, double half, double reach, double u, double a, bool quiet)
+        internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
         {
             Blossom.Breeze(m, half, reach, u, a);
         }
 
-        internal override void Highlight(Marks m, Rectangle b, int i, double age, double s,
+        internal override void DrawSelectionLine(Marks m, Rectangle b, int i, double age, double s,
                                          bool reverse, double a)
         {
             double spot = b.Left + (.5 - .5 * Math.Cos(2.35 * age + i * .34)) * b.Width;
             Blossom.Select(m, b, spot, age, a, s, reverse ? -1 : 1, i == 0);
         }
 
-        internal override void Wake(Marks m, double x, double y, double ox, double oy, double s,
+        internal override void DrawPointerTrail(Marks m, double x, double y, double ox, double oy, double s,
                                     int kind, double u, double a)
         {
             Blossom.Wake(m, x, y, ox, oy, s, kind, u, a);
         }
 
-        internal override void Drag(Marks m, DragSegment p)
+        internal override void DrawDragTrail(Marks m, DragSegment p)
         {
             Blossom.Sprig(m, p.From, p.To, p.Scale, p.Distance, p.Age, p.Heat, p.Accent, p.Released);
         }
 
-        internal override void Inlay(Marks m, float length, bool left, double time, bool quiet)
+        internal override void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet)
         {
             Blossom.Inlay(m, length * .48, time, quiet ? .47 : .86, quiet);
         }
 
-        internal override void Panel(Marks m)
+        internal override void DrawPerformanceIcon(Marks m)
         {
             Blossom.Screen(m);
         }
@@ -102,7 +115,7 @@ namespace WispDesktop
             return Rectangle.Empty;
         }
 
-        internal override void Follow(Marks m, double x, double y, double nx, double ny, double tail,
+        internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny, double tail,
                                       double s, double t, double amount, bool page, bool quiet)
         {
             const int line = 0xEE93A9, tip = 0xFFF2DC;

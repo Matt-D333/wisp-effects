@@ -465,7 +465,7 @@ namespace WispDesktop
                 return 0;
             int next = -Math.Sign(delta);
             bool change = next != direction || t < previous;
-            bool complete = t - born >= Lumen.Duration(Rite.Lightning) - .060;
+            bool complete = t - born >= GestureClips.Duration(GestureKind.Scroll) - .060;
             bool newStroke = t - previous >= .185 && t - born >= .28;
             previous = t;
             if (!change && !complete && !newStroke)

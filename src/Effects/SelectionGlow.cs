@@ -345,7 +345,7 @@ namespace WispDesktop
             if (Persistent)
             {
                 IntPtr current;
-                if (Native.GetForegroundWindow() != owner || Grimoire.ProtectedInput(owner, out current) ||
+                if (Native.GetForegroundWindow() != owner || InteractionEffects.ProtectedInput(owner, out current) ||
                     child != current)
                 {
                     Blocked = true;
@@ -391,7 +391,7 @@ namespace WispDesktop
                     g.ExcludeClip(
                         new Rectangle(area.X + 1, area.Y + inset, area.Width - 2, area.Height - 2 * inset));
             }
-            Themes.Current.Design.Select(g, boxes, age, amount, scale, reverse);
+            Themes.Current.Design.DrawSelection(g, boxes, age, amount, scale, reverse);
             g.Restore(state);
         }
     }

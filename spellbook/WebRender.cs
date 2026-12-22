@@ -27,10 +27,10 @@ namespace WispDesktop
                                   m.Tap, m.Erase, m.Bed, m.Rush, m.Body, m.Accents);
                 for (int j = 0; j < theme.Titles.Length; j++)
                 {
-                    int scene = SpellPreview.Scenes[j];
+                    int scene = EffectPreview.ById[j].Scene;
                     var view = SpellScenes.View(scene);
                     Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}", scene, SpellScenes.Length[scene],
-                                      theme.Titles[j], SpellPreview.Triggers[j], theme.Notes[j],
+                                      theme.Titles[j], EffectPreview.ById[j].Trigger, theme.Notes[j],
                                       view.Width, view.Height);
                 }
             }
@@ -55,14 +55,14 @@ namespace WispDesktop
                 Themes.Use(theme.Id);
                 string key = Path.Combine(dir, theme.Id.ToString().ToLowerInvariant());
                 Save(key + "-strip.png", 1024, 192, g => {
-                    Starlight.Paint(g, new Rectangle(0, 0, 1024, 192), 2, 1.75f, 5.4, .99, .72, false);
+                    EdgeRenderer.Paint(g, new Rectangle(0, 0, 1024, 192), 2, 1.75f, 5.4, .99, .72, false);
                 });
                 Save(key + "-ink.png", 768, 344, g => {
                     for (int i = 0; i < 8; i++)
                     {
                         int x = 96 + i % 4 * 192;
                         int y = i < 4 ? 106 : 286;
-                        var dust = new LetterDust();
+                        var dust = new LetterEffects();
                         dust.Break(new Rectangle(x - 14, y - 28, 28, 56), 0, i < 4);
                         dust.Paint(g, (i < 4 ? .216 : .365) * (.16 + .195 * (i % 4)), false);
                     }
@@ -73,7 +73,7 @@ namespace WispDesktop
                         var rect = new Rectangle(0, 192 * i, 1024, 192);
                         var old = g.Save();
                         g.SetClip(rect);
-                        Starlight.ReleaseEdge(g, rect, 2, 1.2f, .205 * i, 1, false, 3.30, .78);
+                        EdgeRenderer.ReleaseEdge(g, rect, 2, 1.2f, .205 * i, 1, false, 3.30, .78);
                         g.Restore(old);
                     }
                 });
@@ -146,7 +146,7 @@ namespace WispDesktop
                 Replay(int.Parse(args[2]), args[3], args[0] == "clip");
             }
             else throw new ArgumentException("Expected list, samples, charge, poster or clip");
-            Starlight.Release();
+            EdgeRenderer.Release();
         }
     }
 }

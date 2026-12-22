@@ -168,7 +168,7 @@ namespace WispDesktop
                 g.FillRectangle(fade, ClientRectangle);
             }
             float scale = Math.Min(.44f * dpi, Height / 162f);
-            Starlight.Paint(g, new Rectangle(0, Height / 2, Width, Height - Height / 2), 2, scale, 5.4,
+            EdgeRenderer.Paint(g, new Rectangle(0, Height / 2, Width, Height - Height / 2), 2, scale, 5.4,
                             .97, .72, false, 0, profile.Id);
         }
 

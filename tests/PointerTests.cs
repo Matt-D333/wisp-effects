@@ -55,10 +55,10 @@ namespace WispDesktop
                 for (int batch = 0; batch < 500; batch++)
                 {
                     int seen = 0;
-                    for (int k = 0; k < Magic.SpellCount; k++)
+                    for (int k = 0; k < EffectBrush.SpellCount; k++)
                     {
                         int id = f.NextRune();
-                        if (id == prev || id < 0 || id >= Magic.SpellCount || (seen & (1 << id)) != 0)
+                        if (id == prev || id < 0 || id >= EffectBrush.SpellCount || (seen & (1 << id)) != 0)
                             return 51;
                         seen |= 1 << id;
                         prev = id;
@@ -70,10 +70,10 @@ namespace WispDesktop
             {
                 g.Clear(Color.FromArgb(28, 19, 51));
                 g.FillRectangle(Brushes.FloralWhite, 0, 150, 900, 150);
-                for (int i = 0; i < Magic.SpellCount; i++)
+                for (int i = 0; i < EffectBrush.SpellCount; i++)
                 {
-                    Magic.Cast(g, 75 + i * 150, 75, 1.75f, .25f, false, i);
-                    Magic.Cast(g, 75 + i * 150, 225, 1.75f, .25f, false, i);
+                    EffectBrush.DrawClick(g, 75 + i * 150, 75, 1.75f, .25f, false, i);
+                    EffectBrush.DrawClick(g, 75 + i * 150, 225, 1.75f, .25f, false, i);
                 }
                 pic.Save(Path.Combine(folder, "Arcana-proof.png"), ImageFormat.Png);
             }
@@ -82,21 +82,21 @@ namespace WispDesktop
             using (var ctx = Graphics.FromImage(grid))
             {
                 for (int row = 0; row < 25; row++)
-                    for (int n = 0; n < Magic.SpellCount; n++)
+                    for (int n = 0; n < EffectBrush.SpellCount; n++)
                     {
-                        Magic.Cast(ctx, 64 + 128 * n, 64 + 128 * row, 1.18f, row / 25f, false, n);
+                        EffectBrush.DrawClick(ctx, 64 + 128 * n, 64 + 128 * row, 1.18f, row / 25f, false, n);
                     }
                 grid.Save(Path.Combine(folder, "Arcana-spells.png"), ImageFormat.Png);
             }
             using (var im = new Bitmap(160, 160, PixelFormat.Format32bppPArgb))
             using (var g = Graphics.FromImage(im))
             {
-                for (int i = 0; i < Magic.SpellCount; i++)
+                for (int i = 0; i < EffectBrush.SpellCount; i++)
                     for (int sub = 0; sub < 2; sub++)
                         for (int frame = 0; frame <= 28; frame++)
                         {
                             g.Clear(Color.Transparent);
-                            Magic.Cast(g, 80, 80, 1, frame / 28f, sub == 1, i);
+                            EffectBrush.DrawClick(g, 80, 80, 1, frame / 28f, sub == 1, i);
                             for (int j = 0; j < 160; j++)
                             {
                                 if (im.GetPixel(15, j).A > 3 || im.GetPixel(145, j).A > 3 ||
@@ -113,11 +113,11 @@ namespace WispDesktop
                 {
                     g.Clear(Color.Transparent);
                     f.Click(new Point(80, 80), 1, 0, false, false);
-                    f.Paint(g, Magic.ClickLife * .25);
+                    f.Paint(g, EffectBrush.ClickLife * .25);
                     using (var old = new Bitmap(160, 160, PixelFormat.Format32bppPArgb))
                     using (var gg = Graphics.FromImage(old))
                     {
-                        Magic.Cast(gg, 80, 80, 1, .25f, false, 0);
+                        EffectBrush.DrawClick(gg, 80, 80, 1, .25f, false, 0);
                         for (int j = 0; j < 160; j++)
                             for (int y = 0; y < 160; y++)
                                 if (im.GetPixel(j, y) != old.GetPixel(j, y))
@@ -135,7 +135,7 @@ namespace WispDesktop
                         g.Clear(Color.Transparent);
                         f.Paint(g, time + .035);
                     }
-                    if (!f.Area(1 + Magic.ClickLife, point, 1).IsEmpty || f.Active)
+                    if (!f.Area(1 + EffectBrush.ClickLife, point, 1).IsEmpty || f.Active)
                         return 56;
                 }
             }

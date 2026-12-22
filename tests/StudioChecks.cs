@@ -135,7 +135,7 @@ namespace WispDesktop
                     Require(studio.Preview.Running, style.Name + " replay did not start");
                     studio.Pick((ThemeId)(((int)style.Id + 1) % Themes.All.Length));
                     Require(!studio.Preview.Running &&
-                                studio.Preview.AccessibleName.StartsWith(Themes.Current.Titles[0]),
+                                studio.Preview.AccessibleName == "Type and erase preview",
                             "stale gallery after a switch");
                     studio.Pick(style.Id);
                     studio.Page(false);

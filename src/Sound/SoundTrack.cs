@@ -60,13 +60,13 @@ namespace WispDesktop
         internal void Publish(double now, bool tick, bool back, double power, double release, double gain,
                               int mask, Accent accent = Accent.None)
         {
-            if ((mask & MagicMix.Category(accent)) == 0)
+            if ((mask & SoundMixer.Category(accent)) == 0)
                 accent = Accent.None;
-            tick &= (mask & MagicMix.Keys) != 0;
-            back &= (mask & MagicMix.Erase) != 0;
-            if ((mask & MagicMix.Air) == 0 || power <= .11)
+            tick &= (mask & SoundMixer.Keys) != 0;
+            back &= (mask & SoundMixer.Erase) != 0;
+            if ((mask & SoundMixer.Air) == 0 || power <= .11)
                 power = 0;
-            if ((mask & MagicMix.Cast) == 0)
+            if ((mask & SoundMixer.Cast) == 0)
                 release = 0;
             if (gain <= 0 || mask == 0)
             {
@@ -123,8 +123,8 @@ namespace WispDesktop
         {
             try
             {
-                MagicMix mix = null;
-                var pcm = new short[MagicMix.Block * 2];
+                SoundMixer mix = null;
+                var pcm = new short[SoundMixer.Block * 2];
                 using (var done = new AutoResetEvent(false))
                 {
                     WaitHandle[] signals = { notice, done };
@@ -151,7 +151,7 @@ namespace WispDesktop
                             notice.WaitOne();
                         }
                         if (mix == null || mix.Style != style)
-                            mix = new MagicMix(style);
+                            mix = new SoundMixer(style);
                         using (var output = create())
                         {
                             if (!output.Open(done))

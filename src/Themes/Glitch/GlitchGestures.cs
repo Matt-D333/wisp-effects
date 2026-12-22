@@ -496,22 +496,22 @@ namespace WispDesktop
             m.Line(-21, 0, 21, 0, .71, Flash, a * pulse * .61);
         }
 
-        internal static void Gesture(Marks m, Rite kind, double u, double a)
+        internal static void Gesture(Marks m, GestureKind kind, double u, double a)
         {
-            if (kind >= Rite.Quill && kind <= Rite.Whisper)
-                Click(m, (int)kind - (int)Rite.Quill, u, a);
-            else if (kind == Rite.Lightning)
+            if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
+                Click(m, (int)kind - (int)GestureKind.Click1, u, a);
+            else if (kind == GestureKind.Scroll)
                 Cascade(m, u, a);
-            else if (kind == Rite.Gate)
+            else if (kind == GestureKind.CrossDisplays)
                 Handoff(m, u, a);
-            else if (kind == Rite.Ember)
+            else if (kind == GestureKind.CopyOrb)
                 Packet(m, 9, -9, .67, u, a);
-            else if (kind == Rite.Seal)
+            else if (kind == GestureKind.Save)
                 Interlock(m, u, a);
-            else if (kind == Rite.Rewind)
+            else if (kind == GestureKind.Undo)
                 Rollback(m, u, a);
             else
-                Transfer(m, kind == Rite.Scatter, u, a);
+                Transfer(m, kind == GestureKind.Paste, u, a);
         }
     }
 }

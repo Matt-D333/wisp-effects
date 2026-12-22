@@ -9,7 +9,7 @@ namespace WispDesktop
     internal sealed class Flickers : IDisposable
     {
         Layer slit, ash;
-        readonly LetterDust dust = new LetterDust();
+        readonly LetterEffects dust = new LetterEffects();
         double riftAt = -1;
         float riftScale;
         Rectangle strip;
@@ -42,7 +42,7 @@ namespace WispDesktop
                 return;
             riftAt = now;
             riftScale = panel.scale;
-            strip = Starlight.RiftBox(panel.bounds, panel.scale);
+            strip = EdgeRenderer.RiftBox(panel.bounds, panel.scale);
         }
 
         internal void Crumble(Rectangle cell, double t, bool ink = false)
@@ -52,14 +52,14 @@ namespace WispDesktop
 
         internal void Example(Point pt, float scale, double t)
         {
-            Crumble(LetterDust.Cell(pt, (int)(30 * scale), (int)(15 * scale), scale), t);
+            Crumble(LetterEffects.Cell(pt, (int)(30 * scale), (int)(15 * scale), scale), t);
         }
 
         internal void Render(double t, bool quiet)
         {
             if (RiftActive)
             {
-                double u = (t - riftAt) / Starlight.RiftTime;
+                double u = (t - riftAt) / EdgeRenderer.RiftTime;
                 if (u >= 1 || u < 0)
                 {
                     riftAt = -1;
@@ -70,7 +70,7 @@ namespace WispDesktop
                 {
                     if (slit == null)
                         slit = new Layer("Wisp Rift");
-                    Starlight.Rift(slit.Begin(strip), strip, riftScale, u, quiet);
+                    EdgeRenderer.Rift(slit.Begin(strip), strip, riftScale, u, quiet);
                     slit.Present(strip);
                 }
             }

@@ -8,39 +8,46 @@ namespace WispDesktop
 {
     internal sealed partial class MagicDesign : ThemeDesign
     {
-        static readonly string[] Names = { "Starfall",         "Letter magic", "Arcane transfer",
-                                                    "Time reversal",    "Golden seal",  "Dimension rift",
-                                                    "Click wisps",      "Drag threads", "Selection shimmer",
-                                                    "Scroll lightning", "Portals",      "Celestial taskbar",
-                                                    "Stardust and HUD" };
-        static readonly string[] Notes = {
-            "Light gathers at the edges as you type. Enter spends the charge in one cast.",
-            "Letters glint as you type and dissolve as you erase, where the app shares the caret.",
-            "Copy gathers the light and paste lets it go. Wisp never reads the clipboard.",
-            "A violet dial unwinds. The last few sparks retrace their path.",
-            "A mark of gold and violet. Check the app itself to confirm the save.",
-            "A brief seam opens on arrival. Your typing charge fades at its usual pace.",
-            "Six fine brushstrokes in violet, gold and ice. Turn off variation for just the quill.",
-            "A silk ribbon follows each bend. Hold the pointer still and it fades.",
-            "A fine border lingers on the selection when the app shares its shape.",
-            "Thin forks follow the direction of a scroll. Trackpad support varies by device.",
-            "A pair of portals lights up the join between two extended displays.",
-            "Gold and violet thread through the gaps between Windows icons.",
-            "The tray can show a performance panel. All readings in this preview are fictional."
-        };
-
         internal override Theme Describe()
         {
-            return new Theme(this, ThemeId.Magic, "Aurora", "Magic", "Gather starlight.", "Starfall", 0xF1CF91, 0xF9F6FF,
-                             0x1D1734, Names, Notes);
+            return new Theme(this, ThemeId.Magic, "Aurora", "Magic", "Gather starlight.",
+                0xF1CF91, 0xF9F6FF, 0x1D1734,
+                new[] {
+                    new Caption(Effect.Letters, "Letter magic",
+                                "Letters glint as you type and dissolve as you erase, where the app shares the caret."),
+                    new Caption(Effect.Selection, "Selection shimmer",
+                                "A fine border lingers on the selection when the app shares its shape."),
+                    new Caption(Effect.Charge, "Starfall",
+                                "Light gathers at the edges as you type. Enter spends the charge in one cast."),
+                    new Caption(Effect.PointerTrail, "Stardust and HUD",
+                                "The tray can show a performance panel. All readings in this preview are fictional."),
+                    new Caption(Effect.Click, "Click wisps",
+                                "Six fine brushstrokes in violet, gold and ice. Turn off variation for just the quill."),
+                    new Caption(Effect.Drag, "Drag threads",
+                                "A silk ribbon follows each bend. Hold the pointer still and it fades."),
+                    new Caption(Effect.Scroll, "Scroll lightning",
+                                "Thin forks follow the direction of a scroll. Trackpad support varies by device."),
+                    new Caption(Effect.CrossDisplays, "Portals",
+                                "A pair of portals lights up the join between two extended displays."),
+                    new Caption(Effect.CopyPaste, "Arcane transfer",
+                                "Copy gathers the light and paste lets it go. Wisp never reads the clipboard."),
+                    new Caption(Effect.Undo, "Time reversal",
+                                "A violet dial unwinds. The last few sparks retrace their path."),
+                    new Caption(Effect.Save, "Golden seal",
+                                "A mark of gold and violet. Check the app itself to confirm the save."),
+                    new Caption(Effect.SwitchApps, "Dimension rift",
+                                "A brief seam opens on arrival. Your typing charge fades at its usual pace."),
+                    new Caption(Effect.Taskbar, "Celestial taskbar",
+                                "Gold and violet thread through the gaps between Windows icons.")
+                });
         }
 
-        internal override void Practice(Marks m, int i, double x, double y, double s, double t, bool light)
+        internal override void DrawPracticeMark(Marks m, int i, double x, double y, double s, double t, bool light)
         {
             float radius = (float)((i % 4 == 0 ? 6.1 : 3.6 + t) * s);
             if (!light)
             {
-                Magic.Twinkle(m.Target, (float)x, (float)y, radius, 1, i % 4 != 2, true, (int)(28 * t - 15));
+                EffectBrush.Twinkle(m.Target, (float)x, (float)y, radius, 1, i % 4 != 2, true, (int)(28 * t - 15));
                 return;
             }
             int hue = i % 4 == 2 ? 0x63449C : 0xA05713;
@@ -54,9 +61,9 @@ namespace WispDesktop
             m.Point(x, y, .24 * radius, 0xFFF4CF, 1);
         }
 
-        internal override void Switch(Marks m, double half, double reach, double u, double a, bool quiet)
+        internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
         {
-            Starlight.MagicSeam(m.Target, half, reach, u, a, quiet);
+            EdgeRenderer.MagicSeam(m.Target, half, reach, u, a, quiet);
         }
 
         internal override bool OrnatePanel { get { return true; } }
@@ -69,10 +76,10 @@ namespace WispDesktop
             return Color.FromArgb((int)(fade * 148), 78, 62, 153);
         }
 
-        internal override void Panel(Marks m)
+        internal override void DrawPerformanceIcon(Marks m)
         {
-            Magic.Glow(m.Target, 20, 19, 13, Color.FromArgb(119, 67, 242), .66);
-            Magic.Twinkle(m.Target, 20, 19, 5, 1, true, true, 3);
+            EffectBrush.Glow(m.Target, 20, 19, 13, Color.FromArgb(119, 67, 242), .66);
+            EffectBrush.Twinkle(m.Target, 20, 19, 5, 1, true, true, 3);
         }
 
         internal override Rectangle PreviewBounds(int scene)
@@ -84,7 +91,7 @@ namespace WispDesktop
             return Rectangle.Empty;
         }
 
-        internal override void Follow(Marks m, double x, double y, double nx, double ny, double tail,
+        internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny, double tail,
                                       double s, double t, double amount, bool page, bool quiet)
         {
             const int line = 0xA588FF, tip = 0xFFE6AD;

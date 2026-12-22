@@ -252,7 +252,7 @@ namespace WispDesktop
             bool desktopIcons = Native.DesktopIcons(request.owner, request.control);
             return InspectFocus(() => AutomationElement.FocusedElement, delegate {
                 IntPtr current;
-                return !Grimoire.ProtectedInput(request.owner, out current) && current == request.control &&
+                return !InteractionEffects.ProtectedInput(request.owner, out current) && current == request.control &&
                        Native.GetForegroundWindow() == request.owner &&
                        (!desktopIcons || Native.DesktopIcons(request.owner, current));
             }, desktopIcons ? request.control : IntPtr.Zero);

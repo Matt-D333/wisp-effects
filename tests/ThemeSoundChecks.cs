@@ -89,7 +89,7 @@ namespace WispDesktop
                 using (var sound = new SoundTrack(() => ports[current++]))
                 {
                     Themes.Use(ThemeId.Magic);
-                    sound.Publish(0, true, false, 1, 0, .7, MagicMix.Default);
+                    sound.Publish(0, true, false, 1, 0, .7, SoundMixer.Default);
                     Check(ports[0].Opened.WaitOne(3000), Themes.Current, "cold open");
                     sound.Stop();
                     // Keep a different score pending when the old one finally opens.
@@ -97,17 +97,17 @@ namespace WispDesktop
                     {
                         var style = Themes.All[i % Themes.All.Length];
                         Themes.Use(style.Id);
-                        sound.Publish(i, false, false, .93, 1, .8, MagicMix.Default);
+                        sound.Publish(i, false, false, .93, 1, .8, SoundMixer.Default);
                         if (i == 1)
                             ports[0].Proceed.Set();
                         Check(ports[i].Written.WaitOne(3000), style, "no new sound");
                         sound.Stop();
                         Check(ports[i].Closed.WaitOne(3000) && !sound.Failed && !sound.Busy, style,
                               "worker did not stop");
-                        var reference = new MagicMix(style.Id);
-                        reference.Strike(i, false, false, .93, 1, MagicMix.Default);
-                        var want = new short[MagicMix.Block * 2];
-                        reference.Render(want, .93, .8, MagicMix.Default);
+                        var reference = new SoundMixer(style.Id);
+                        reference.Strike(i, false, false, .93, 1, SoundMixer.Default);
+                        var want = new short[SoundMixer.Block * 2];
+                        reference.Render(want, .93, .8, SoundMixer.Default);
                         Check(Energy(want) > 0, style, "empty reference");
                         for (int k = 0; k < want.Length; k++)
                             Check(ports[i].Data[k] == want[k], style, "first block came from a prior mix");
@@ -127,16 +127,16 @@ namespace WispDesktop
         // Compare a seam to typical first differences in its own channel.
         static void VerifyBeds(Theme theme)
         {
-            using (var file = typeof(MagicMix).Assembly.GetManifestResourceStream("Wisp." + theme.Id)) using (
+            using (var file = typeof(SoundMixer).Assembly.GetManifestResourceStream("Wisp." + theme.Id)) using (
                 var reader = new BinaryReader(file))
             {
                 double largest = 0;
                 int beds = theme.Id == ThemeId.Magic ? 9 : 3;
-                const int frames = 4 * MagicMix.Rate;
+                const int frames = 4 * SoundMixer.Rate;
                 for (int bank = 0; bank < beds; bank++)
                 {
                     int seconds = bank / 3 * 18 + 2 + (bank % 3) * 4;
-                    file.Position = 44 + MagicMix.Rate * 4 * seconds;
+                    file.Position = 44 + SoundMixer.Rate * 4 * seconds;
                     var first = new int[2];
                     var previous = new int[2];
                     var energy = new double[2];
@@ -170,8 +170,8 @@ namespace WispDesktop
             foreach (var style in Themes.All)
             {
                 VerifyBeds(style);
-                var mix = new MagicMix(style.Id);
-                var block = new short[MagicMix.Block * 2];
+                var mix = new SoundMixer(style.Id);
+                var block = new short[SoundMixer.Block * 2];
                 var run = new Rehearsal();
                 run.BeginReplay();
                 int max = 0;
@@ -187,8 +187,8 @@ namespace WispDesktop
                             run.ReplayTo(1 + (int)(t * 60));
                         else
                             run.Advance(.01, Rehearsal.Pulse.Rest);
-                        mix.Strike(t, run.Typing, run.Back, run.Level, run.Strike, MagicMix.Default);
-                        mix.Render(block, run.Level, 1, MagicMix.Default);
+                        mix.Strike(t, run.Typing, run.Back, run.Level, run.Strike, SoundMixer.Default);
+                        mix.Render(block, run.Level, 1, SoundMixer.Default);
                         long power = Energy(block);
                         all += power;
                         if (i >= last - 100 && i < last)
@@ -206,18 +206,18 @@ namespace WispDesktop
                 Console.WriteLine("{0} / Mist peak {1:F1} dBFS, 1s pre/post Enter RMS change {2:F2} dB",
                                   style.Name, 20 * Math.Log10(max / 32768.0),
                                   10 * Math.Log10(after / (double)before));
-                foreach (int variation in new[] { 0, MagicMix.Mist, MagicMix.Halo })
+                foreach (int variation in new[] { 0, SoundMixer.Mist, SoundMixer.Halo })
                 {
-                    int mask = variation | MagicMix.All | MagicMix.Pointer | MagicMix.Shortcuts;
-                    foreach (var a in new[] { MagicMix.Keys, MagicMix.Erase, MagicMix.Cast, MagicMix.Air })
+                    int mask = variation | SoundMixer.All | SoundMixer.Pointer | SoundMixer.Shortcuts;
+                    foreach (var a in new[] { SoundMixer.Keys, SoundMixer.Erase, SoundMixer.Cast, SoundMixer.Air })
                     {
                         mix.Stop();
-                        mix.Strike(0, a == MagicMix.Keys, a == MagicMix.Erase, 1, a == MagicMix.Cast ? 1 : 0,
+                        mix.Strike(0, a == SoundMixer.Keys, a == SoundMixer.Erase, 1, a == SoundMixer.Cast ? 1 : 0,
                                    mask);
                         long power = 0;
                         for (int i = 0; i < 450; i++)
                         {
-                            mix.Render(block, a == MagicMix.Air && i < 410 ? 1 : 0, 1, mask);
+                            mix.Render(block, a == SoundMixer.Air && i < 410 ? 1 : 0, 1, mask);
                             power += Energy(block);
                         }
                         Check(power > 0, style, "missing pass " + a);
@@ -230,7 +230,7 @@ namespace WispDesktop
                         if (cue == Accent.None)
                             continue;
                         mix.Stop();
-                        mix.Strike(0, false, false, 0, 0, MagicMix.Default, cue);
+                        mix.Strike(0, false, false, 0, 0, SoundMixer.Default, cue);
                         Check(!mix.Playing, style, cue + " enabled by default");
                         mix.Strike(0, false, false, 0, 0, mask, cue);
                         long power = 0;

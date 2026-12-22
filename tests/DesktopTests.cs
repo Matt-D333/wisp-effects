@@ -21,7 +21,7 @@ namespace WispDesktop
             if (Rhythm.ModifierEdge(false, ref upper) || !Rhythm.ModifierEdge(true, ref upper) ||
                 Rhythm.ModifierEdge(true, ref upper) || !Rhythm.ModifierEdge(false, ref upper))
                 return 346;
-            int handoff = Aurora.VerifyHandoff();
+            int handoff = ChargeDisplay.VerifyHandoff();
             if (handoff != 0)
                 return handoff;
             for (int i = 0; i < 120; i++)
@@ -46,7 +46,7 @@ namespace WispDesktop
             int decor = TaskInlay.Test(folder);
             if (decor != 0)
                 return decor;
-            int daily = Grimoire.TestEveryday(folder);
+            int daily = InteractionEffects.TestEveryday(folder);
             if (daily != 0)
                 return daily;
             int release = TestStarfall(folder);
@@ -90,7 +90,7 @@ namespace WispDesktop
                         return 3;
                     var q = new Rectangle(-4200, -4200, 256, 190);
                     var gfx = layer.Begin(q);
-                    Magic.Cast(gfx, -4096, -4100, 1.5f, .15f, false, 0);
+                    EffectBrush.DrawClick(gfx, -4096, -4100, 1.5f, .15f, false, 0);
                     layer.Present(q);
                     if (!layer.Displayed)
                         return 4;

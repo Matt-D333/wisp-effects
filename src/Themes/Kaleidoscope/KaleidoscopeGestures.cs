@@ -8,25 +8,25 @@ namespace WispDesktop
 {
     internal static partial class Kaleidoscope
     {
-        internal static void Gesture(Marks m, Graphics g, Rite kind, double u, double a, float scale)
+        internal static void Gesture(Marks m, Graphics g, GestureKind kind, double u, double a, float scale)
         {
-            if (kind == Rite.Gather)
+            if (kind == GestureKind.Copy)
                 g.ScaleTransform(-1, 1);
-            if (kind != Rite.Gather && kind != Rite.Scatter && kind != Rite.Ember)
+            if (kind != GestureKind.Copy && kind != GestureKind.Paste && kind != GestureKind.CopyOrb)
                 Project(m, kind, u, a, scale);
-            if (kind >= Rite.Quill && kind <= Rite.Whisper)
-                Seed(m, (int)kind - (int)Rite.Quill, u, a);
-            else if (kind == Rite.Gather || kind == Rite.Scatter)
-                Refract(m, kind == Rite.Gather ? 1 - u : u, a);
-            else if (kind == Rite.Seal)
+            if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
+                Seed(m, (int)kind - (int)GestureKind.Click1, u, a);
+            else if (kind == GestureKind.Copy || kind == GestureKind.Paste)
+                Refract(m, kind == GestureKind.Copy ? 1 - u : u, a);
+            else if (kind == GestureKind.Save)
                 Knot(m, u, a);
-            else if (kind == Rite.Rewind)
+            else if (kind == GestureKind.Undo)
                 Rewind(m, u, a);
-            else if (kind == Rite.Lightning)
+            else if (kind == GestureKind.Scroll)
                 Helix(m, u, a);
-            else if (kind == Rite.Gate)
+            else if (kind == GestureKind.CrossDisplays)
                 Mirrors(m, u, a);
-            else if (kind == Rite.Ember)
+            else if (kind == GestureKind.CopyOrb)
             {
                 double t = 2.5 * u + .8;
                 Prism(m, 0, -1.5 * Math.Sin(4 * t), 6.4 + .51 * Math.Cos(7 * t), t, .89 + .37 * u, .87 * a);

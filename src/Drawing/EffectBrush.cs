@@ -10,7 +10,7 @@ using System.Windows.Forms;
 
 namespace WispDesktop
 {
-    internal sealed class Magic : IDisposable
+    internal sealed class EffectBrush : IDisposable
     {
         const double Tau = Math.PI * 2;
         static readonly Color Lilac = Color.FromArgb(189, 129, 255), Purple = Color.FromArgb(117, 53, 224),
@@ -128,12 +128,12 @@ namespace WispDesktop
         internal const int SpellCount = 6;
         internal const double ClickLife = .32;
 
-        internal static void Cast(Graphics g, float x, float y, float s, float t, bool subtle, int spell,
+        internal static void DrawClick(Graphics g, float x, float y, float s, float t, bool subtle, int spell,
                                   float opacity = 1)
         {
             if (t < 0 || t >= 1)
                 return;
-            Lumen.Paint(g, (Rite)((int)Rite.Quill + spell), t, x, y, s * (subtle ? .76f : 1),
+            GestureClips.Paint(g, (GestureKind)((int)GestureKind.Click1 + spell), t, x, y, s * (subtle ? .76f : 1),
                         opacity * (subtle ? .62f : 1));
         }
 

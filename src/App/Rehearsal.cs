@@ -38,7 +38,7 @@ namespace WispDesktop
         internal double Progress
         {
             get {
-                return (Time - Released) / Starlight.Span(Strength);
+                return (Time - Released) / EdgeRenderer.Span(Strength);
             }
         }
         internal bool Casting

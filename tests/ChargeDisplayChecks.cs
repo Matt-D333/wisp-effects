@@ -5,7 +5,7 @@ using System;
 
 namespace WispDesktop
 {
-    internal sealed partial class Aurora
+    internal sealed partial class ChargeDisplay
     {
         // Test-only views of the same envelope that feeds the live edges.
         internal double Stored
@@ -27,7 +27,7 @@ namespace WispDesktop
             FieldGuard.Request pending = null;
             var guard = new FieldGuard(q => pending = q);
             int last = count * interval, enter = last + enterGap, approved = 0, releases = 0;
-            using (var light = new Aurora())
+            using (var light = new ChargeDisplay())
             {
                 for (int step = 0; step <= enter + 48; step++)
                 {
@@ -94,7 +94,7 @@ namespace WispDesktop
             batch.Merge(new InputFrame { pulses = 1 });
             if (batch.pulses != 1 || batch.afterEnter != 1)
                 throw new InvalidOperationException("Delayed focus reply joined two paragraphs");
-            using (var light = new Aurora())
+            using (var light = new ChargeDisplay())
             {
                 for (int i = 1; i <= 7; i++)
                     light.Advance(i * .1, 1, false);
@@ -121,8 +121,8 @@ namespace WispDesktop
                     using (var k = new Rhythm(delegate { return true; },
                                               delegate(int code) {
                                                   return (short)(code == down ? -32768 : 0);
-                                              })) using (var a = new Aurora()) using (var control =
-                                                                                          new Aurora())
+                                              })) using (var a = new ChargeDisplay()) using (var control =
+                                                                                          new ChargeDisplay())
                     {
                         k.glints = glints;
                         k.Listen(true);
@@ -195,7 +195,7 @@ namespace WispDesktop
 
         internal static int VerifyHandoff()
         {
-            using (var a = new Aurora())
+            using (var a = new ChargeDisplay())
             {
                 for (int i = 0; i < 2400; i++)
                     a.Advance(i / 60.0, i % 5 == 0 ? 1 : 0, false);

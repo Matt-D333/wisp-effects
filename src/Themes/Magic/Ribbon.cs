@@ -21,7 +21,7 @@ namespace WispDesktop
             g.DrawLine(pen, a, b);
         }
 
-        internal override void Drag(Marks m, DragSegment path)
+        internal override void DrawDragTrail(Marks m, DragSegment path)
         {
             var g = m.Target;
             var pen = m.Pen;
@@ -45,7 +45,7 @@ namespace WispDesktop
                 float px = (float)(a.X + s * (3 + 8 * age) * Math.Sin(phase)),
                       py = (float)(a.Y + s * (5 * Math.Cos(phase) + 8 * age * age));
                 if (i % 8 == 1)
-                    Magic.Twinkle(g, px, py, taper * 2.7f, heat, true, true,
+                    EffectBrush.Twinkle(g, px, py, taper * 2.7f, heat, true, true,
                                   (int)(26 + age * 52));
                 else
                 {

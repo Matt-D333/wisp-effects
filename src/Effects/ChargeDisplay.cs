@@ -7,10 +7,10 @@ using System.Runtime.InteropServices;
 
 namespace WispDesktop
 {
-    internal sealed partial class Aurora : IDisposable
+    internal sealed partial class ChargeDisplay : IDisposable
     {
         readonly Layer[] edges = new Layer[4];
-        readonly Starlight.Perimeter ribbons = new Starlight.Perimeter();
+        readonly EdgeRenderer.Perimeter ribbons = new EdgeRenderer.Perimeter();
         readonly Charge charge = new Charge();
         IntPtr focus, display;
         double checkAt, nextFrame, demo = -1;
@@ -71,7 +71,7 @@ namespace WispDesktop
 
         void ShowRelease(double t, bool subtle)
         {
-            double u = (t - began) / Starlight.Span(force);
+            double u = (t - began) / EdgeRenderer.Span(force);
             if (u >= 1)
             {
                 CancelRelease();
@@ -222,7 +222,7 @@ namespace WispDesktop
             // available to the release or the timing of the sound.
             if (began >= 0)
             {
-                if (t - began < Starlight.Span(force))
+                if (t - began < EdgeRenderer.Span(force))
                 {
                     ShowRelease(t, subtle);
                     return;

@@ -34,13 +34,13 @@ namespace WispDesktop
             }
         }
 
-        readonly Magic fx = new Magic();
+        readonly EffectBrush fx = new EffectBrush();
         readonly Sparkle[] motes = new Sparkle[65];
         readonly Ripple[] circles = new Ripple[4];
         readonly Random rand = new Random(831);
         int next, ci, sequence;
         double left = 0;
-        internal readonly DragSilk silk = new DragSilk();
+        internal readonly DragTrail silk = new DragTrail();
         internal bool Active
         {
             get {
@@ -94,7 +94,7 @@ namespace WispDesktop
 
         // Shuffle once per set, with no repeat across the seam.
         readonly Random draw = new Random();
-        readonly int[] bag = new int[Magic.SpellCount];
+        readonly int[] bag = new int[EffectBrush.SpellCount];
         int remaining, previous = -1;
 
         internal int NextRune()
@@ -131,7 +131,7 @@ namespace WispDesktop
             for (int j = 0; j < circles.Length; j++)
             {
                 var old = circles[j];
-                if (old.s > 0 && !old.replaced && t - old.born < Magic.ClickLife &&
+                if (old.s > 0 && !old.replaced && t - old.born < EffectBrush.ClickLife &&
                     Math.Abs(old.x - p.X) < 8 * s && Math.Abs(old.y - p.Y) < 8 * s)
                 {
                     circles[j].replaced = true;
@@ -203,7 +203,7 @@ namespace WispDesktop
             for (int n = 0; n < circles.Length; n++)
             {
                 var c = circles[n];
-                if (c.s <= 0 || c.Opacity(now) <= 0 || now - c.born >= Magic.ClickLife ||
+                if (c.s <= 0 || c.Opacity(now) <= 0 || now - c.born >= EffectBrush.ClickLife ||
                     Math.Abs(mouse.X - c.x) > 465 * s || Math.Abs(mouse.Y - c.y) > 360 * s)
                     continue;
                 float r = 41 * c.s;
@@ -299,7 +299,7 @@ namespace WispDesktop
                 var c = circles[j];
                 if (c.s <= 0)
                     continue;
-                Magic.Cast(g, c.x, c.y, c.s, (float)((now - c.born) / Magic.ClickLife), c.subtle, c.choice,
+                EffectBrush.DrawClick(g, c.x, c.y, c.s, (float)((now - c.born) / EffectBrush.ClickLife), c.subtle, c.choice,
                            c.Opacity(now));
             }
             using (var marks = Themes.Current.Design.Vectors == null ? null : new Marks(g)) for (int j = 0; j < motes.Length; j++)

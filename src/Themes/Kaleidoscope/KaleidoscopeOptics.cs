@@ -117,33 +117,33 @@ namespace WispDesktop
             return Marks.Plate(x, y, resolution);
         }
 
-        static void Project(Marks m, Rite kind, double u, double a, float scale)
+        static void Project(Marks m, GestureKind kind, double u, double a, float scale)
         {
             int x = 63, y = 63;
-            if (kind >= Rite.Quill)
+            if (kind >= GestureKind.Click1)
                 x = y = 31;
-            else if (kind == Rite.Gate)
+            else if (kind == GestureKind.CrossDisplays)
                 y = 52;
-            else if (kind == Rite.Lightning)
+            else if (kind == GestureKind.Scroll)
             {
                 x = 31;
                 y = 100;
             }
-            if (kind == Rite.Plume || kind == Rite.Shard)
+            if (kind == GestureKind.Click2 || kind == GestureKind.Click5)
                 return;
             int resolution = Math.Max(2, Math.Min(4, (int)Math.Ceiling(scale)));
             EdgeCanvas c = Prepare(x, y, resolution: resolution);
-            if (kind == Rite.Rewind)
+            if (kind == GestureKind.Undo)
                 Tunnel(c, u, a);
-            else if (kind == Rite.Seal)
+            else if (kind == GestureKind.Save)
                 Trefoil(c, u, a);
-            else if (kind == Rite.Gate)
+            else if (kind == GestureKind.CrossDisplays)
                 Through(c, u, a);
-            else if (kind == Rite.Lightning)
+            else if (kind == GestureKind.Scroll)
                 Coil(c, u, a);
             else
             {
-                int variant = (int)kind - (int)Rite.Quill;
+                int variant = (int)kind - (int)GestureKind.Click1;
                 Fold(c, variant, u, a);
             }
             m.Project(c, scale);

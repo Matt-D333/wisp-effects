@@ -8,7 +8,7 @@ namespace WispDesktop
 {
     // Only glyph-sized geometry goes into the particle system. Seeded fragments
     // stay at the previous cells as the caret moves. There is no desktop capture.
-    internal sealed class LetterDust
+    internal sealed class LetterEffects
     {
         internal const double Life = .365, Glint = .216;
         const int Capacity = 8;

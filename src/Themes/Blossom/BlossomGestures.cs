@@ -350,15 +350,15 @@ namespace WispDesktop
             m.Light(0, -6, 10.7, Pollen, a * (1 - wind) * .37);
         }
 
-        internal static void Gesture(Marks m, Rite kind, double u, double a)
+        internal static void Gesture(Marks m, GestureKind kind, double u, double a)
         {
-            if (kind >= Rite.Quill && kind <= Rite.Whisper)
-                Click(m, (int)kind - (int)Rite.Quill, u, a);
-            else if (kind == Rite.Lightning)
+            if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
+                Click(m, (int)kind - (int)GestureKind.Click1, u, a);
+            else if (kind == GestureKind.Scroll)
                 Scroll(m, u, a);
-            else if (kind == Rite.Gate)
+            else if (kind == GestureKind.CrossDisplays)
                 Cross(m, u, a);
-            else if (kind == Rite.Ember)
+            else if (kind == GestureKind.CopyOrb)
             {
                 double angle = -1.37 + .24 * Math.Sin(8 * u);
                 m.Petal(8, -7, 7.4, 1.68, angle + .94, a, true);
@@ -366,12 +366,12 @@ namespace WispDesktop
                 m.Bloom(8, -9, 6.38, .37 + .22 * Math.Sin(9 * u), angle, a, 128);
                 Grain(m, 10, -18 + 2 * Math.Sin(3 * u), .77, a);
             }
-            else if (kind == Rite.Seal)
+            else if (kind == GestureKind.Save)
                 Press(m, u, a);
-            else if (kind == Rite.Rewind)
+            else if (kind == GestureKind.Undo)
                 Return(m, u, a);
             else
-                Transfer(m, kind == Rite.Scatter, u, a);
+                Transfer(m, kind == GestureKind.Paste, u, a);
         }
     }
 }

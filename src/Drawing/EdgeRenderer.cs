@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace WispDesktop
 {
-    internal static partial class Starlight
+    internal static partial class EdgeRenderer
     {
         static readonly Color Honey = Color.FromArgb(255, 204, 102), Pearl = Color.FromArgb(255, 249, 222);
 
@@ -217,8 +217,8 @@ namespace WispDesktop
                     }
                     if (edges != null && edges[i] == null)
                         edges[i] = new Layer("Wisp Aurora " + i);
-                    strips[i] = casting ? Aurora.ReleaseBand(screen, i, dpi, level, subtle)
-                                        : Aurora.Band(screen, i, dpi);
+                    strips[i] = casting ? ChargeDisplay.ReleaseBand(screen, i, dpi, level, subtle)
+                                        : ChargeDisplay.Band(screen, i, dpi);
                 }
                 if (level > .52 && Environment.ProcessorCount >= 4 && screen.Width + screen.Height >= 2550)
                     System.Threading.Tasks.Parallel.For(0, 4, worker);
@@ -250,7 +250,7 @@ namespace WispDesktop
                     {
                         // A new paragraph can begin before the last embers go out.
                         Graphics g = dest.Composite(area);
-                        Rectangle next = Aurora.Band(screen, i, dpi);
+                        Rectangle next = ChargeDisplay.Band(screen, i, dpi);
                         Paint(g, next, i, scale, newPhase, newLevel, newBeat, quiet);
                     }
                     dest.Present(area);
@@ -279,7 +279,7 @@ namespace WispDesktop
             if (level < .012 || band.Width <= 0 || band.Height <= 0)
                 return;
             var theme = sample.HasValue ? Themes.All[(int)sample.Value] : Themes.Current;
-            theme.Design.Band(flow, g, band, edge, scale, t, level, beat, subtle, release);
+            theme.Design.DrawChargeBand(flow, g, band, edge, scale, t, level, beat, subtle, release);
         }
 
         internal static double Span(double power)

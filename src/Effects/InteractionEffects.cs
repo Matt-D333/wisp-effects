@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace WispDesktop
 {
-    internal sealed partial class Grimoire : IDisposable
+    internal sealed partial class InteractionEffects : IDisposable
     {
         // Ask Windows for the native insertion point when there is one. Many custom
         // editors don't publish a caret. In that case stay at the user's pointer.
@@ -111,7 +111,7 @@ namespace WispDesktop
             var panel = Native.MonitorFromPoint(p, 0);
             return panel == IntPtr.Zero
                        ? Rectangle.Empty
-                       : LetterDust.Cell(p, height, q.rect.right - q.rect.left, Native.Scale(panel));
+                       : LetterEffects.Cell(p, height, q.rect.right - q.rect.left, Native.Scale(panel));
         }
 
         // Compute the cursor segment's intersection with the *shared* screen edge.
@@ -142,7 +142,7 @@ namespace WispDesktop
 
         readonly Chords chords;
         readonly WheelRush rush = new WheelRush();
-        readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
+        internal readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
 
         internal void ConfigurePad(Buttons mouse, ToolStripMenuItem reading = null)
         {
@@ -162,7 +162,7 @@ namespace WispDesktop
                 rush.Reset();
                 mouse.TakeScroll();
                 foreach (var f in live)
-                    if (f.kind == Rite.Lightning)
+                    if (f.kind == GestureKind.Scroll)
                         f.Stop();
             };
         }
@@ -178,28 +178,23 @@ namespace WispDesktop
             }
         }
         bool tourPending;
-        internal readonly ToolStripMenuItem Menu, Previews;
+        internal readonly ToolStripMenuItem Previews;
         readonly ToolStripMenuItem one;
 
-        internal Grimoire(ContextMenuStrip menu, Preferences prefs, Action resume, Func<int, short> keys = null)
+        internal InteractionEffects(ContextMenuStrip menu, Preferences prefs, Action resume, Func<int, short> keys = null)
         {
             chords = new Chords(keys);
-            art = Lumen.Shared;
+            art = GestureClips.Shared;
             live = new[] { new Flash(art, 1), new Flash(art, 2), new Flash(art, 3) };
             crystal = new Flash(art, 4);
-            var spells = Menu = new ToolStripMenuItem("Everyday spells");
-            var sub = new ToolStripDropDownMenu { ShowImageMargin = false, ShowCheckMargin = true };
-            spells.DropDown = sub;
-            menu.Items.Add(spells);
-            transfer = prefs.Option(sub, "Arcane transfer    Ctrl+C / V", true);
-            rewind = prefs.Option(sub, "Time reversal    Ctrl+Z", true);
-            seal = prefs.Option(sub, "Golden seal    Ctrl+S", true);
-            rift = prefs.Option(sub, "Teleport    Alt+Tab", true);
-            rain = prefs.Option(sub, "Meteor shower    Scroll", true);
-            gate = prefs.Option(sub, "Portals    Cross monitors", true);
-            erase = prefs.Option(sub, "Backspace sparks", true);
+            transfer = prefs.Option(menu, "Arcane transfer    Ctrl+C / V", true);
+            rewind = prefs.Option(menu, "Time reversal    Ctrl+Z", true);
+            seal = prefs.Option(menu, "Golden seal    Ctrl+S", true);
+            rift = prefs.Option(menu, "Teleport    Alt+Tab", true);
+            rain = prefs.Option(menu, "Meteor shower    Scroll", true);
+            gate = prefs.Option(menu, "Portals    Cross monitors", true);
+            erase = prefs.Option(menu, "Backspace sparks", true);
             // Keep the original preference keys stable when the labels evolve.
-            sub.ShowItemToolTips = true;
             Previews = new ToolStripMenuItem("Preview on desktop");
             menu.Items.Add(Previews);
             var tourItem = new ToolStripMenuItem("All seven spells", null, delegate {
@@ -226,16 +221,17 @@ namespace WispDesktop
         internal void Describe(Theme style)
         {
             var entries = Effects;
-            int[] scenes = { 2, 3, 4, 5, 9, 10, 1 };
-            string[] actions = { "Ctrl+C / Ctrl+V", "Ctrl+Z", "Ctrl+S", "Alt+Tab", "Scroll", "Cross displays",
-                                 "Backspace / Delete" };
+            var scenes = new[] { Effect.CopyPaste, Effect.Undo, Effect.Save, Effect.SwitchApps,
+                                 Effect.Scroll, Effect.CrossDisplays, Effect.Letters };
+            string[] actions = { "Ctrl+C / Ctrl+V", "Ctrl+Z", "Ctrl+S", "Alt+Tab", "", "", "" };
             for (int i = 0; i < entries.Length; i++)
             {
                 var item = entries[i];
-                item.Text = item == erase ? actions[i] : style.Titles[scenes[i]];
-                item.ShowShortcutKeys = item != erase;
+                int preview = (int)scenes[i];
+                item.Text = item == erase ? "Backspace / Delete" : EffectPreview.ById[preview].Name;
+                item.ShowShortcutKeys = actions[i].Length > 0;
                 item.ShortcutKeyDisplayString = actions[i];
-                item.ToolTipText = style.Notes[scenes[i]];
+                item.ToolTipText = style.Titles[preview] + "   " + style.Notes[preview];
                 one.DropDownItems[i].Text = item.Text;
             }
         }
@@ -254,11 +250,11 @@ namespace WispDesktop
         sealed class Flash : IDisposable
         {
             internal readonly Layer panel;
-            readonly Lumen art;
+            readonly GestureClips art;
             internal double birth, span;
             internal Point center;
             internal float scale;
-            internal Rite kind;
+            internal GestureKind kind;
             internal int dir;
             internal bool mirror;
             int lastFrame = -1;
@@ -266,7 +262,7 @@ namespace WispDesktop
             float lastDpi;
             bool lastSubtle;
 
-            internal Flash(Lumen book, int i)
+            internal Flash(GestureClips book, int i)
             {
                 art = book;
                 panel = new Layer("Wisp Everyday " + i);
@@ -279,7 +275,7 @@ namespace WispDesktop
                 panel.Hide();
             }
 
-            internal void Start(Rite action, Point pt, float dpi, double now, int direction,
+            internal void Start(GestureKind action, Point pt, float dpi, double now, int direction,
                                 bool reflection = false)
             {
                 if (panel.Displayed)
@@ -290,7 +286,7 @@ namespace WispDesktop
                 scale = dpi;
                 dir = direction;
                 mirror = reflection;
-                span = Lumen.Duration(action);
+                span = GestureClips.Duration(action);
                 lastFrame = -1;
             }
 
@@ -320,7 +316,7 @@ namespace WispDesktop
             }
         }
 
-        readonly Lumen art;
+        readonly GestureClips art;
         readonly Flash[] live;
         readonly Flash crystal;
         PanelMetric screen;
@@ -551,7 +547,7 @@ namespace WispDesktop
             demo = 0;
         }
 
-        void Cast(Rite kind, Point at, float dpi, double t, int dir)
+        void Cast(GestureKind kind, Point at, float dpi, double t, int dir)
         {
             Flash free = null, oldest = live[0], rainSlot = null;
             foreach (var x in live)
@@ -564,17 +560,17 @@ namespace WispDesktop
                 }
                 if (x.birth + x.span < oldest.birth + oldest.span)
                     oldest = x;
-                if (x.kind == Rite.Lightning)
+                if (x.kind == GestureKind.Scroll)
                     rainSlot = x;
             }
             // Reuse one layer for the entire scroll stream. A shortcut can always
             // displace it, but scroll lightning never displaces a shortcut.
-            if (kind == Rite.Lightning && rainSlot == null && free == null)
+            if (kind == GestureKind.Scroll && rainSlot == null && free == null)
                 return;
-            Flash slot = kind == Rite.Lightning ? rainSlot ?? free : free ?? rainSlot ?? oldest;
+            Flash slot = kind == GestureKind.Scroll ? rainSlot ?? free : free ?? rainSlot ?? oldest;
             // A 180 degree turn plus an X reflection is a vertical flip.
             // The branches keep the same positions when the scroll reverses.
-            slot.Start(kind, at, dpi, t, dir, kind == Rite.Lightning && dir < 0);
+            slot.Start(kind, at, dpi, t, dir, kind == GestureKind.Scroll && dir < 0);
         }
 
         static Point Middle(Rectangle b)
@@ -587,15 +583,15 @@ namespace WispDesktop
             return screen.bounds.Contains(p) ? screen.scale : Native.Scale(Native.MonitorFromPoint(p, 2));
         }
 
-        static readonly Rite[] tour = { Rite.Gather, Rite.Scatter,   Rite.Rewind, Rite.Seal,
-                                        Rite.Rift,   Rite.Lightning, Rite.Gate,   Rite.Ember };
+        static readonly GestureKind[] tour = { GestureKind.Copy, GestureKind.Paste,   GestureKind.Undo, GestureKind.Save,
+                                        GestureKind.SwitchApps,   GestureKind.Scroll, GestureKind.CrossDisplays,   GestureKind.CopyOrb };
 
-        internal static double DemoSpacing(Rite kind)
+        internal static double DemoSpacing(GestureKind kind)
         {
-            return kind == Rite.Gather  ? 1.21
-                   : kind == Rite.Rift  ? .47
-                   : kind == Rite.Ember ? .55
-                                        : Lumen.Duration(kind) + .12;
+            return kind == GestureKind.Copy  ? 1.21
+                   : kind == GestureKind.SwitchApps  ? .47
+                   : kind == GestureKind.CopyOrb ? .55
+                                        : GestureClips.Duration(kind) + .12;
         }
 
         void Preview(double t)
@@ -615,24 +611,24 @@ namespace WispDesktop
             }
             if (demo == 0 || t < nextDemo)
                 return;
-            Rite kind = tour[demo - 1];
+            GestureKind kind = tour[demo - 1];
             Point p = Middle(screen.work);
-            if (kind == Rite.Gather)
+            if (kind == GestureKind.Copy)
             {
                 p.X -= (int)(68 * screen.scale);
-                crystal.Start(Rite.Ember, p, screen.scale, t + .48, 0);
+                crystal.Start(GestureKind.CopyOrb, p, screen.scale, t + .48, 0);
             }
-            if (kind == Rite.Scatter)
+            if (kind == GestureKind.Paste)
             {
                 crystal.Stop();
                 p.X += (int)(68 * screen.scale);
             }
-            if (kind == Rite.Rift)
+            if (kind == GestureKind.SwitchApps)
                 flicker.Open(screen, t);
-            else if (kind == Rite.Ember)
+            else if (kind == GestureKind.CopyOrb)
                 flicker.Example(p, screen.scale, t);
             else
-                Cast(kind, p, screen.scale, t, kind == Rite.Lightning ? 1 : 0);
+                Cast(kind, p, screen.scale, t, kind == GestureKind.Scroll ? 1 : 0);
             nextDemo = t + DemoSpacing(kind);
             if (++demo > limit)
                 demo = 0;
@@ -664,7 +660,7 @@ namespace WispDesktop
                     int dir;
                     if (Crossing(screen.bounds, m.bounds, mouse, pt, out at, out dir))
                     {
-                        Cast(Rite.Gate, at, Math.Min(m.scale, screen.scale), t, dir);
+                        Cast(GestureKind.CrossDisplays, at, Math.Min(m.scale, screen.scale), t, dir);
                         lastGate = t;
                         SoundCue = Accent.Portal;
                     }
@@ -680,26 +676,26 @@ namespace WispDesktop
             if ((commands & Chords.Copy) != 0)
             {
                 SoundCue = Accent.Copy;
-                Cast(Rite.Gather, pt, scale, t, 0);
-                crystal.Start(Rite.Ember, pt, scale, t + .401, 0);
+                Cast(GestureKind.Copy, pt, scale, t, 0);
+                crystal.Start(GestureKind.CopyOrb, pt, scale, t + .401, 0);
             }
             if ((commands & Chords.Paste) != 0)
             {
                 crystal.Stop();
                 var target = Caret(focus) ?? pt;
                 SoundCue = Accent.Paste;
-                Cast(Rite.Scatter, target, Dpi(target, screen), t, 0);
+                Cast(GestureKind.Paste, target, Dpi(target, screen), t, 0);
             }
             if ((commands & Chords.Undo) != 0)
             {
                 SoundCue = Accent.Undo;
                 field.Rewind(pt, scale, t);
-                Cast(Rite.Rewind, pt, scale, t, 0);
+                Cast(GestureKind.Undo, pt, scale, t, 0);
             }
             if ((commands & Chords.Save) != 0)
             {
                 SoundCue = Accent.Save;
-                Cast(Rite.Seal, pt, scale, t, 0);
+                Cast(GestureKind.Save, pt, scale, t, 0);
             }
             if ((commands & Chords.Switch) != 0)
                 switchDue = t + .018;
@@ -718,14 +714,14 @@ namespace WispDesktop
             {
                 if (SoundCue == Accent.None)
                     SoundCue = Accent.Scroll;
-                Cast(Rite.Lightning, pt, scale, t, dirRain);
+                Cast(GestureKind.Scroll, pt, scale, t, dirRain);
             }
             else if (delta != 0 && rain.Checked)
             {
                 // A moving pointer can leave the original scroll layer behind.
                 // Follow only while fresh scroll input is arriving.
                 foreach (var f in live)
-                    if (f.kind == Rite.Lightning && f.span > 0)
+                    if (f.kind == GestureKind.Scroll && f.span > 0)
                     {
                         f.center = pt;
                         f.scale = scale;

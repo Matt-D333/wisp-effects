@@ -8,41 +8,12 @@ namespace WispDesktop
 {
     internal sealed partial class TrayApp
     {
-        readonly MagicOptions options;
+        readonly EffectSettings options;
         SpellbookPanel controls;
         bool inspecting, comparing;
         DateTime pauseUntil;
         ToolStripMenuItem timed, exclude;
         string lastApp = "";
-
-        ToolStripMenuItem[] Effects
-        {
-            get {
-                return new[] { typing, starfall, letters, thread, shimmer, trail, rings, shuffle, gild };
-            }
-        }
-
-        void ThemeLabels()
-        {
-            var style = Themes.Current;
-            typing.Text = "Typing edges";
-            starfall.Text = "Enter  ·  " + style.Release;
-            letters.Text = "Letter glints";
-            thread.Text = Folio.EffectLabel("Drag", style.Titles[7]);
-            shimmer.Text = Folio.EffectLabel("Select", style.Titles[8]);
-            trail.Text = "Pointer trail";
-            rings.Text = Folio.EffectLabel("Click", style.Titles[6]);
-            shuffle.Text = "Vary clicks";
-            shuffle.ToolTipText = "Vary the shape of successive clicks.";
-            gild.Text = Folio.EffectLabel("Taskbar", style.Titles[11]);
-            typing.ToolTipText = starfall.ToolTipText = style.Notes[0];
-            letters.ToolTipText = style.Notes[1];
-            thread.ToolTipText = style.Notes[7];
-            shimmer.ToolTipText = style.Notes[8];
-            rings.ToolTipText = style.Notes[6];
-            gild.ToolTipText = style.Notes[11];
-            book.Describe(style);
-        }
 
         ToolStripMenuItem Palette()
         {
@@ -74,11 +45,6 @@ namespace WispDesktop
 
         void ArrangeMenu(ToolStripMenuItem replay, ToolStripMenuItem monitor)
         {
-            var effects = new ToolStripMenuItem("Typing and pointer");
-            effects.DropDown = new ToolStripDropDownMenu { ShowImageMargin = false, ShowCheckMargin = true };
-            foreach (var effect in Effects)
-                effects.DropDownItems.Add(effect);
-            effects.DropDownItems.Add(reading);
             var shelf = book.Previews;
             shelf.DropDownItems.Add(new ToolStripSeparator());
             shelf.DropDownItems.Add("Enter release", null, delegate { launchRelease = true; });
@@ -96,8 +62,11 @@ namespace WispDesktop
             menu.Items.AddRange(new ToolStripItem[] {
                 controlsLink, studio, replay, new ToolStripSeparator(),
                 pause, timed, exclude, new ToolStripSeparator(),
-                Palette(), options.intensity, options.sounds, effects, book.Menu,
-                monitor, shelf, focusRules.Menu, new ToolStripSeparator()
+                Palette(), options.intensity, options.sounds
+            });
+            GroupEffects(monitor);
+            menu.Items.AddRange(new ToolStripItem[] {
+                shelf, focusRules.Menu, new ToolStripSeparator()
             });
             menu.Items.Add("About Wisp", null, delegate { Welcome.ShowAbout(); });
             menu.Items.Add("Quit Wisp", null, delegate { ExitThread(); });
@@ -157,10 +126,10 @@ namespace WispDesktop
                 options.Defaults();
                 reading.Checked = false;
                 pinned.Checked = atTop.Checked = false;
-                foreach (var item in Effects)
-                    item.Checked = true;
-                foreach (var item in book.Effects)
-                    item.Checked = true;
+                foreach (var group in groups)
+                    foreach (var item in group.Items)
+                        if (item != reading)
+                            item.Checked = true;
                 focusRules.Restore();
                 prefs.SavePause(pause.Checked, pauseUntil);
             }
@@ -212,8 +181,8 @@ namespace WispDesktop
 
         SpellbookPanel MakeControls()
         {
-            return new SpellbookPanel(options, Effects, book.Effects, pause, focusRules, OpenBook,
-                                      RestoreDefaults, reading);
+            return new SpellbookPanel(options, groups, pause, focusRules, OpenBook,
+                                      RestoreDefaults);
         }
 
         void ShowControls(bool spells = false)

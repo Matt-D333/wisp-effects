@@ -35,11 +35,11 @@ namespace WispDesktop
             var panels = new Layer[4];
             var edges = new long[Count];
             var busy = new long[Count];
-            var dust = new LetterDust();
+            var dust = new LetterEffects();
             Point previous = new Point(-22000, -15000);
             try
             {
-                using (var rim = new Starlight.Perimeter()) using (var field = new Field()) using (
+                using (var rim = new EdgeRenderer.Perimeter()) using (var field = new Field()) using (
                     var detail = new Layer("Wisp synthetic detail"))
                 {
                     var paint = new Rectangle(-22000, -15000, (int)(560 * scale), (int)(260 * scale));
@@ -116,8 +116,8 @@ namespace WispDesktop
             }
             finally
             {
-                Starlight.Release();
-                Lumen.Release();
+                EdgeRenderer.Release();
+                GestureClips.Release();
             }
         }
     }

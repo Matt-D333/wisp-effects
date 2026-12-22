@@ -16,7 +16,7 @@ namespace WispDesktop
     {
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem legacy = new ToolStripMenuItem();
-        internal readonly MagicOptions Options;
+        internal readonly EffectSettings Options;
         readonly Stopwatch clock = Stopwatch.StartNew();
         readonly Timer poll = new Timer { Interval = 900 };
         readonly ThemeTile[] cards = new ThemeTile[Themes.All.Length];
@@ -62,7 +62,7 @@ namespace WispDesktop
                 BackColor = paper;
                 ForeColor = pale;
             }
-            Options = new MagicOptions(menu, draft, legacy, delegate {});
+            Options = new EffectSettings(menu, draft, legacy, delegate {});
             Options.Refresh(0);
             Options.Switching += Stop;
             var logo = Copy(this, "Wisp", 56, 10, 96, 47);
@@ -164,7 +164,7 @@ namespace WispDesktop
             for (int i = 0; i < modes.Length; i++)
             {
                 int v = i;
-                modes[i] = Key(this, MagicOptions.Names[i], delegate {
+                modes[i] = Key(this, EffectSettings.Names[i], delegate {
                     Stop();
                     Options.Select(v);
                     RefreshChoices();
@@ -332,7 +332,7 @@ namespace WispDesktop
             var fmt = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
             TextRenderer.DrawText(e.Graphics, (e.Index + 1).ToString("00"), caption,
                                   new Rectangle(Px(6), b.Y, Px(30), b.Height), color, fmt);
-            TextRenderer.DrawText(e.Graphics, Themes.Current.Titles[e.Index], eyebrow,
+            TextRenderer.DrawText(e.Graphics, EffectPreview.InOrder[e.Index].Name, eyebrow,
                                   new Rectangle(Px(38), b.Y, b.Width - Px(38), b.Height), color, fmt);
             e.DrawFocusRectangle();
         }
@@ -348,12 +348,13 @@ namespace WispDesktop
             int n = list.SelectedIndex;
             if (n < 0)
                 return;
-            spellTitle.Text = Themes.Current.Titles[n];
-            trigger.Text = SpellPreview.Triggers[n];
+            var entry = EffectPreview.InOrder[n];
+            spellTitle.Text = Themes.Current.Titles[(int)entry.Id];
+            trigger.Text = entry.Trigger;
             if (!contrast)
                 trigger.ForeColor = Themes.Current.Accent;
-            description.Text = Themes.Current.Notes[n];
-            Preview.Choose(n);
+            description.Text = Themes.Current.Notes[(int)entry.Id];
+            Preview.Choose(entry);
         }
 
         void FocusPage()
@@ -413,7 +414,7 @@ namespace WispDesktop
                 int n = Math.Max(0, list.SelectedIndex);
                 list.BeginUpdate();
                 list.Items.Clear();
-                list.Items.AddRange(Themes.Current.Titles);
+                list.Items.AddRange(EffectPreview.InOrder);
                 list.SelectedIndex = n;
                 list.EndUpdate();
             }
@@ -421,8 +422,8 @@ namespace WispDesktop
             message.Text = (Options.AutoQuiet ? "Whisper active for now.   " : "") +
                            (choosing ? "Only your theme choice carries over.   "
                                      : "Desktop effects are off.   ") +
-                           (navigating ? "Try silent navigation in Settings → Effects."
-                            : viewing  ? "Select a spell, then press Replay."
+                           (navigating ? "Settings → Effects → Typing magic → Caret movement."
+                            : viewing  ? "Choose an action, then press Replay."
                                        : "Practice uses timing only.   Esc clears the page.");
             Stage.Invalidate();
             Invalidate();
