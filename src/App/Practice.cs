@@ -25,7 +25,29 @@ namespace WispDesktop
         bool rowLight;
 
         internal readonly Rehearsal Run = new Rehearsal();
-        internal bool Play, Paused, Light;
+        internal readonly PracticeEditor Editor;
+        internal bool Play;
+        bool paused, light;
+
+        internal bool Paused
+        {
+            get { return paused; }
+            set {
+                if (paused == value)
+                    return;
+                paused = value;
+                ResetPage();
+            }
+        }
+
+        internal bool Light
+        {
+            get { return light; }
+            set {
+                light = value;
+                UpdatePalette();
+            }
+        }
         internal int Intensity = 1, Volume = 35, Mask = SoundMixer.Default;
         internal double Level
         {
@@ -46,17 +68,21 @@ namespace WispDesktop
             }
         }
         double previous, started;
-        bool held;
 
         internal Practice()
         {
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                          ControlStyles.OptimizedDoubleBuffer | ControlStyles.Selectable,
                      true);
-            TabStop = true;
+            TabStop = false;
             Cursor = Cursors.IBeam;
-            AccessibleName = "Type here. Build charge with at least nine taps, then press Enter. Your words aren’t kept.";
-            AccessibleRole = AccessibleRole.Pane;
+            AccessibleName = "Typing practice";
+            AccessibleRole = AccessibleRole.Grouping;
+            Editor = new PracticeEditor(this);
+            Controls.Add(Editor);
+            Editor.Enter += delegate { Invalidate(); };
+            Editor.Leave += delegate { Invalidate(); };
+            UpdatePalette();
             timer.Interval = 17;
             timer.Tick += delegate
             {
@@ -66,12 +92,29 @@ namespace WispDesktop
             previous = clock.Elapsed.TotalSeconds;
         }
 
-        internal void Replay()
+        internal event Action<bool> ReplayChanged;
+
+        void ShowReplay(bool on)
         {
+            Editor.Visible = !on && !Paused;
+            if (ReplayChanged != null)
+                ReplayChanged(on);
+        }
+
+        internal void ToggleReplay()
+        {
+            if (Run.ReplayActive)
+            {
+                Silence();
+                FocusEditor();
+                return;
+            }
             Silence();
             if (Paused)
                 return;
             Run.BeginReplay();
+            Focus();
+            ShowReplay(true);
             started = clock.Elapsed.TotalSeconds;
             Input(Pulse.Rest);
         }
@@ -81,12 +124,14 @@ namespace WispDesktop
             Silence();
             if (Paused)
                 return;
+            FocusEditor();
             Run.Full();
             Input(Pulse.Rest);
         }
 
-        internal void LeavePractice()
+        internal void ResetPage()
         {
+            Editor.ResetPage();
             Silence();
         }
 
@@ -101,77 +146,70 @@ namespace WispDesktop
             audio.Stop();
             letters.Clear();
             Run.Reset();
-            held = false;
+            ShowReplay(false);
+            Editor.Invalidate();
             previous = clock.Elapsed.TotalSeconds;
             Invalidate();
         }
 
-        protected override bool IsInputKey(Keys key)
+        internal void FocusEditor()
         {
-            var code = key & Keys.KeyCode;
-            return code == Keys.Enter || code == Keys.Back || code == Keys.Delete || code == Keys.Escape ||
-                   base.IsInputKey(key);
+            if (!Paused && !Run.ReplayActive)
+                Editor.Focus();
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            Focus();
             base.OnMouseDown(e);
+            if (Run.ReplayActive)
+                Silence();
+            FocusEditor();
         }
 
-        protected override void OnKeyDown(KeyEventArgs e)
+        protected override bool ProcessCmdKey(ref Message msg, Keys data)
         {
-            base.OnKeyDown(e);
-            if (e.Alt || e.Control)
-                return;
-            if (e.KeyCode == Keys.Escape)
+            if (Run.ReplayActive && data == Keys.Escape)
             {
                 Silence();
-                e.Handled = true;
+                FocusEditor();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, data);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            if (Editor == null)
                 return;
-            }
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.Handled = true;
-                if (!held)
-                {
-                    Input(e.Shift ? Pulse.Line : Pulse.Enter);
-                    held = true;
-                }
-            }
-            else if (e.KeyCode == Keys.Back || e.KeyCode == Keys.Delete)
-            {
-                e.Handled = true;
-                Input(Pulse.Erase);
-            }
+            int unit = detail.Height;
+            int side = Math.Min(Width / 10, 3 * unit);
+            int top = Math.Min(Height / 5, 3 * unit);
+            int bottom = Math.Min(Height / 3, 5 * unit);
+            Editor.SetBounds(side, top, Math.Max(1, Width - 2 * side), Math.Max(1, Height - top - bottom));
+            letters.Clear();
         }
 
-        protected override void OnKeyPress(KeyPressEventArgs e)
+        void UpdatePalette()
         {
-            // Count printable pulses only. Navigation and function keys contribute nothing.
-            if (!char.IsControl(e.KeyChar) && (ModifierKeys & (Keys.Control | Keys.Alt)) == 0)
-                Input(Pulse.Type);
-            e.Handled = true;
-        }
-
-        protected override void OnKeyUp(KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Enter)
-                held = false;
-            base.OnKeyUp(e);
-        }
-
-        protected override void OnLostFocus(EventArgs e)
-        {
-            held = false;
-            base.OnLostFocus(e);
+            Editor.BackColor = SystemInformation.HighContrast ? SystemColors.Window
+                               : Light ? Color.FromArgb(250, 249, 245) : Color.FromArgb(13, 16, 25);
+            Editor.ForeColor = SystemInformation.HighContrast ? SystemColors.WindowText
+                               : Light ? Color.FromArgb(36, 39, 53) : Color.FromArgb(235, 237, 247);
+            Editor.Invalidate();
             Invalidate();
         }
 
-        protected override void OnGotFocus(EventArgs e)
+        protected override void OnSystemColorsChanged(EventArgs e)
         {
-            base.OnGotFocus(e);
-            Invalidate();
+            base.OnSystemColorsChanged(e);
+            if (Editor != null)
+                UpdatePalette();
+        }
+
+        internal void PaintEdits(Graphics g)
+        {
+            letters.Paint(g, clock.Elapsed.TotalSeconds, Intensity == 0);
         }
 
         internal void MoveLight(bool tap, bool back, bool enter)
@@ -188,6 +226,11 @@ namespace WispDesktop
 
         void Input(Pulse pulse)
         {
+            Edit(pulse, Rectangle.Empty);
+        }
+
+        internal void Edit(Pulse pulse, Rectangle cell)
+        {
             if (Paused)
             {
                 Silence();
@@ -195,7 +238,16 @@ namespace WispDesktop
             }
             double now = clock.Elapsed.TotalSeconds;
             if (Run.ReplayActive && pulse == Pulse.Rest)
+            {
                 Run.ReplayTo(1 + (int)((now - started) * 60));
+                if (!Run.ReplayActive)
+                {
+                    letters.Clear();
+                    ShowReplay(false);
+                    if (Focused)
+                        FocusEditor();
+                }
+            }
             else
             {
                 if (Run.ReplayActive)
@@ -205,8 +257,9 @@ namespace WispDesktop
             previous = now;
             if (Run.Typing || Run.Back)
             {
-                int slot = Run.Back ? Run.Position : (Run.Position + Slots - 1) % Slots;
-                letters.Break(Cell(slot), now, !Run.Back);
+                if (Run.ReplayActive)
+                    cell = Cell(Run.Back ? Run.Position : (Run.Position + Slots - 1) % Slots);
+                letters.Break(cell, now, !Run.Back);
             }
             if (Play)
                 audio.Publish(now, Run.Typing, Run.Back, Level, Run.Strike, Gain(Intensity, Volume), Mask);
@@ -214,7 +267,10 @@ namespace WispDesktop
                 audio.Stop();
             Invalidate();
             timer.Interval = Intensity == 0 ? 33 : 16;
-            timer.Enabled = Run.Live || !letters.Area(now).IsEmpty;
+            if (letters.Active && Editor.Visible)
+                Editor.Invalidate();
+            var area = letters.Area(now);
+            timer.Enabled = Run.Live || !area.IsEmpty;
         }
 
         internal static double Gain(int mode, int volume)
@@ -240,7 +296,7 @@ namespace WispDesktop
                 }
         }
 
-        // Only the length changes as you type. Keep the artwork for one row, at the current scale.
+        // Fast replay uses a synthetic row of marks. Keep the artwork for one row, at the current scale.
         void PaintRow(Graphics g, Rectangle first)
         {
             int width = Slots * first.Width;
@@ -288,16 +344,21 @@ namespace WispDesktop
             letters.Paint(g, clock.Elapsed.TotalSeconds, Intensity == 0);
         }
 
-        string Status(bool compact)
+        string Status(bool shortLine)
         {
             if (Paused)
                 return "Resume to try the effects";
-            if (!Run.Live)
-                return compact ? "Only timing is used" : "Each letter adds a spark. Watch for the Enter prompt.";
-            return Math.Round(Level * 100) + "%   ·   " +
-                   (Run.ReplayActive ? "Fast replay"
-                    : Run.Armed ? "Ready"
-                    : Run.Casting ? "Released" : "Building charge");
+            if (Run.ReplayActive)
+                return Math.Round(Level * 100) + "%   ·   Fast replay";
+            if (Editor.TextLength >= PracticeEditor.Limit && !Run.Armed && !Run.Casting)
+                return shortLine ? "Full   ·   Esc clears" : "Page full   ·   Press Esc to clear";
+            if (Run.Casting)
+                return "Released";
+            if (Run.Armed)
+                return Math.Round(Level * 100) + "%   ·   Enter to release";
+            if (Level > .001)
+                return "Keep typing   ·   " + Math.Round(Level * 100) + "%";
+            return shortLine ? "Type, then press Enter" : "Type a few words, then press Enter";
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -311,16 +372,13 @@ namespace WispDesktop
             bool compact = Height < 124 * dpi;
             bool wide = Width >= 580 * dpi && Height >= 234 * dpi;
             bool high = SystemInformation.HighContrast;
-            Color bg = high ? SystemColors.Window
-                       : Light ? Color.FromArgb(250, 249, 245) : Color.FromArgb(13, 16, 25);
-            Color fg = high ? SystemColors.WindowText
-                       : Light ? Color.FromArgb(36, 39, 53) : Color.FromArgb(235, 237, 247);
+            Color bg = Editor.BackColor, fg = Editor.ForeColor;
             Color soft = high ? fg : Light ? Color.FromArgb(90, 91, 107) : Color.FromArgb(171, 179, 201);
             Color mark = high ? fg : Light ? style.Ink : style.Accent;
             g.Clear(Parent == null ? bg : Parent.BackColor);
             using (var shape = StudioArt.Frame(ClientSize, 11 * dpi, .65f * dpi))
             using (var fill = new SolidBrush(bg))
-            using (var edge = new Pen(Color.FromArgb(Focused || high ? 165 : 65, mark), dpi))
+            using (var edge = new Pen(Color.FromArgb(ContainsFocus || high ? 185 : 80, mark), dpi))
             {
                 g.FillPath(fill, shape);
                 var state = g.Save();
@@ -333,26 +391,33 @@ namespace WispDesktop
                 g.DrawPath(edge, shape);
             }
 
-            string message = Paused             ? "Wisp is paused"
-                             : Run.ReplayActive ? Run.Cue
-                             : Run.Casting      ? style.Release
-                             : Run.Armed        ? "Press Enter to release"
-                             : Level > .001     ? "Keep typing"
-                             : Focused          ? "Type a few words"
-                                                : "Click here and type";
+            bool shortLine = Width < 370 * dpi;
             var format = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                          TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+            if (!Paused && !Run.ReplayActive)
+            {
+                // Extend sparks past the edit control without overlaying a
+                // second window. The child paints the part over the letters.
+                var state = g.Save();
+                g.SetClip(Editor.Bounds, CombineMode.Exclude);
+                g.TranslateTransform(Editor.Left, Editor.Top);
+                PaintEdits(g);
+                g.Restore(state);
+                int footer = Height - Editor.Bottom;
+                var status = new Rectangle(8, Editor.Bottom, Width - 16, Math.Min(footer, detail.Height * 3 / 2));
+                TextRenderer.DrawText(g, Status(shortLine), detail, status, Run.Armed ? mark : soft, format);
+                return;
+            }
+            string message = Paused ? "Wisp is paused" : Run.Cue;
             int line = Font.Height + 4;
             int mid = Height / 2;
             int offset = compact ? (int)(line * .65) : Math.Min(Height / 4, (int)(line * 2.2));
             Font heading = wide ? invitation : Font;
             int top = mid - offset;
-            if (wide && !Run.Live && !Paused)
-                StudioArt.Compass(g, Width * .5f, top - 38 * dpi, 28 * dpi, mark, bg);
             TextRenderer.DrawText(g, message, heading,
                                   new Rectangle(12, top - heading.Height, Width - 24, 2 * heading.Height),
                                   fg, format);
-            if (!compact)
+            if (!compact && !Paused)
                 Keystrokes(g, mark, soft, dpi);
             TextRenderer.DrawText(g, Status(compact || Width < 370 * dpi), detail,
                                   new Rectangle(10, mid + offset - line / 2, Width - 20, line), soft, format);

@@ -15,6 +15,13 @@ namespace WispDesktop
         sealed class Headless : Studio
         {
             internal Headless(bool practiceOnly = false) : base(practiceOnly, practiceOnly) {}
+            internal void PageKey(Keys keys)
+            {
+                var msg = Message.Create(Handle, 0x100, (IntPtr)(keys & Keys.KeyCode), (IntPtr)1);
+                if (!ProcessCmdKey(ref msg, keys))
+                    throw new InvalidOperationException("Unhandled local command " + keys);
+            }
+
             protected override bool ShowWithoutActivation
             {
                 get {
@@ -116,6 +123,22 @@ namespace WispDesktop
                 studio.Location = new Point(-16500, -16500);
                 studio.Show();
                 Cards(studio, folder);
+                studio.Page(false);
+                studio.Stage.Editor.CheckEditing();
+                studio.Stage.Editor.TypeSample("A page change clears this phrase");
+                studio.Stage.Editor.Press(Keys.Control | Keys.Tab);
+                Require(studio.Navigation.Visible && studio.Stage.Editor.TextLength == 0,
+                        "navigation should clear the practice phrase");
+                studio.PageKey(Keys.Control | Keys.Tab);
+                Require(studio.Preview.Visible && !studio.Preview.Running, "gallery shortcut");
+                studio.Preview.Replay();
+                studio.PageKey(Keys.Escape);
+                Require(!studio.Preview.Running && studio.Visible, "Escape should only stop a replay");
+                studio.PageKey(Keys.Control | Keys.Tab);
+                Require(studio.Stage.Visible, "forward wrap to Practice");
+                studio.Stage.Editor.Press(Keys.Control | Keys.Shift | Keys.Tab);
+                Require(studio.Preview.Visible && !studio.Preview.Running, "backward wrap to Spellbook");
+                studio.Page(false);
                 Require(studio.TakeLease() == null && !studio.Options.Enabled && !studio.Stage.AudioStarted,
                         "unsafe launch");
                 foreach (var style in Themes.All)
@@ -123,7 +146,9 @@ namespace WispDesktop
                     studio.Pick(style.Id);
                     Require(studio.Stage.Level == 0 && !studio.Preview.Running && !studio.Stage.AudioStarted,
                             style.Name + " stale activity");
+                    studio.Stage.Editor.TypeSample("Every letter leaves a little light.");
                     studio.Stage.Jump();
+                    studio.Stage.Editor.TypeSample(" ✧");
                     Require(studio.Stage.Level > .998, style.Name + " jump");
                     Shot(studio, folder, "Practice-" + style.Id);
                     studio.Page(false, true);
@@ -163,8 +188,9 @@ namespace WispDesktop
                 studio.Options.ApplyLimits(true, false);
                 studio.Options.Select(2);
                 studio.Page(false);
-                Require(choice.Selected && studio.Stage.Intensity == 0,
-                        "automatic Whisper must keep the saved intensity visible");
+                Require(choice.Selected && studio.Stage.Intensity == 0 &&
+                        studio.Controls.OfType<Label>().Any(l => l.Text.Contains("Whisper (reduced motion)")),
+                        "automatic Whisper must explain why and keep the saved intensity visible");
                 studio.Options.ApplyLimits(false, false);
                 studio.Page(false);
                 Require(choice.Selected && studio.Stage.Intensity == 2,

@@ -210,9 +210,11 @@ docs/play/themes/kaleidoscope.js
 docs/play/themes/magic.js
 docs/play/themes/warlord.js
 docs/showcase/Download.svg
+docs/showcase/Effects.png
 docs/showcase/Moonsteel-strip.webp
 docs/showcase/Moonsteel.png
 docs/showcase/Pointers.png
+docs/showcase/Practice.png
 docs/showcase/Studio.png
 docs/showcase/Themes-mobile.jpg
 docs/showcase/Themes.jpg
@@ -237,11 +239,13 @@ src/App/EffectSettings.cs
 src/App/Folio.cs
 src/App/NavigationPractice.cs
 src/App/Practice.cs
+src/App/PracticeEditor.cs
 src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
+src/App/Settings/SettingsWindow.cs
+src/App/Settings/WorkspacePage.cs
 src/App/SpellPreview.cs
-src/App/SpellbookPanel.cs
 src/App/Studio.cs
 src/App/StudioArt.cs
 src/App/ThemeTile.cs
@@ -350,6 +354,7 @@ tests/NavigationChecks.cs
 tests/NavigationGuardChecks.cs
 tests/PerimeterTests.cs
 tests/PointerTests.cs
+tests/PracticeChecks.cs
 tests/Runner.cs
 tests/SafetyTests.cs
 tests/SoundTests.cs

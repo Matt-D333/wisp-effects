@@ -240,6 +240,11 @@ namespace WispDesktop
             }
         }
 
+        internal string[] SavedApps()
+        {
+            return prefs.SavedApps();
+        }
+
         internal int Rule(string process)
         {
             return string.IsNullOrEmpty(process) ? 0 : prefs.AppRule(process);

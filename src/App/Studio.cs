@@ -28,8 +28,6 @@ namespace WispDesktop
         readonly Panel stagePage, galleryPage;
         readonly Label description, trigger, spellTitle, hint, message;
         readonly ListBox list;
-        internal readonly SpellPreview Preview;
-        internal readonly new Practice Stage;
         readonly Font brand = new Font("Georgia", 20);
         readonly Font headline = new Font("Segoe UI Semibold", 11);
         readonly Font caption = new Font("Segoe UI", 9);
@@ -99,30 +97,22 @@ namespace WispDesktop
             nextThemes.AccessibleName = "More themes";
 
             stagePage = Put(new Panel(), this, 0, 0, 880, 338);
-            Stage = StageControl();
+            PlacePractice(stagePage, 0, 0, 840, 290, headline);
             Navigation =
                 Put(new NavigationPractice { Visible = false, Font = caption }, this, 0, 0, 880, 338);
-            var replay = Key(stagePage, "Fast replay", delegate {
-                Stage.Focus();
-                Stage.Replay();
-            });
+            var replay = Key(stagePage, "Fast replay", Stage.ToggleReplay);
+            Stage.ReplayChanged += on => replay.Text = on ? "Stop replay" : "Fast replay";
             replay.Name = "Replay";
-            var full = Key(stagePage, "Full charge", delegate {
-                Stage.Focus();
-                Stage.Jump();
-            });
+            var full = Key(stagePage, "Full charge", Stage.Jump);
             full.Name = "Full";
-            var clear = Key(stagePage, "Reset", delegate {
-                Stage.Silence();
-                Stage.Focus();
+            var clear = Key(stagePage, "Clear", delegate {
+                Stage.ResetPage();
+                Stage.FocusEditor();
             });
             clear.Name = "Reset";
-            surface = Key(stagePage, "Light page", delegate {
-                Stage.Light = !Stage.Light;
-                Stage.Invalidate();
-                surface.Text = Stage.Light ? "Dark terminal" : "Light page";
-                Stage.Focus();
-            });
+            surface = PageSurface(stagePage, 0, 0, 135);
+            if (!contrast)
+                surface.Font = caption;
             hint = Copy(stagePage, "", 0, 0, 255, 32);
             hint.Font = caption;
             if (!contrast)
@@ -135,7 +125,7 @@ namespace WispDesktop
                                      ForeColor = contrast ? SystemColors.WindowText : pale },
                        galleryPage, 0, 0, 224, 305);
             list.DrawItem += Row;
-            Preview = Put(new SpellPreview(Options), galleryPage, 0, 0, 305, 290);
+            PlacePreview(Options, galleryPage, 0, 0, 305, 290);
             trigger = Copy(galleryPage, "", 0, 0, 224, 28);
             trigger.Font = eyebrow;
             description = Copy(galleryPage, "", 0, 0, 224, 100);
@@ -212,6 +202,7 @@ namespace WispDesktop
             };
             Deactivate += delegate
             {
+                Stage.ResetPage();
                 Stop();
                 poll.Stop();
             };
@@ -222,9 +213,9 @@ namespace WispDesktop
             };
             poll.Tick += delegate
             {
-                bool quiet = Options.AutoQuiet;
+                string intensity = Options.ActiveIntensity;
                 Options.Refresh(clock.Elapsed.TotalSeconds);
-                if (Options.AutoQuiet != quiet || Stage.Failed)
+                if (Options.ActiveIntensity != intensity || Stage.Failed)
                     RefreshChoices();
             };
             FormClosing += delegate
@@ -239,9 +230,11 @@ namespace WispDesktop
             RefreshChoices();
         }
 
-        Practice StageControl()
+        protected override void StepPage(int direction)
         {
-            return Put(new Practice { Font = headline }, stagePage, 0, 0, 840, 290);
+            int current = viewing ? 2 : navigating ? 1 : 0;
+            int next = (current + direction + 3) % 3;
+            Page(next == 2, next == 1);
         }
 
         void Arrange()
@@ -427,7 +420,7 @@ namespace WispDesktop
             else if (navigating)
                 Navigation.Focus();
             else
-                Stage.Focus();
+                Stage.FocusEditor();
         }
 
         void Stop()
@@ -441,6 +434,8 @@ namespace WispDesktop
         internal void Page(bool book, bool nav = false)
         {
             Stop();
+            if (book || nav)
+                Stage.ResetPage();
             viewing = book;
             navigating = nav && !viewing;
             Navigation.Visible = navigating;
@@ -481,13 +476,13 @@ namespace WispDesktop
                 list.SelectedIndex = n;
                 list.EndUpdate();
             }
-            hint.Text = "Shift + Enter keeps your charge.";
-            message.Text = (Options.AutoQuiet ? "Whisper active for now.   " : "") +
+            hint.Text = "Shift + Enter adds a line.";
+            message.Text = (Options.AutoQuiet ? Options.ActiveIntensity + "    ·    " : "") +
                            (previewOnly ? "Practice only.   " : choosing ? "Only your theme choice carries over.   "
                                      : "Desktop effects are off.   ") +
                            (navigating ? "Settings → Effects → Typing magic → Caret movement."
                             : viewing  ? "Choose an action, then press Replay."
-                                       : "Practice uses timing only.   Esc clears the page.");
+                                       : "Text stays here.   Esc clears it.");
             Stage.Invalidate();
             Invalidate();
         }

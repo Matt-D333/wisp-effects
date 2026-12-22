@@ -1,6 +1,12 @@
 # What’s next
 
-Five [themes](THEMES.md) share one release. Try each one on [the same line of text](https://matt-d333.github.io/wisp-effects/). The checks below help us decide when the Windows preview is ready for a stable release.
+The [browser playground](https://matt-d333.github.io/wisp-effects/) and Windows 2.0.0 offer five themes.
+
+## In development
+
+- Compare the same phrase in a light or dark practice editor. Try typing, deleting and releasing a charge with Enter.
+- Find effects by what you do. Settings and the tray group typing, cursor, shortcut and desktop effects together.
+- [Build a Windows theme](CREATE-A-THEME.md) in its own folder. The [sixth design, Monsoon](THEMES.md), is available in development builds.
 
 ## Checked in 2.0.0
 
@@ -15,7 +21,7 @@ Download, launch and typing effects passed a brief check on two Windows setups. 
 | Laptop and external display | Two-finger scrolling in Firefox, mixed display scales, active typing and busy releases at 4K |
 | Sound | Low-volume listening alongside music, muting in mid-release, switching audio devices |
 
-New themes and support for other operating systems are open ideas. A new theme can start with a single letter, a correction and a release. A port needs its own input, privacy and overlay design.
+A port to another operating system would need its own input, privacy and overlay design. For now the desktop work focuses on Windows.
 
 ## Next release
 

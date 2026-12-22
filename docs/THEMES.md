@@ -2,9 +2,9 @@
 
 [Write a line in the playground](https://matt-d333.github.io/wisp-effects/), then switch themes. Your words stay in place. To share an effect from the website, copy the address after choosing a theme and replay. It opens with sound off and an empty writing box. Try **Charge & release** for the edges or **Spellbook** for the 13 Windows replays in each theme.
 
-The browser demo and the Windows 2.0.0 download have five themes. The Windows source also includes [Monsoon](../src/Themes/Monsoon/Design.cs), with rain on glass, ripples and a rising tide.
+The **2.0.0 download** and browser demo have five themes. These Windows screenshots show the current source build, which adds [Monsoon](../src/Themes/Monsoon/Design.cs). Its letters release droplets and its charge rises like water against glass. The [creator guide](CREATE-A-THEME.md) shows how to add another design.
 
-[![Kaleidoscope in the Windows practice studio, ready to release](showcase/Studio.png)](https://matt-d333.github.io/wisp-effects/#charge/kaleidoscope)
+![Kaleidoscope at full charge in the Windows practice studio with all six theme tiles](showcase/Studio.png)
 
 | Try a theme | Watch for | Windows artwork | Browser brush |
 | --- | --- | --- | --- |
@@ -16,7 +16,14 @@ The browser demo and the Windows 2.0.0 download have five themes. The Windows so
 
 ## Find an effect on Windows
 
-Open **Settings → Effects**. Choosing a theme changes the artwork while the controls stay in the same place.
+From the tray star, open **Settings → Effects**. Choose what reacts, then open **Practice** to try a line of text. The controls stay in the same place across themes.
+
+<p>
+  <img src="showcase/Effects.png" width="48%" alt="Windows Effects tab with Typing magic, Cursor magic, Spell magic and Desktop">
+  <img src="showcase/Practice.png" width="48%" alt="Practice tab with a sample line, its live glow, intensity controls and the light page switch">
+</p>
+
+Using the public **2.0.0** build? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are in the development version.
 
 | Group | Controls |
 | --- | --- |
@@ -29,11 +36,15 @@ Open **Settings → Effects**. Choosing a theme changes the artwork while the co
 
 ## Practice and desktop
 
+In the Windows studio and Settings, **Ctrl+Tab** moves to the next page and **Ctrl+Shift+Tab** moves back. **Escape** stops a replay. In the practice box, **Escape** clears the sample. Switching pages or leaving the window clears it too. Switching theme in the same box keeps your example.
+
 On Windows, right-click the star and choose **Theme studio…** to compare themes. **Use this theme** applies just the theme. Open **Settings…** to change the saved intensity, sound and app rules. **Spellbook…** opens the replay list. The [optional pointer pack](../cursors/READ%20ME.txt) works separately.
 
-- **Practice** responds to the timing of your taps. Each tap leaves a small mark in place of a letter. The pattern follows the position, regardless of the key. Fast replay gives each theme the same sequence. Full charge skips the climb. Switching themes stops the old preview.
+- **Practice** lets you type and erase your own sample. Press **Enter** to release the charge without losing the words. **Shift+Enter** starts a new line. **Light page** and **Dark page** help compare the same phrase. **Full charge** skips the climb. **Fast replay** runs the same fictional sequence in every theme. **Clear** erases the sample.
 - **Desktop** needs an approved position to mark letters and exposed rectangles to outline a selection. App switches can briefly hide the edges. Two-finger scrolling depends on the device. Taskbar artwork needs visible gaps. The HUD shows live readings only when enabled.
 - **Browser** gives you live typing and charge in its own box. Quick charge starts on. Turn it off under **Effects and sound settings** to compare with desktop timing. The gallery replays are recorded from synthetic Windows scenes. Some effects flash.
+
+The selected intensity stays highlighted. When your battery or reduced-motion preference activates Whisper, the status shows why. Your selected intensity returns when the limit clears.
 
 ## Compare the Save effect
 
@@ -49,7 +60,7 @@ Each image opens the corresponding replay. Wisp reacts to **Ctrl+S** while your 
 
 ## Charge and release
 
-[Practice](../src/App/Practice.cs) counts printable keystrokes. Desktop input uses activity notifications, which can arrive at a different rate. [Charge](../src/Effects/Charge.cs) combines typing speed and duration. Nine pulses and enough remaining energy arm Enter. Backspace or Delete lets the light fade without adding charge. Shift+Enter leaves it unspent.
+The [practice editor](../src/App/PracticeEditor.cs) sends [Practice](../src/App/Practice.cs) a pulse and a cell position for each edit. Desktop input uses activity notifications, which can arrive at a different rate. [Charge](../src/Effects/Charge.cs) combines typing speed and duration. Nine pulses and enough remaining energy arm Enter. Backspace or Delete lets the light fade without adding charge. Shift+Enter leaves it unspent.
 
 [The edge renderer](../src/Drawing/EdgeRenderer.cs) carries the shape and rhythm of the last charged frame into the release. New light can gather while the last release fades.
 
@@ -61,7 +72,7 @@ Each image opens the corresponding replay. Wisp reacts to **Ctrl+S** while your 
 | Shift and Ctrl+Shift selection, mouse selection | Grow or retract on the page | Requires approved selection geometry. No text is read. Missing, stale or moved geometry discards the decoration. |
 | Page Up and Page Down | Change sample page | Brief directional edge sweep in supported apps with permission. Modified Page chords are skipped. |
 
-Right-click the star and choose **Typing magic → Caret movement (arrows)**. Keep selection and drag effects enabled for the outline. Each theme uses the same 146 ms arrow stroke, 205 ms jump and 255 ms page sweep. Repeats steer one stroke. The outline settles after 850 ms. None of this adds charge or sound. See [navigation timing](../src/Effects/NavigationMotion.cs), [input decisions](../src/Effects/DesktopNavigation.cs), [selection](../src/Effects/SelectionGlow.cs) and [artwork](../src/Themes/NavigationArt.cs).
+In the source build, turn on **Settings → Effects → Typing magic → Caret movement (arrows)**. Try the **Arrow keys** page in Studio to preview it with desktop effects off. Keep selection and drag effects enabled for the outline. Each theme uses the same 146 ms arrow stroke, 205 ms word jump and 255 ms page sweep. Repeats steer one stroke. The outline settles after 850 ms. None of this adds charge or sound. See [navigation timing](../src/Effects/NavigationMotion.cs), [input decisions](../src/Effects/DesktopNavigation.cs), [selection](../src/Effects/SelectionGlow.cs) and [artwork](../src/Themes/NavigationArt.cs).
 
 Notepad, Notepad++ and WordPad use a confirmed native caret. In Windows Terminal and Preview, [Left/Right and Ctrl+Left/Right](../src/Effects/TerminalNavigation.cs) follow confirmed movement on the same line in the same pane. The first press after a pause may establish the starting position. Up/Down, Shift selections and line wraps skip the terminal trail.
 

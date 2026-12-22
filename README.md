@@ -42,9 +42,9 @@ Right-click the star and choose **Theme studio**. Pick a theme and choose **Use 
 
 Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pause Wisp in specific apps. Try **Spellbook** to replay an effect.
 
-Want a spark when the text cursor moves? Right-click the star and turn on **Typing and pointer → Silent text navigation**. Try **Left** or **Ctrl+Left** a few times on one line in Notepad or Windows Terminal.
+For arrow effects in the **2.0.0 download**, choose **Typing and pointer → Silent text navigation** from the tray menu. Try a few left or right arrows on one line in Notepad.
 
-[Explore the five themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
+[Explore the themes](docs/THEMES.md) · [See the Windows studio in development](docs/showcase/Studio.png)
 
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
 
@@ -81,9 +81,11 @@ To **remove Wisp**, quit the app, restore your previous cursors if you changed t
 
 I built Wisp with OpenAI Codex. I designed the interactions and tested how they felt on Windows. Codex wrote the implementation and automated tests.
 
+**Building from source?** The development version includes a sixth Windows theme, Monsoon. Try it in the [practice-only Studio](docs/CREATE-A-THEME.md) with desktop effects off. [Find an effect in Settings](docs/THEMES.md#find-an-effect-on-windows) or [suggest a theme](https://github.com/Matt-D333/wisp-effects/issues/new?template=theme.yml).
+
 The desktop overlay uses C# and Win32. A C++ renderer creates animation clips at build time. [Follow a keystroke](docs/ARCHITECTURE.md) from a timing pulse to a spark and a sound.
 
-[Build and test](docs/BUILD.md) · [Design sounds](docs/SOUND.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md)
+[Build and test](docs/BUILD.md) · [Create a theme](docs/CREATE-A-THEME.md) · [Design sounds](docs/SOUND.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md)
 
 </details>
 

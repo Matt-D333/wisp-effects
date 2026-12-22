@@ -13,27 +13,43 @@ Wisp draws in transparent Windows layers. The editor keeps focus. Typing is a us
 ## Privacy invariants
 
 - **Activation and pausing.** Ask before first enabling desktop input. Close the local input gates and silence effects on pause, even if Windows takes time to remove a listener. A held shortcut must be released before it fires again.
-- **Limited input.** Count keyboard notifications without decoding the packets. Sample only the key states the enabled features need. Use caret and selection geometry. Keep document text, clipboard contents, window titles and screenshots out of the app.
+- **Limited input.** Count keyboard notifications without decoding the packets. Sample only the key states the enabled features need. Use caret and selection geometry. Never collect text from another app, clipboard contents, window titles or screenshots.
 - **Field and focus checks.** Require two explicit non-password results for the same control before using typing effects, caret geometry or sound. Drop stale work when focus or ownership changes. Keep excluded apps and unidentified owners quiet.
 - **Local data and sound.** Save preferences only. Keep input history out of files and the desktop app offline. Sound starts off and receives timing and effect cues only.
+- **Windows practice.** Keep the sample in the local editor. Clear it and its undo history when leaving the page. Pass edit types and positions to the renderer.
 - **Browser practice.** Keep practice text in the page. Never put it in the address, persistent storage or a request. The offline Spellbook must work without a connection.
 
 See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](../AGENTS.md#privacy-review) for the tests behind each rule.
+
+## How an effect gets its name
+
+[EffectGroups](../src/App/EffectGroups.cs) puts the same switches in Settings and the tray. [EffectPreview](../src/App/EffectPreview.cs) names the actions in Studio, the Spellbook and the browser catalogue. A theme supplies a caption, a description, graphics and sound. Changing a caption leaves the trigger, saved preference key and shared link intact.
+
+[Create a theme](CREATE-A-THEME.md) maps the controls to drawing methods. [The catalogue builder](../tools/theme_catalog.py) uses the source manifest to generate the list of compiled themes in `.build/Themes.g.cs`. Existing themes and new designs follow the same path. Windows loads embedded resources. The browser has a separate set of brushes.
+
+## Where a sample goes
+
+- **Practice in Windows** uses a [local text box](../src/App/PracticeEditor.cs) shared by [Studio](../src/App/Studio.cs) and [Settings](../src/App/Settings/SettingsWindow.cs). The editor draws its own text. Only the kind of edit and a rectangle go to [Practice](../src/App/Practice.cs). The [replay](../src/App/Rehearsal.cs) has its own synthetic sequence. Leaving the page clears the text and its undo history.
+- **Desktop mode** uses the timing and position path above. It has no need for the sample text. A new theme implements [drawing methods](../src/Themes/ThemeDesign.cs) and provides a sound bank. It gets no keyboard packet or editor reference from Wisp.
+- **Browser practice** uses the page's own editor. Write shows typing and deletion. Charge & release adds the edge animation. Spellbook replays clips by stable action key. The [exporter](../spellbook/media.py) joins that key to the native scene, so reordering the list preserves clip, sound and shared URL.
 
 ## Where to start
 
 | Change | Start here | Check it with |
 | --- | --- | --- |
 | Focus, pause and privacy | [Field guard](../src/Input/FieldGuard.cs), [tray](../src/App/Tray.cs) | [Switches and removal failures](../tests/SafetyTests.cs), [foreground policy](../tests/FocusRulesChecks.cs) |
-| First launch and desktop controls | [Studio](../src/App/Studio.cs), [Spellbook](../src/App/SpellbookPanel.cs), [tray commands](../src/App/TrayCommands.cs) | [Tray tests](../tests/TrayChecks.cs) |
+| Practice editing and keyboard behaviour | [Practice editor](../src/App/PracticeEditor.cs), [shared window controls](../src/App/Folio.cs) | [Edit tests](../tests/PracticeChecks.cs), [Studio tests](../tests/StudioChecks.cs) |
+| App exceptions | [Workspace](../src/App/Settings/WorkspacePage.cs), [foreground rules](../src/Desktop/FocusRules.cs) | [Rule changes](../tests/TrayChecks.cs), [exclusions](../tests/FocusRulesChecks.cs) |
+| Add a theme | [Creator guide](CREATE-A-THEME.md), [starter](../tools/starter/Design.cs.in), [file registration](../tools/themes.py) | [Catalogue tests](../tests/theme_catalog_check.py), [per-theme sound](../tests/ThemeSoundChecks.cs) |
+| First launch and desktop controls | [Studio](../src/App/Studio.cs), [Settings](../src/App/Settings/SettingsWindow.cs), [tray commands](../src/App/TrayCommands.cs) | [Tray tests](../tests/TrayChecks.cs) |
 | Theme artwork | [Shared edges](../src/Themes/EdgeCanvas.cs), [theme profiles](../src/Themes/Themes.cs) | [Frame checks](../tests/ThemeFrames.cs) |
 | Optional navigation | [Desktop navigation](../src/Effects/DesktopNavigation.cs), [Terminal](../src/Effects/TerminalNavigation.cs) | [Editor checks](../tests/NavigationGuardChecks.cs), [Terminal checks](../tests/TerminalNavigationChecks.cs) |
 | Sound and charge | [Mixer](../src/Sound/SoundMixer.cs), [Magic](../art/sound.py), [other themes](../art/theme_sound.py) | [Mixer tests](../tests/SoundTests.cs) |
 | Touchpad and selection | [Touchpad reports](../src/Input/Mouse.cs), [selection lines](../src/Effects/SelectionGlow.cs) | [Geometry checks](../tests/InputEffectsTests.cs) |
 | A shortcut or wheel action | [InteractionEffects](../src/Effects/InteractionEffects.cs), [Keyboard](../src/Input/Keyboard.cs), [Mouse](../src/Input/Mouse.cs) | [Shortcut and pacing checks](../tests/InteractionChecks.cs) |
 | A glow, click or indexed clip | [Art generator](../art/forge.cpp), [Clip library](../src/Drawing/GestureClips.cs) | [Frame continuity](../art/continuity.cpp), [motion checks](../art/verify.py) |
-| A ribbon or dust trail | [Pointer field](../src/Effects/PointerField.cs), [Drag silk](../src/Effects/DragTrail.cs) | [Drag tests](../tests/DragTests.cs) |
-| A caret effect | [Caret locator](../src/Input/CaretLocator.cs), [Letter dust](../src/Effects/LetterEffects.cs) | [Synthetic edits](../tests/LetterTests.cs) |
+| A ribbon or dust trail | [Pointer field](../src/Effects/PointerField.cs), [Drag trail](../src/Effects/DragTrail.cs) | [Drag tests](../tests/DragTests.cs) |
+| A caret effect | [Caret locator](../src/Input/CaretLocator.cs), [Letter effects](../src/Effects/LetterEffects.cs) | [Synthetic edits](../tests/LetterTests.cs) |
 | Taskbar art | [Taskbar layout](../src/Desktop/TaskInlay.cs), [Artwork](../src/Drawing/TaskbarArt.cs) | [Layout checks](../tests/TaskInlayChecks.cs) |
 | GPU temperature or usage | [Metrics](../src/Desktop/Metrics.cs), [HUD](../src/Drawing/PerformanceHud.cs) | [HUD checks](../tests/MeterTests.cs) |
 | A cursor | [Moonsteel](../cursors/moonsteel.py), [themed pointers](../cursors/pointers.py) | [Binary checks](../cursors/inspect_set.py), [Windows loader](../cursors/Check-Windows.cs) |

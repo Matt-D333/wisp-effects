@@ -157,6 +157,17 @@ namespace WispDesktop
             Save();
         }
 
+        internal string[] SavedApps()
+        {
+            var names = new List<string>();
+            foreach (var entry in settings)
+                if (entry.Key.StartsWith("app.", StringComparison.Ordinal) &&
+                    (entry.Value == "pause" || entry.Value == "allow"))
+                    names.Add(entry.Key.Substring(4));
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+            return names.ToArray();
+        }
+
         internal int AppRule(string name)
         {
             string value;

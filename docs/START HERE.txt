@@ -13,8 +13,9 @@ Try the Windows app
 
   1. Quit any running copy of Wisp. Extract All to a fresh folder
      you can write to. Keep the extracted files together.
-  2. Open Wisp.exe. Pick a theme, try Fast replay or type in Practice.
-     Close the studio here to leave desktop effects off.
+  2. Open Wisp.exe and type a few words in Practice. Try Backspace,
+     then Full charge and Enter. Shift+Enter starts a new line.
+     Clear erases your text. Close the studio to leave desktop effects off.
   3. Choose Start Wisp and confirm to enable desktop effects.
      Type a paragraph in a blank document, then press Enter.
 
@@ -27,14 +28,23 @@ Look for the star near the clock
   It may be under the hidden icons arrow. Click to pause or resume.
   Right-click to open the menu.
 
-  Settings         Change intensity, sound, effects and app exceptions.
+  Settings         Pick effects, try typing and adjust intensity.
   Theme studio     Compare themes. Choose Use this theme to switch.
   Spellbook        Replay an effect in the settings window.
   Pause for        Stop until you resume, or set a timer.
   Quit Wisp        Close the app completely.
 
-  Desktop sound starts off. To follow the caret in supported editors,
-  try Settings > Effects > Silent text navigation.
+  In Settings or Studio, Ctrl+Tab changes pages and Ctrl+Shift+Tab
+  goes back. Escape stops a replay or clears the practice box.
+  Try Light page to compare the same text on a brighter background.
+
+Inside Settings
+  Effects          Typing magic covers letters, arrows and selection.
+                   Cursor magic covers the pointer. Spell magic covers
+                   shortcuts. Turn on Caret movement (arrows) here.
+  Practice         Try a line of text and adjust the intensity.
+  Sound            Starts off. Choose a mix and listen at low volume.
+  Workspace        View or remove saved app rules.
 
 Keep your setup
   After setup this copy opens in the tray. Preferences live beside
