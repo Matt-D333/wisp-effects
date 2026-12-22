@@ -36,6 +36,25 @@ DLLS = {
 }
 
 
+def has_credit(name, text):
+    """Accept the project's comment styles only at the start of a source file."""
+    if text.startswith("#!") or text.startswith("<!doctype html>"):
+        text = text.partition("\n")[2]
+    credit = "Wisp by @Matt-D333"
+    licence = "SPDX-License-Identifier: GPL-3.0-only"
+    if name.endswith((".html", ".html.in")):
+        return text.startswith(f"<!-- {credit}. {licence} -->\n")
+    if name.endswith(".css"):
+        return text.startswith(f"/* {credit}. {licence} */\n")
+    if name.endswith((".cs", ".cpp", ".js", ".cjs", ".py")):
+        prefix = "#" if name.endswith(".py") else "//"
+        return text.startswith((
+            f"{prefix} {credit}. {licence}\n",
+            f"{prefix} {credit}\n{prefix} {licence}\n",
+        ))
+    return True
+
+
 def check():
     sources = source_files(ROOT)
     problems = []
@@ -69,6 +88,8 @@ def check():
                 problems.append(f"{name}: invalid media header")
             continue
         text = path.read_text(encoding="utf-8")
+        if not has_credit(name, text):
+            problems.append(f"{name}: missing Wisp credit or SPDX licence header")
         if SECRET.search(text):
             problems.append(f"{name}: review possible private path or credential")
         if name.startswith("src/") and name.endswith(".cs"):

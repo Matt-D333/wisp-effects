@@ -1,3 +1,6 @@
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
 """Turn the hosted Spellbook into a fully offline HTML file, with the same code and media."""
 
 import base64
@@ -5,6 +8,8 @@ import hashlib
 import json
 import re
 from pathlib import Path
+
+from media import JS_HEADER
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs/play"
@@ -22,7 +27,7 @@ def encode(data):
 def audio_payload(path):
     key = path.relative_to(SITE / "media").with_suffix("").as_posix()
     match = re.fullmatch(
-        r'Wisp\.bank\("([a-z/-]+)","([a-zA-Z0-9+/=]+)"\);\s*',
+        re.escape(JS_HEADER) + r'Wisp\.bank\("([a-z/-]+)","([a-zA-Z0-9+/=]+)"\);\s*',
         path.read_text(encoding="ascii"),
     )
     if not match or match[1] != key:

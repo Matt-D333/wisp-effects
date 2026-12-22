@@ -1,0 +1,213 @@
+name: Prepare Wisp preview
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: wisp-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Check the new tag and version
+    if: github.repository == 'Matt-D333/wisp-effects' && github.event.created && !github.event.deleted && !github.event.forced
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      oid: ${{ steps.validate.outputs.oid }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Match the app, playground and a commit on main
+        id: validate
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+            { echo "Expected a new vMAJOR.MINOR.PATCH tag"; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          grep -Fxq "[assembly:AssemblyInformationalVersion(\"$version\")]" src/App/Program.cs
+          grep -Fq "<meta name=\"version\" content=\"$version\">" docs/index.html
+          [[ "$(git rev-parse "$GITHUB_REF^{commit}")" == "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+          oid=$(git rev-parse "$GITHUB_REF")
+          echo "oid=$oid" >> "$GITHUB_OUTPUT"
+
+  # Keep the two build stages in step with verify.yml through pack.
+  artwork:
+    needs: tag
+    permissions:
+      contents: read
+    name: Render and verify artwork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux renderer dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-2 libgdk-pixbuf-2.0-0
+      - name: Check the source manifest and links
+        run: python3 -B tools/audit.py
+      - name: Regenerate app and cursor artwork
+        run: |
+          python3 -B tools/build.py art
+          python3 -B tools/build.py cursors
+      - name: Prepare the browser fixtures
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --prefix .build/browser playwright@1.66.0
+          .build/browser/node_modules/.bin/playwright install chromium
+      - name: Exercise the browser previews
+        run: |
+          export WISP_PLAYWRIGHT="$PWD/.build/browser/node_modules/playwright"
+          python3 -B tools/build.py galleries
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: generated-art
+          path: |
+            .build/assets/*.sha256
+            .build/assets/Wisp.ico
+            .build/assets/Spellbook.html
+            .build/assets/lumen.wfx
+            .build/assets/Magic.wav
+            .build/assets/Warlord.wav
+            .build/assets/Glitch.wav
+            .build/assets/Blossom.wav
+            .build/assets/Kaleidoscope.wav
+            .build/assets/cursors/*.ani
+            .build/assets/cursors/*.cur
+            .build/assets/cursors/Moonsteel.html
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 2
+
+  windows:
+    permissions:
+      contents: read
+    outputs:
+      packages: ${{ steps.packages.outputs.artifact-id }}
+    name: Windows build and checks
+    needs: artwork
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: generated-art
+          path: .build/assets
+      - name: Validate stale-input and guide checks
+        run: python -B tests/packaging.py
+      - name: Check the public source list
+        run: python -B tools/audit.py
+      - name: Compile the portable app
+        run: python -B tools/build.py build
+      - name: Check effects, local preferences and native cursor files
+        run: python -B tools/build.py test --ci
+      - name: Check the package contents without publishing
+        run: python -B tools/build.py pack
+      - name: Transfer the checked files from this run
+        id: packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files-${{ github.run_attempt }}
+          path: .build/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  attest:
+    name: Attest the ZIPs and checksum list
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.windows.outputs.packages }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: dist
+      - name: Check the exact set and recompute the three hashes
+        working-directory: dist
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          shopt -s dotglob nullglob
+          files=(*)
+          [[ ${#files[@]} == 4 ]]
+          for file in "${files[@]}"; do
+            [[ -f "$file" && ! -L "$file" ]]
+          done
+          sha256sum "Moonsteel-$version-cursors.zip" "Wisp-$version-source.zip" \
+            "Wisp-$version-win-x64.zip" | cmp - SHA256SUMS.txt
+      - name: Sign build provenance for all four files
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          create-storage-record: false
+      - name: Verify each subject against this run's tag, commit and workflow
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          for file in dist/*.zip dist/SHA256SUMS.txt; do
+            gh attestation verify "$file" -R "$GITHUB_REPOSITORY" --bundle "$BUNDLE" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          done
+
+  draft:
+    name: Prepare a draft prerelease for manual review
+    needs: [tag, windows, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Download by the same immutable ID. Neither privileged job checks out source.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.windows.outputs.packages }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: dist
+      # GitHub only lists drafts for callers with push access.
+      - name: Refuse an existing release or draft and recheck the tag before creating a draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_OID: ${{ needs.tag.outputs.oid }}
+        run: |
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "This version already has a release or draft."
+            exit 1
+          fi
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)
+          [[ -n "$TAG_OID" && "$current" == "$TAG_OID" ]]
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft --prerelease --verify-tag --title "Wisp $version" \
+            --notes "Unsigned Windows 11 x64 preview built from $GITHUB_SHA. Maintainer review and device checks pending." \
+            "dist/Moonsteel-$version-cursors.zip" "dist/Wisp-$version-source.zip" \
+            "dist/Wisp-$version-win-x64.zip" dist/SHA256SUMS.txt

@@ -1,3 +1,4 @@
+// Wisp by @Matt-D333. SPDX-License-Identifier: GPL-3.0-only
 // Render a deterministic plate or preview in a blank offline page (no screenshots of windows).
 const {chromium} = require(process.env.WISP_PLAYWRIGHT || "playwright");
 const fs = require("node:fs");

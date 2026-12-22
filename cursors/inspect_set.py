@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Wisp by @Matt-D333
+# SPDX-License-Identifier: GPL-3.0-only
+# Preserve the attribution in NOTICE under GPLv3 section 7(b).
 """Decode and test Moonsteel cursor data. Export a gallery from the actual files."""
 
 from __future__ import annotations
