@@ -2,7 +2,7 @@
 
 [Write a line in the playground](https://matt-d333.github.io/wisp-effects/), then switch themes. Your words stay in place. To share an effect from the website, copy the address after choosing a theme and replay. It opens with sound off and an empty writing box. Try **Charge & release** for the edges or **Spellbook** for the 13 Windows replays in each theme.
 
-The **2.0.0 download** and browser demo have five themes. These Windows screenshots show the current source build, which adds [Monsoon](../src/Themes/Monsoon/Design.cs). Its letters release droplets and its charge rises like water against glass. The [creator guide](CREATE-A-THEME.md) shows how to add another design.
+The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Monsoon](../src/Themes/Monsoon/Design.cs). Its letters release droplets and its charge rises like water against glass. The [creator guide](CREATE-A-THEME.md) shows how to add another design.
 
 ![Kaleidoscope at full charge in the Windows practice studio with all six theme tiles](showcase/Studio.png)
 
@@ -23,7 +23,7 @@ From the tray star, open **Settings → Effects**. Choose what reacts, then open
   <img src="showcase/Practice.png" width="48%" alt="Practice tab with a sample line, its live glow, intensity controls and the light page switch">
 </p>
 
-Using the public **2.0.0** build? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are in the development version.
+Using the public **2.0.0** build? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are in **2.1.0**.
 
 | Group | Controls |
 | --- | --- |

@@ -4,7 +4,7 @@ The [verification workflow](../.github/workflows/verify.yml) checks branches and
 
 ## Before tagging
 
-1. Review the source list, artwork and sound origins. Update the three assembly versions in [Program.cs](../src/App/Program.cs) and the version in the [playground](index.html). Use a fresh three-part version. Never reuse a published name or replace an asset.
+1. Review the source list, artwork and sound origins. Update the three assembly versions in [Program.cs](../src/App/Program.cs) and the matching version in the [Windows manifest](../src/Wisp.manifest), [playground](index.html), [offline guide](START%20HERE.txt) and [preview](../tools/preview.html). Use a fresh three-part version. Never reuse a published name or replace an asset.
 2. Run the [build and gallery checks](BUILD.md). Review the permissions and pinned actions in the workflow. The Linux and Windows steps through `pack` must match `verify.yml`. Merge the change through a PR and wait for both checks on the intended main commit.
 3. Restrict creation of `v*` tags to the maintainer and protect them against updates and deletion in the repository's tag rules. Tagging runs the workflow **from that commit**, so a check inside the workflow alone cannot enforce who can tag.
 4. Tag the reviewed commit on main and push **only that new tag**. Use `vMAJOR.MINOR.PATCH` matching the app and playground. A branch push, a manual run of Verify Wisp or an edit to an old tag cannot prepare a release.
@@ -43,7 +43,7 @@ Stop on any failure or missing file. Keep a failed or partial draft unpublished.
 ## Test and publish by hand
 
 - On your Windows PCs, extract the verified Windows ZIP into a fresh writable folder. Test first launch, Cancel, Start, pause, resume, quit and removal. Keep the original ZIP intact.
-- Use fictional input. Try Enter after corrections and an app switch, a masked field, a delayed click, a quick drag, silent navigation, touchpad scrolling, high DPI and reduced motion. Confirm sound starts off and stops on pause.
+- Use fictional input. Try Enter after corrections and an app switch, a masked field, a delayed click, a quick drag, silent caret movement on first launch and a saved opt-out after restart, touchpad scrolling, high DPI and reduced motion. Confirm sound starts off and stops on pause.
 - Before a stable release, include independent review. Check exclusions, mixed displays, switching audio devices, idle cost and restoring the optional cursor scheme. Document anything still unverified.
 - Replace the placeholder draft notes with the platform, signing status, changes, checks and known limitations. Keep preview builds marked as prereleases. Publish manually from GitHub once satisfied.
 - Update the README download button and its alt text. Check the links, demo and assets while signed out. Compare the downloaded files with the verified set. Use a fresh version for corrections.

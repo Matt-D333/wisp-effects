@@ -1,7 +1,7 @@
 // Wisp by @Matt-D333
 // SPDX-License-Identifier: GPL-3.0-only
 // Preserve the attribution in NOTICE under GPLv3 section 7(b).
-// Five matched typing studies with the desktop renderer and the Mist mix.
+// One matched typing study per Windows theme, using the desktop renderer and the Mist mix.
 // No real window, keyboard, mouse, microphone, speaker or capture API.
 using System;
 using System.Drawing;

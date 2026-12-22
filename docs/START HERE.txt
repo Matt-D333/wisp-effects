@@ -1,4 +1,4 @@
-WISP   ·   2.0.0 preview   ·   Windows 11 x64   ·   @Matt-D333
+WISP   ·   2.1.0 preview   ·   Windows 11 x64   ·   @Matt-D333
 
 Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
@@ -13,11 +13,12 @@ Try the Windows app
 
   1. Quit any running copy of Wisp. Extract All to a fresh folder
      you can write to. Keep the extracted files together.
-  2. Open Wisp.exe and type a few words in Practice. Try Backspace,
+  2. Pick any of six themes in Wisp.exe. Try typing and Backspace,
      then Full charge and Enter. Shift+Enter starts a new line.
      Clear erases your text. Close the studio to leave desktop effects off.
   3. Choose Start Wisp and confirm to enable desktop effects.
-     Type a paragraph in a blank document, then press Enter.
+     Type a few words in Notepad. Try Left, Right and Ctrl+Left.
+     Keep typing to build a charge, then press Enter.
 
   Wisp observes system-wide input timing, shortcut states, pointer
   activity, the foreground app and available caret and selection
@@ -41,7 +42,8 @@ Look for the star near the clock
 Inside Settings
   Effects          Typing magic covers letters, arrows and selection.
                    Cursor magic covers the pointer. Spell magic covers
-                   shortcuts. Caret movement starts on. Turn it off\n                   under Typing magic to hide the silent trail.
+                   shortcuts. Caret movement starts on. Turn it off
+                   under Typing magic to hide the silent trail.
   Practice         Try a line of text and adjust the intensity.
   Sound            Starts off. Choose a mix and listen at low volume.
   Workspace        View or remove saved app rules.
