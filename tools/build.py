@@ -4,7 +4,7 @@
 """Build Wisp on WSL, or prepare the art on Linux and compile natively on Windows.
 
 Run "python tools/build.py --help" for individual stages. Only the explicit
-refresh-media target changes tracked assets. All other output is under .build.
+refresh-labels and refresh-media targets change tracked assets. All other output is under .build.
 """
 
 import os
@@ -26,7 +26,7 @@ ASSETS = BUILD / "assets"
 APP = BUILD / "app"
 CHECKS = BUILD / "tests"
 sys.path.insert(0, str(ROOT / "spellbook"))
-from media import SCENES, export  # noqa: E402
+from media import SCENES, browser_themes, export  # noqa: E402
 from standalone import assemble  # noqa: E402
 
 
@@ -199,8 +199,8 @@ def preview():
         "Moonsteel.html": ASSETS / "cursors/Moonsteel.html",
         "Spellbook.html": ASSETS / "Spellbook.html",
     }
-    for theme in THEME_BANKS:
-        name = theme.lower() + "-card.jpg"
+    for theme in browser_themes():
+        name = theme + "-card.jpg"
         copies[name] = ROOT / "docs/play/images" / name
     (folder / "Privacy.txt").write_text(
         privacy_note(ROOT / "PRIVACY.md"), encoding="utf-8", newline="\n"
@@ -323,6 +323,7 @@ def main():
             "demo",
             "preview",
             "compare",
+            "refresh-labels",
             "refresh-media",
             "pack",
             "all",
@@ -335,7 +336,7 @@ def main():
         "--chapters", nargs="+", choices=SCENES, help="Only replace these previews."
     )
     parser.add_argument(
-        "--theme", choices=[t.lower() for t in THEME_BANKS], help="Refresh one theme."
+        "--theme", choices=browser_themes(), help="Refresh one theme."
     )
     args = parser.parse_args()
     if (args.chapters or args.theme) and args.step != "refresh-media":
@@ -372,8 +373,11 @@ def main():
         demo()
     if args.step == "galleries":
         gallery_tests()
-    if args.step in ("compare", "refresh-media"):
+    if args.step in ("compare", "refresh-labels", "refresh-media"):
         render_previews()
+    if args.step == "refresh-labels":
+        export(labels_only=True)
+        book()
     if args.step == "refresh-media":
         export(args.theme, args.chapters)
         if not args.chapters:

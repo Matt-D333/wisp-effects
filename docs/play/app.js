@@ -314,8 +314,8 @@
   function title() {
     const selection = catalog[theme];
     rim.prepare(theme === "warlord" && charging() && !quiet() && !offPage);
-    $("title").textContent = charging() ? selection.release : selection.scenes[1].name;
-    $("discover").querySelector("span").textContent = "Try " + selection.release;
+    const key = charging() ? "starfall" : "letters";
+    $("title").textContent = selection.scenes.find(scene => scene.key === key).name;
     $("discover").hidden = charging();
     $("casting").hidden = !charging();
     $("practice").classList.toggle("busy", charging());

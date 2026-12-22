@@ -57,8 +57,8 @@ def assets(catalog):
         target = movies if file.suffix == ".webm" else initial
         target.append('<template id="asset-' + key + '">' + payload + "</template>")
     expected = set()
-    themes = {"magic", "warlord", "glitch", "blossom", "kaleidoscope"}
-    if set(catalog) != themes:
+    # assemble() checks the exact theme list and order against the browser scripts.
+    if not catalog:
         raise ValueError("Invalid theme list")
     for theme, details in catalog.items():
         scenes = [scene["key"] for scene in details["scenes"]]

@@ -189,7 +189,17 @@ async function links(browser, kind) {
   await mode("charge");
   await address("charge/blossom");
   await mode("book");
-  await click("#scenes button:nth-child(5)");
+  await address("book/blossom/letters");
+  await click("#tryLive");
+  await address("write/blossom");
+  await mode("book");
+  await click("#scenes [data-key=starfall]");
+  await click("#tryLive");
+  await address("charge/blossom");
+  assert.equal(await p.inputValue("#writing"), "Sample line");
+  await mode("book");
+  await click("#scenes [data-key=seal]");
+  assert(await p.locator("#tryLive").isHidden());
   await address("book/blossom/seal");
   await choose("kaleidoscope");
   await address("book/kaleidoscope/seal");
@@ -511,6 +521,7 @@ async function audio(browser, kind) {
   await click("#shortcutAudio");
   await click("#settings .end .close");
   await mode("book");
+  await click("#scenes [data-key=starfall]");
   await p.evaluate(() => audioCheck.starts.length = 0);
   await click("#play");
   await p.waitForFunction(
@@ -519,7 +530,7 @@ async function audio(browser, kind) {
   await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 16 && a.offset === 14 && !a.loop));
   await press("Escape");
   await silence();
-  await click("#scenes button:nth-child(3)");
+  await click("#scenes [data-key=transfer]");
   await click("#play");
   await p.waitForFunction(() => audioCheck.starts.some(a => a.length === 6 && a.offset === 3));
   assert(await p.evaluate(() => audioCheck.starts.some(a => a.length === 6 && a.offset === 2.4)));
