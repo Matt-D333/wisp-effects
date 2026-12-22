@@ -1,10 +1,16 @@
 # What’s next
 
-Five [themes](THEMES.md) share one release. Try each one on [the same line of text](https://matt-d333.github.io/wisp-effects/). The priorities below are questions to test before a stable Windows release.
+Five [themes](THEMES.md) share one release. Try each one on [the same line of text](https://matt-d333.github.io/wisp-effects/). The checks below help us decide when the Windows preview is ready for a stable release.
+
+## Checked in 2.0.0
+
+Download, launch and typing effects passed a brief check on two Windows setups. Coverage by Windows version and display scale remains unconfirmed.
+
+## Still to test
 
 | Where | What to check |
 | --- | --- |
-| A second Windows PC | First launch, choosing a theme, saved pauses, app exceptions, quitting and removal |
+| More Windows setups | Record Windows version and scale, try theme changes, saved pauses, app exceptions, quitting and removal |
 | Editors and terminals | Protected controls, Alt+Tab during a paragraph, Left and Right in Windows Terminal, quick drags with delayed focus |
 | Laptop and external display | Two-finger scrolling in Firefox, mixed display scales, active typing and busy releases at 4K |
 | Sound | Low-volume listening alongside music, muting in mid-release, switching audio devices |

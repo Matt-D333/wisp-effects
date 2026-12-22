@@ -10,6 +10,16 @@ Wisp draws in transparent Windows layers. The editor keeps focus. Typing is a us
 6. [MagicOptions](../src/App/MagicOptions.cs) sends timing, energy and release strength to the [sound worker](../src/Sound/SoundTrack.cs) if enabled. The [mixer](../src/Sound/MagicMix.cs) combines the [offline samples](SOUND.md) in short blocks and lets the device close after the tail.
 7. In the [edge tests](../tests/PerimeterTests.cs) the final charged frame is compared with the first release frame. The [charge simulation](../tests/ChargeTests.cs) checks slow, fast and interrupted typing.
 
+## Privacy invariants
+
+- **Activation and pausing.** Ask before first enabling desktop input. Close the local input gates and silence effects on pause, even if Windows takes time to remove a listener. A held shortcut must be released before it fires again.
+- **Limited input.** Count keyboard notifications without decoding the packets. Sample only the key states the enabled features need. Use caret and selection geometry. Keep document text, clipboard contents, window titles and screenshots out of the app.
+- **Field and focus checks.** Require two explicit non-password results for the same control before using typing effects, caret geometry or sound. Drop stale work when focus or ownership changes. Keep excluded apps and unidentified owners quiet.
+- **Local data and sound.** Save preferences only. Keep input history out of files and the desktop app offline. Sound starts off and receives timing and effect cues only.
+- **Browser practice.** Keep practice text in the page. Never put it in the address, persistent storage or a request. The offline Spellbook must work without a connection.
+
+See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](../AGENTS.md#privacy-review) for the tests behind each rule.
+
 ## Where to start
 
 | Change | Start here | Check it with |
