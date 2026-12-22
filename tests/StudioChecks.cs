@@ -116,6 +116,12 @@ namespace WispDesktop
                 studio.Location = new Point(-16500, -16500);
                 studio.Show();
                 Cards(studio, folder);
+                studio.Page(false);
+                studio.Stage.Editor.CheckEditing();
+                studio.Stage.Editor.TypeSample("A page change clears this phrase");
+                studio.Page(true);
+                Require(studio.Stage.Editor.TextLength == 0, "practice words survived a page change");
+                studio.Page(false);
                 Require(studio.TakeLease() == null && !studio.Options.Enabled && !studio.Stage.AudioStarted,
                         "unsafe launch");
                 foreach (var style in Themes.All)
@@ -123,7 +129,9 @@ namespace WispDesktop
                     studio.Pick(style.Id);
                     Require(studio.Stage.Level == 0 && !studio.Preview.Running && !studio.Stage.AudioStarted,
                             style.Name + " stale activity");
+                    studio.Stage.Editor.TypeSample("Every letter leaves a little light.");
                     studio.Stage.Jump();
+                    studio.Stage.Editor.TypeSample(" ✧");
                     Require(studio.Stage.Level > .998, style.Name + " jump");
                     Shot(studio, folder, "Practice-" + style.Id);
                     studio.Page(false, true);

@@ -237,6 +237,7 @@ src/App/EffectSettings.cs
 src/App/Folio.cs
 src/App/NavigationPractice.cs
 src/App/Practice.cs
+src/App/PracticeEditor.cs
 src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
@@ -350,6 +351,7 @@ tests/NavigationChecks.cs
 tests/NavigationGuardChecks.cs
 tests/PerimeterTests.cs
 tests/PointerTests.cs
+tests/PracticeChecks.cs
 tests/Runner.cs
 tests/SafetyTests.cs
 tests/SoundTests.cs

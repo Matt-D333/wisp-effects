@@ -310,8 +310,10 @@ namespace WispDesktop
                     {
                         panel.Page(i);
                         panel.UpdateView();
-                        panel.stage.MoveLight(true, false, false);
-                        panel.stage.MoveLight(true, false, false);
+                        if (i == 0)
+                            panel.stage.Editor.TypeSample("A little light follows every key.");
+                        else if (panel.stage.Editor.TextLength != 0)
+                            throw new InvalidOperationException("Practice text survived in another tab");
                         using (var picture = new Bitmap(panel.Width, panel.Height))
                         {
                             panel.DrawToBitmap(picture, new Rectangle(Point.Empty, picture.Size));

@@ -24,7 +24,7 @@ namespace WispDesktop
         readonly Panel[] sections = new Panel[5];
         internal readonly SpellPreview preview;
         internal readonly ListBox spellsList;
-        readonly Button tryIt, browse, stop;
+        readonly Button tryIt, browse, stop, clear;
         internal readonly Button[] mixes = new Button[3];
         readonly Label trigger, note;
         readonly Label heading, status, volume, current;
@@ -34,7 +34,7 @@ namespace WispDesktop
         readonly Timer poll = new Timer();
         internal readonly Practice stage;
         readonly ComboBox themes;
-        bool syncing;
+        bool syncing, wideLayout;
         string target = "";
         int selected;
 
@@ -85,21 +85,18 @@ namespace WispDesktop
                                   j == 4 || j == 2 ? 370 : 253);
             stage = Stage(this, 25, 137, 506, 103);
             var magic = sections[0];
-            Copy(magic, "Choose the intensity of your effects.", 0, 1, 506, 25);
-            preset = Presets(magic, 0, 35, 506, delegate(int id) {
+            Box(magic, 25, 332, 506, 175);
+            Copy(magic, "Effect intensity", 0, 0, 506, 23);
+            preset = Presets(magic, 0, 28, 506, delegate(int id) {
                 Hush();
                 options.Select(id);
                 UpdateView();
-                stage.Focus();
+                stage.FocusEditor();
             });
-            Copy(magic,
-                 "Whisper is subtle. Arcane is the default. Unleashed brings the edges further in " +
-                     "and makes gestures brighter.",
-                 0, 78, 506, 52);
-            Bind(magic, options.motion, 0, 139, 350);
-            Bind(magic, options.battery, 0, 172, 350);
-            Copy(magic, "With either option, Wisp switches back when the condition ends.", 0, 202, 506,
-                 45);
+            Copy(magic, "Whisper softens effects. Unleashed makes them brighter.", 0, 69, 506, 26);
+            Bind(magic, options.motion, 0, 100, 247);
+            Bind(magic, options.battery, 255, 100, 249);
+            Copy(magic, "Either option temporarily switches Wisp to Whisper.", 0, 133, 506, 33);
 
             var sound = sections[1];
             Bind(sound, options.sound, 0, 0, 186);
@@ -232,14 +229,25 @@ namespace WispDesktop
                     Play();
                 }
             };
-            tryIt = ActionButton(this, "Fast replay", 25, 521, 155, Play);
+            tryIt = ActionButton(this, "Fast replay", 25, 521, 130, Play);
+            stage.ReplayChanged += delegate(bool on)
+            {
+                if (selected == 0 || selected == 1)
+                    tryIt.Text = on ? "Stop replay" : "Fast replay";
+            };
+            clear = ActionButton(this, "Clear", 301, 521, 82, delegate {
+                stage.ResetPage();
+                stage.FocusEditor();
+            });
             browse = ActionButton(this, "See previews", 190, 521, 165, delegate {
-                if (selected == 3)
+                if (selected == 0)
+                    stage.Jump();
+                else if (selected == 3)
                     open();
                 else if (selected == 4)
                 {
                     Page(0);
-                    stage.Focus();
+                    stage.FocusEditor();
                 }
                 else
                     Page(4);
@@ -273,7 +281,7 @@ namespace WispDesktop
             Deactivate += delegate
             {
                 poll.Stop();
-                stage.LeavePractice();
+                stage.ResetPage();
                 preview.Halt();
             };
             poll.Interval = 400;
@@ -298,6 +306,7 @@ namespace WispDesktop
         {
             SuspendLayout();
             AutoScrollPosition = Point.Empty;
+            wideLayout = true;
             Fit(800, 400);
             Box(heading, 14, 5, 156, 40);
             themes.Location = new Point(Px(278), Px(9));
@@ -320,6 +329,7 @@ namespace WispDesktop
             Box(note, 552, 89, 216, 157);
             Box(tryIt, 16, 355, 155, 36);
             Box(browse, 180, 355, 168, 36);
+            Box(clear, 358, 355, 95, 36);
             stop.Bounds = browse.Bounds;
             Box((Button)CancelButton, 654, 355, 130, 36);
             ResumeLayout(true);
@@ -389,7 +399,7 @@ namespace WispDesktop
             Hush();
             options.ChooseMix(id);
             UpdateView();
-            stage.Focus();
+            stage.FocusEditor();
         }
 
         void Play()
@@ -399,14 +409,13 @@ namespace WispDesktop
             if (selected == 2)
             {
                 Page(0);
-                stage.Focus();
+                stage.FocusEditor();
             }
             else if (selected == 4)
                 preview.Replay();
             else
             {
-                stage.Focus();
-                stage.Replay();
+                stage.ToggleReplay();
             }
         }
 
@@ -437,12 +446,23 @@ namespace WispDesktop
         internal void Page(int id)
         {
             if (selected != id)
-                Hush();
+            {
+                stage.ResetPage();
+                preview.Halt();
+            }
             selected = id;
+            if (!wideLayout)
+            {
+                Box(stage, 25, 137, 506, id == 0 ? 182 : 103);
+                Box(browse, 164, 521, id == 0 ? 128 : 175, 36);
+                stop.Bounds = browse.Bounds;
+            }
+            clear.Visible = id == 0;
             stage.Visible = id != 4 && id != 2;
             stop.Visible = id == 4 && preview.Running;
             browse.Visible = !stop.Visible;
-            browse.Text = id == 3 ? "Open playground" : id == 4 ? "Practice" : "See previews";
+            browse.Enabled = id != 0 || !pause.Checked;
+            browse.Text = id == 0 ? "Full charge" : id == 3 ? "Open playground" : id == 4 ? "Practice" : "See previews";
             tryIt.Text = id == 4 ? "Replay" : id == 2 ? "Try typing" : "Fast replay";
             for (int j = 0; j < tabs.Length; j++)
             {
@@ -455,6 +475,8 @@ namespace WispDesktop
                     spellsList.SelectedIndex = 0;
                 spellsList.Focus();
             }
+            else if (id == 0)
+                stage.FocusEditor();
         }
 
         internal void Hush()
@@ -493,7 +515,9 @@ namespace WispDesktop
             bool paused = pause.Checked;
             pauseNow.Text = paused ? "Resume" : "Pause";
             stage.Paused = paused;
+            clear.Enabled = !paused;
             tryIt.Enabled = !paused;
+            browse.Enabled = selected != 0 || !paused;
             stage.Intensity = options.Whisper ? 0 : options.Mode;
             stage.Volume = options.Volume;
             stage.Mask = options.Mask;
