@@ -15,8 +15,8 @@ namespace WispDesktop
         sealed class SilentPanel : SpellbookPanel
         {
             internal SilentPanel(TrayApp app)
-                : base(app.options, app.Effects, app.book.Effects, app.pause, app.focusRules, delegate {},
-                       app.RestoreDefaults, app.reading)
+                : base(app.options, app.groups, app.pause, app.focusRules, delegate {},
+                       app.RestoreDefaults)
             {
             }
 
@@ -144,6 +144,76 @@ namespace WispDesktop
                                new Buttons(false, on => true, on => true));
         }
 
+        static void EffectSwitches(TrayApp app, SilentPanel panel)
+        {
+            var order = new[] { "Typing magic", "Cursor magic", "Spell magic", "Desktop" };
+            var expected = new[] {
+                new[] { app.letters, app.book.erase, app.reading, app.shimmer, app.typing, app.starfall },
+                new[] { app.trail, app.rings, app.shuffle, app.thread, app.book.rain, app.book.gate },
+                new[] { app.book.transfer, app.book.rewind, app.book.seal, app.book.rift },
+                new[] { app.gild }
+            };
+            panel.Page(2);
+            var first = Themes.Current.Id;
+            var labels = new string[17];
+            int total = 0;
+            foreach (var style in Themes.All)
+            {
+                app.options.SetTheme(style.Id);
+                panel.UpdateView();
+                StudioChecks.CheckBounds(panel);
+                int seen = 0;
+                for (int k = 0; k < order.Length; k++)
+                {
+                    var box = panel.families[k];
+                    var menu = app.groups[k].Menu;
+                    var items = box.Controls.OfType<CheckBox>().OrderBy(c => c.TabIndex).ToArray();
+                    if (box.AccessibleName != order[k] || menu.Text != order[k] ||
+                        items.Length != expected[k].Length)
+                        throw new InvalidOperationException("Effect group mismatch in " + order[k]);
+                    for (int i = 0; i < items.Length; i++)
+                    {
+                        var item = items[i];
+                        var option = expected[k][i];
+                        if (menu.DropDownItems[i] != option || item.Checked != option.Checked ||
+                            item.Enabled != option.Enabled || !item.Visible || !item.TabStop ||
+                            string.IsNullOrEmpty(item.AccessibleName))
+                            throw new InvalidOperationException("Missing control for " + option.Text);
+                        if (labels[seen] == null)
+                            labels[seen] = item.Text;
+                        if (item.Text != labels[seen++])
+                            throw new InvalidOperationException("Switch renamed by " + style.Name);
+                        bool old = option.Checked;
+                        item.Checked = !old;
+                        if (option.Checked == old)
+                            throw new InvalidOperationException("Switch disconnected from " + option.Text);
+                        option.PerformClick();
+                        panel.UpdateView();
+                        if (item.Checked != old)
+                            throw new InvalidOperationException("Tray control disconnected from " + item.Text);
+                    }
+                }
+                if (seen != 17 || labels.Distinct().Count() != seen || app.rhythm.Listening ||
+                    app.buttons.Registered || app.options.Started)
+                    throw new InvalidOperationException("Unexpected switches or active session");
+                total += seen;
+                panel.Page(4);
+                for (int i = 0; i < EffectPreview.InOrder.Length; i++)
+                {
+                    var entry = EffectPreview.InOrder[i];
+                    panel.spellsList.SelectedIndex = i;
+                    if (panel.preview.Running || panel.preview.AccessibleName != entry.Name + " preview" ||
+                        panel.spellsList.Items[i] != entry)
+                        throw new InvalidOperationException("Wrong Spellbook page for " + entry.Name);
+                }
+                panel.Page(2);
+            }
+            panel.spellsList.SelectedIndex = 0;
+            app.options.SetTheme(first);
+            panel.UpdateView();
+            Console.WriteLine("Settings and tray matched for {0} switches and all previews", total);
+        }
+
         static int Controls(string folder, string file)
         {
             Welcome.Write(file, new[] { "Intensity=1", "Enable sound=0" });
@@ -227,6 +297,7 @@ namespace WispDesktop
                     panel.PerformLayout();
                     if (panel.stage.Play || panel.stage.Paused || o.Started)
                         return 585;
+                    EffectSwitches(app, panel);
                     for (int i = 0; i < 4; i++)
                     {
                         panel.Page(i);
@@ -241,8 +312,8 @@ namespace WispDesktop
                     }
                     panel.Page(2);
                     var effects = panel.Controls.OfType<Button>().Single(b => b.Text == "Effects");
-                    if (panel.GetNextControl(effects, true).Text != "Workspace")
-                        throw new InvalidOperationException("Tab should reach Workspace before effect toggles");
+                    if (panel.GetNextControl(effects, true).Text != "Practice")
+                        throw new InvalidOperationException("Tab should reach Practice before effect toggles");
                     panel.Page(1);
                     panel.mixes[2].PerformClick();
                     if (o.Mix != 2 || o.Enabled || o.Started ||
@@ -294,6 +365,14 @@ namespace WispDesktop
                         {
                             panel.Page(page);
                             StudioChecks.CheckBounds(panel);
+                            if (page == 2)
+                            {
+                                using (var wide = new Bitmap(panel.Width, panel.Height))
+                                {
+                                    panel.DrawToBitmap(wide, new Rectangle(Point.Empty, wide.Size));
+                                    wide.Save(Path.Combine(folder, "Effects-wide.png"), ImageFormat.Png);
+                                }
+                            }
                         }
                     }
                     panel.Close();

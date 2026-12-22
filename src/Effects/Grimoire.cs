@@ -142,7 +142,7 @@ namespace WispDesktop
 
         readonly Chords chords;
         readonly WheelRush rush = new WheelRush();
-        readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
+        internal readonly ToolStripMenuItem transfer, rewind, seal, rift, rain, gate, erase;
 
         internal void ConfigurePad(Buttons mouse, ToolStripMenuItem reading = null)
         {
@@ -178,7 +178,7 @@ namespace WispDesktop
             }
         }
         bool tourPending;
-        internal readonly ToolStripMenuItem Menu, Previews;
+        internal readonly ToolStripMenuItem Previews;
         readonly ToolStripMenuItem one;
 
         internal Grimoire(ContextMenuStrip menu, Preferences prefs, Action resume, Func<int, short> keys = null)
@@ -187,19 +187,14 @@ namespace WispDesktop
             art = Lumen.Shared;
             live = new[] { new Flash(art, 1), new Flash(art, 2), new Flash(art, 3) };
             crystal = new Flash(art, 4);
-            var spells = Menu = new ToolStripMenuItem("Everyday spells");
-            var sub = new ToolStripDropDownMenu { ShowImageMargin = false, ShowCheckMargin = true };
-            spells.DropDown = sub;
-            menu.Items.Add(spells);
-            transfer = prefs.Option(sub, "Arcane transfer    Ctrl+C / V", true);
-            rewind = prefs.Option(sub, "Time reversal    Ctrl+Z", true);
-            seal = prefs.Option(sub, "Golden seal    Ctrl+S", true);
-            rift = prefs.Option(sub, "Teleport    Alt+Tab", true);
-            rain = prefs.Option(sub, "Meteor shower    Scroll", true);
-            gate = prefs.Option(sub, "Portals    Cross monitors", true);
-            erase = prefs.Option(sub, "Backspace sparks", true);
+            transfer = prefs.Option(menu, "Arcane transfer    Ctrl+C / V", true);
+            rewind = prefs.Option(menu, "Time reversal    Ctrl+Z", true);
+            seal = prefs.Option(menu, "Golden seal    Ctrl+S", true);
+            rift = prefs.Option(menu, "Teleport    Alt+Tab", true);
+            rain = prefs.Option(menu, "Meteor shower    Scroll", true);
+            gate = prefs.Option(menu, "Portals    Cross monitors", true);
+            erase = prefs.Option(menu, "Backspace sparks", true);
             // Keep the original preference keys stable when the labels evolve.
-            sub.ShowItemToolTips = true;
             Previews = new ToolStripMenuItem("Preview on desktop");
             menu.Items.Add(Previews);
             var tourItem = new ToolStripMenuItem("All seven spells", null, delegate {
@@ -226,16 +221,17 @@ namespace WispDesktop
         internal void Describe(Theme style)
         {
             var entries = Effects;
-            int[] scenes = { 2, 3, 4, 5, 9, 10, 1 };
-            string[] actions = { "Ctrl+C / Ctrl+V", "Ctrl+Z", "Ctrl+S", "Alt+Tab", "Scroll", "Cross displays",
-                                 "Backspace / Delete" };
+            var scenes = new[] { Effect.CopyPaste, Effect.Undo, Effect.Save, Effect.SwitchApps,
+                                 Effect.Scroll, Effect.CrossDisplays, Effect.Letters };
+            string[] actions = { "Ctrl+C / Ctrl+V", "Ctrl+Z", "Ctrl+S", "Alt+Tab", "", "", "" };
             for (int i = 0; i < entries.Length; i++)
             {
                 var item = entries[i];
-                item.Text = item == erase ? actions[i] : style.Titles[scenes[i]];
-                item.ShowShortcutKeys = item != erase;
+                int preview = (int)scenes[i];
+                item.Text = item == erase ? "Backspace / Delete" : EffectPreview.ById[preview].Name;
+                item.ShowShortcutKeys = actions[i].Length > 0;
                 item.ShortcutKeyDisplayString = actions[i];
-                item.ToolTipText = style.Notes[scenes[i]];
+                item.ToolTipText = style.Titles[preview] + "   " + style.Notes[preview];
                 one.DropDownItems[i].Text = item.Text;
             }
         }

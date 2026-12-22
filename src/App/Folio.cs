@@ -25,6 +25,8 @@ namespace WispDesktop
                        ? title : action + "  ·  " + title;
         }
 
+        protected void Emphasize(Label label) { label.Font = accent; }
+
         internal int Px(int n)
         {
             return (int)Math.Round(n * scale);

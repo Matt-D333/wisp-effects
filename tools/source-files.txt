@@ -229,6 +229,8 @@ spellbook/drawing.cjs
 spellbook/landscapes.js
 spellbook/media.py
 spellbook/standalone.py
+src/App/EffectGroups.cs
+src/App/EffectPreview.cs
 src/App/Folio.cs
 src/App/MagicOptions.cs
 src/App/NavigationPractice.cs

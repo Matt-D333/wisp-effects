@@ -176,8 +176,10 @@ namespace WispDesktop
             thread = Check("Drag threads", true);
             shimmer = Check("Selection shimmer", true);
             reading = Check("Silent text navigation", false);
-            reading.ToolTipText = "Arrows in supported editors, Left/Right and Ctrl+Left/Right in Windows " +
-                                  "Terminal, page turns at the edge and steady selection outlines.";
+            reading.Text = "Caret movement (arrows)";
+            reading.ToolTipText = "Follow the text cursor with arrows. Windows Terminal supports " +
+                                  "Left/Right and Ctrl+Left/Right. Page Up and Page Down light the edge. " +
+                                  "Navigation is silent.";
             shimmer.Enabled = thread.Checked;
             thread.CheckedChanged += delegate
             {

@@ -315,9 +315,9 @@ namespace WispDesktop
             {
                 tiles.Clear(Color.FromArgb(19, 20, 32));
                 tiles.InterpolationMode = InterpolationMode.HighQualityBilinear;
-                for (int j = 0; j < SpellPreview.Scenes.Length; j++)
+                for (int j = 0; j < EffectPreview.ById.Length; j++)
                 {
-                    int scene = SpellPreview.Scenes[j];
+                    int scene = EffectPreview.ById[j].Scene;
                     int n = SpellScenes.Length[scene];
                     using (var field = new Field())
                     using (var hud = new VitalHud())

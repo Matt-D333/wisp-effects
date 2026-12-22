@@ -149,8 +149,12 @@ namespace WispDesktop
             cast = prefs.Option(sounds.DropDown, "Enter release", true);
             dust = prefs.Option(sounds.DropDown, "Backspace", true);
             dust.Text = "Backspace / Delete";
+            keys.Text = "New letters";
+            hum.Text = "Typing charge";
             pointer = prefs.Option(sounds.DropDown, "Mouse and scroll", false);
             shortcuts = prefs.Option(sounds.DropDown, "Shortcut spells", false);
+            pointer.Text = "Cursor magic";
+            shortcuts.Text = "Spell magic";
             sounds.DropDownItems.Add(new ToolStripSeparator());
             timbre = new ToolStripMenuItem();
             sounds.DropDownItems.Add(timbre);

@@ -27,10 +27,10 @@ namespace WispDesktop
                                   m.Tap, m.Erase, m.Bed, m.Rush, m.Body, m.Accents);
                 for (int j = 0; j < theme.Titles.Length; j++)
                 {
-                    int scene = SpellPreview.Scenes[j];
+                    int scene = EffectPreview.ById[j].Scene;
                     var view = SpellScenes.View(scene);
                     Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}", scene, SpellScenes.Length[scene],
-                                      theme.Titles[j], SpellPreview.Triggers[j], theme.Notes[j],
+                                      theme.Titles[j], EffectPreview.ById[j].Trigger, theme.Notes[j],
                                       view.Width, view.Height);
                 }
             }

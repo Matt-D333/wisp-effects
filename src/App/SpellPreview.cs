@@ -14,20 +14,6 @@ namespace WispDesktop
     // view, file access, metric sampling or desktop overlay is needed.
     internal sealed class SpellPreview : Control
     {
-        internal static readonly string[] Triggers = { "Type, then press Enter",
-                                                       "Type, Backspace or Delete",
-                                                       "Ctrl+C and Ctrl+V",
-                                                       "Ctrl+Z",
-                                                       "Ctrl+S",
-                                                       "Alt+Tab",
-                                                       "Left click",
-                                                       "Hold and move",
-                                                       "Drag across text",
-                                                       "Wheel or two fingers",
-                                                       "Cross displays",
-                                                       "Look along the taskbar",
-                                                       "Move the mouse" };
-        internal static readonly int[] Scenes = { 2, 4, 8, 9, 10, 6, 0, 5, 7, 11, 12, 3, 1 };
         readonly Timer timer = new Timer { Interval = 16 };
         readonly Stopwatch clock = new Stopwatch();
         readonly MagicOptions options;
@@ -66,11 +52,11 @@ namespace WispDesktop
             };
         }
 
-        internal void Choose(int index)
+        internal void Choose(EffectPreview entry)
         {
             Halt();
-            AccessibleName = Themes.Current.Titles[index] + " preview";
-            scene = Scenes[index];
+            AccessibleName = entry.Name + " preview";
+            scene = entry.Scene;
             Still();
         }
 
