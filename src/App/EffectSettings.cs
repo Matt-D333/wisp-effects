@@ -46,7 +46,15 @@ namespace WispDesktop
                 return engine.Failed;
             }
         }
-        internal bool Reduced { get; private set; }
+        bool reduced;
+        internal string ActiveIntensity
+        {
+            get {
+                if (!AutoQuiet)
+                    return Names[Mode];
+                return reduced ? "Whisper (reduced motion)" : "Whisper (battery)";
+            }
+        }
         internal bool SoundPreview;
         internal bool Started
         {
@@ -197,7 +205,7 @@ namespace WispDesktop
 
         void Labels()
         {
-            intensity.Text = "Intensity    " + (AutoQuiet ? "Whisper (auto)" : Names[Mode]);
+            intensity.Text = "Intensity    " + ActiveIntensity;
             sounds.Text = SoundLabel();
             timbre.Text = "Mix    " + MixNames[Mix];
             for (int i = 0; i < mixes.Length; i++)
@@ -282,10 +290,10 @@ namespace WispDesktop
 
         internal void ApplyLimits(bool reducedMotion, bool conserveBattery)
         {
-            bool old = AutoQuiet;
-            Reduced = reducedMotion;
+            bool old = AutoQuiet, reasonChanged = reduced != reducedMotion;
+            reduced = reducedMotion;
             AutoQuiet = reducedMotion || conserveBattery;
-            if (old != AutoQuiet || Failed)
+            if (old != AutoQuiet || reasonChanged || Failed)
             {
                 Labels();
                 if (old != AutoQuiet)

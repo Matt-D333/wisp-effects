@@ -36,7 +36,9 @@ namespace WispDesktop
         readonly Button tryIt, browse, stop, clear;
         internal readonly Button[] mixes = new Button[3];
         readonly Label trigger, note;
-        readonly Label heading, status, volume;
+        readonly Label heading, status, volume, intensityHint;
+        readonly Button surface;
+        string shownIntensity;
         readonly TrackBar dial;
         readonly Button pauseNow;
         readonly Timer poll = new Timer();
@@ -103,10 +105,11 @@ namespace WispDesktop
                 UpdateView();
                 Stage.FocusEditor();
             });
-            Copy(practice, "Whisper softens effects. Unleashed makes them brighter.", 0, 69, 506, 26);
+            intensityHint = Copy(practice, "", 0, 69, 506, 26);
             Bind(practice, options.motion, 0, 100, 247);
             Bind(practice, options.battery, 255, 100, 249);
-            Copy(practice, "Either option temporarily switches Wisp to Whisper.", 0, 133, 506, 33);
+            Copy(practice, "Shift+Enter adds a line. Esc clears the text.", 0, 135, 365, 36);
+            surface = PageSurface(practice, 376, 135, 130);
 
             var sound = sections[SettingsTab.Sound];
             Bind(sound, options.sound, 0, 0, 186);
@@ -267,7 +270,7 @@ namespace WispDesktop
             poll.Tick += delegate
             {
                 if (Stage.Paused != pause.Checked || Stage.Failed || options.Failed ||
-                    Stage.Intensity != (options.Whisper ? 0 : options.Mode))
+                    shownIntensity != options.ActiveIntensity)
                     Adjust();
             };
         }
@@ -511,7 +514,7 @@ namespace WispDesktop
             bool paused = pause.Checked;
             pauseNow.Text = paused ? "Resume" : "Pause";
             Stage.Paused = paused;
-            clear.Enabled = !paused;
+            clear.Enabled = surface.Enabled = !paused;
             tryIt.Enabled = selected == SettingsTab.Workspace || !paused;
             browse.Enabled = selected != SettingsTab.Practice || !paused;
             Stage.Intensity = options.Whisper ? 0 : options.Mode;
@@ -525,9 +528,11 @@ namespace WispDesktop
             Stage.Invalidate();
             volume.Text = "Volume   " + options.Volume + "%";
             string audio = options.SoundLabel(Stage.Failed);
-            status.Text = (paused ? "Paused" : Themes.Current.Name) + "    ·    " +
-                          (options.AutoQuiet ? "Whisper (auto)" : EffectSettings.Names[options.Mode]) +
-                          "    ·    " + audio;
+            shownIntensity = options.ActiveIntensity;
+            status.Text = paused ? "Paused    ·    Effects and sound are off" : shownIntensity + "    ·    " + audio;
+            intensityHint.Text = options.AutoQuiet && options.Mode != 0
+                ? "Whisper is temporary. Your choice is still " + EffectSettings.Names[options.Mode] + "."
+                : "Whisper softens effects. Unleashed makes them brighter.";
         }
 
         protected override void Dispose(bool disposing)

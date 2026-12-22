@@ -110,11 +110,9 @@ namespace WispDesktop
                 Stage.FocusEditor();
             });
             clear.Name = "Reset";
-            surface = Key(stagePage, "Light page", delegate {
-                Stage.Light = !Stage.Light;
-                surface.Text = Stage.Light ? "Dark terminal" : "Light page";
-                Stage.FocusEditor();
-            });
+            surface = PageSurface(stagePage, 0, 0, 135);
+            if (!contrast)
+                surface.Font = caption;
             hint = Copy(stagePage, "", 0, 0, 255, 32);
             hint.Font = caption;
             if (!contrast)
@@ -215,9 +213,9 @@ namespace WispDesktop
             };
             poll.Tick += delegate
             {
-                bool quiet = Options.AutoQuiet;
+                string intensity = Options.ActiveIntensity;
                 Options.Refresh(clock.Elapsed.TotalSeconds);
-                if (Options.AutoQuiet != quiet || Stage.Failed)
+                if (Options.ActiveIntensity != intensity || Stage.Failed)
                     RefreshChoices();
             };
             FormClosing += delegate
@@ -479,7 +477,7 @@ namespace WispDesktop
                 list.EndUpdate();
             }
             hint.Text = "Shift + Enter adds a line.";
-            message.Text = (Options.AutoQuiet ? "Whisper active for now.   " : "") +
+            message.Text = (Options.AutoQuiet ? Options.ActiveIntensity + "    ·    " : "") +
                            (previewOnly ? "Practice only.   " : choosing ? "Only your theme choice carries over.   "
                                      : "Desktop effects are off.   ") +
                            (navigating ? "Settings → Effects → Typing magic → Caret movement."

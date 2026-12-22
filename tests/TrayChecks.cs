@@ -376,7 +376,40 @@ namespace WispDesktop
                     if (panel.GetNextControl(effects, true).Text != "Practice")
                         throw new InvalidOperationException("Tab should reach Practice before effect toggles");
                     panel.PageKey(Keys.Control | Keys.Tab);
-                    panel.Stage.Editor.TypeSample("Temporary practice line");
+                    const string sample = "Temporary practice line";
+                    panel.Stage.Editor.TypeSample(sample);
+                    var surface = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<Button>())
+                                       .Single(b => b.Text == "Light page");
+                    surface.PerformClick();
+                    if (!panel.Stage.Light || panel.Stage.Editor.TextLength != sample.Length ||
+                        surface.Text != "Dark page" || panel.Stage.AudioStarted)
+                        throw new InvalidOperationException("Light page lost the practice sample");
+                    var savedTheme = Themes.Current.Id;
+                    foreach (var style in Themes.All)
+                    {
+                        o.SetTheme(style.Id);
+                        if (panel.Stage.Editor.TextLength != sample.Length || !panel.Stage.Light ||
+                            panel.Stage.AudioStarted || panel.Preview.Running)
+                            throw new InvalidOperationException("Changing theme lost the sample or started a replay");
+                    }
+                    o.SetTheme(savedTheme);
+                    surface.PerformClick();
+                    if (panel.Stage.Light || panel.Stage.Editor.TextLength != sample.Length)
+                        throw new InvalidOperationException("Dark page lost the practice sample");
+                    foreach (var reduced in new[] { false, true, false })
+                    {
+                        o.ApplyLimits(reduced, true);
+                        panel.UpdateView();
+                        var label = reduced ? "Whisper (reduced motion)" : "Whisper (battery)";
+                        if (o.ActiveIntensity != label || !o.intensity.Text.Contains(label) ||
+                            !panel.Controls.OfType<Label>().Any(text => text.Text.StartsWith(label)) ||
+                            panel.Stage.Intensity != 0 || o.Mode != 1 || !o.choices[1].Checked)
+                            throw new InvalidOperationException("Stale reason or changed intensity " + label);
+                    }
+                    o.ApplyLimits(false, false);
+                    panel.UpdateView();
+                    if (o.ActiveIntensity != "Arcane" || panel.Stage.Intensity != 1)
+                        throw new InvalidOperationException("Settings did not restore Arcane");
                     var buttons = panel.Controls.OfType<Button>().Where(b => b.Visible)
                                        .OrderBy(b => b.TabIndex).Select(b => b.Text).ToList();
                     if (!panel.Stage.Visible || buttons.IndexOf("Fast replay") < 0 ||

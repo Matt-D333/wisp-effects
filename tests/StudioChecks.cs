@@ -188,8 +188,9 @@ namespace WispDesktop
                 studio.Options.ApplyLimits(true, false);
                 studio.Options.Select(2);
                 studio.Page(false);
-                Require(choice.Selected && studio.Stage.Intensity == 0,
-                        "automatic Whisper must keep the saved intensity visible");
+                Require(choice.Selected && studio.Stage.Intensity == 0 &&
+                        studio.Controls.OfType<Label>().Any(l => l.Text.Contains("Whisper (reduced motion)")),
+                        "automatic Whisper must explain why and keep the saved intensity visible");
                 studio.Options.ApplyLimits(false, false);
                 studio.Page(false);
                 Require(choice.Selected && studio.Stage.Intensity == 2,

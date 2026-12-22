@@ -110,6 +110,19 @@ namespace WispDesktop
             Preview = Put(new SpellPreview(options), parent, x, y, w, h);
         }
 
+        protected Button PageSurface(Control parent, int x, int y, int w)
+        {
+            var button = ActionButton(parent, "Light page", x, y, w, null);
+            button.AccessibleDescription = "Switch the practice background without clearing your sample.";
+            button.Click += delegate
+            {
+                Stage.Light = !Stage.Light;
+                button.Text = Stage.Light ? "Dark page" : "Light page";
+                Stage.FocusEditor();
+            };
+            return button;
+        }
+
         protected abstract void StepPage(int direction);
 
         // Form-local shortcuts only. Child controls keep their usual Tab and Escape behaviour.
