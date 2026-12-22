@@ -40,7 +40,7 @@ body:
         - Matrix Glitch
         - Blossom
         - Kaleidoscope
-        - Monsoon (Windows source build)
+        - Monsoon (Windows)
         - Another theme
   - type: input
     id: details
