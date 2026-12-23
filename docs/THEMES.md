@@ -42,7 +42,7 @@ On Windows, right-click the star and choose **Theme studio…** to compare theme
 
 - **Practice** lets you type and erase your own sample. Move through it with the arrows or Ctrl+Left and Ctrl+Right. The trail stays silent and adds no charge. Press **Enter** to release the charge without losing the words. **Shift+Enter** starts a new line. **Light page** and **Dark page** help compare the same phrase. **Full charge** skips the climb. **Fast replay** runs the same fictional sequence in every theme. **Clear** erases the sample.
 - **Desktop** needs an approved position to mark letters and exposed rectangles to outline a selection. App switches can briefly hide the edges. Two-finger scrolling depends on the device. Taskbar artwork needs visible gaps. The HUD shows live readings only when enabled.
-- **Browser** gives you live typing and charge in its own box. Quick charge starts on. Turn it off under **Effects and sound settings** to compare with desktop timing. The gallery replays are recorded from synthetic Windows scenes. Some effects flash.
+- **Browser** lets you type, delete, select a phrase and move with the arrows or Ctrl+arrows in its own box. Home and End jump to a line boundary. Try Page Up and Page Down in a longer sample. Quick charge starts on. Turn it off under **Effects and sound settings** to compare with desktop timing. The gallery replays are recorded from synthetic Windows scenes. Some effects flash.
 
 The selected intensity stays highlighted. When your battery or reduced-motion preference activates Whisper, the status shows why. Your selected intensity returns when the limit clears.
 

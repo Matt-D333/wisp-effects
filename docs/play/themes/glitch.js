@@ -252,5 +252,16 @@
     s.present(c);
   }
 
-  Wisp.themes.glitch = {ink : glitch, rim : matrix};
+  const caret = {
+    shade : "#005243", tint : "#34f5a3", straight : true,
+    mark(c, x, y, angle, r, a, light) {
+      if (r > 1.7) symbol(c, x, y, r * .83, 32, light ? "#058158" : "#81ffdb", a);
+      else {
+        c.globalAlpha = min(1, a);
+        c.fillStyle = light ? "#04805b" : "#8bfbd0";
+        c.fillRect(floor(x - r), floor(y - r), max(1, 2 * r), max(1, 2 * r));
+      }
+    }
+  };
+  Wisp.themes.glitch = {caret, ink : glitch, rim : matrix};
 })();

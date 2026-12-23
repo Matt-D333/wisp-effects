@@ -345,5 +345,11 @@
     }
     s.show(c, margin, length);
   }
-  Wisp.themes.kaleidoscope = {ink, rim};
+  const caret = {
+    shade : "#4917b5", tint : "#3fccff",
+    mark(c, x, y, angle, r, a, light) {
+      splinter(c, x, y, angle, r * 2.1, r, angle * .19 + .73, a, light);
+    }
+  };
+  Wisp.themes.kaleidoscope = {caret, ink, rim};
 })();

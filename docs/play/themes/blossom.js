@@ -388,5 +388,11 @@
     s.present(c);
   }
 
-  Wisp.themes.blossom = {ink : blossom, rim : orchard, petal};
+  const caret = {
+    shade : "#9c305b", tint : "#ff87a2",
+    mark(c, x, y, angle, r, a, light) {
+      petal(c, x, y, r * 3, r * 1.4, angle + .44, a, light);
+    }
+  };
+  Wisp.themes.blossom = {caret, ink : blossom, rim : orchard, petal};
 })();
