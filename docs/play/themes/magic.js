@@ -502,5 +502,11 @@
     surface.render(edge, q, phase, beat, u, light);
     surface.show(c, margin, length);
   }
-  Wisp.themes.magic = {ink, rim};
+  const caret = {
+    shade : "#5828aa", tint : "#ae7aff",
+    mark(c, x, y, angle, r, a, light) {
+      star(c, x, y, r * 1.74, a, angle * .17, light);
+    }
+  };
+  Wisp.themes.magic = {caret, ink, rim};
 })();

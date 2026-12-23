@@ -72,24 +72,106 @@
     const value = field.value;
     if (index && /[\udc00-\udfff]/.test(value[index])) index--;
     const end = index + (value.codePointAt(index) > 65535 ? 2 : 1);
+    return measure(value, (r, node, sheet) => {
+      r.setStart(node, index);
+      r.setEnd(node, end);
+      const box = r.getBoundingClientRect();
+      if (!box.height || !box.width) return null;
+      const x = box.left - sheet.left + box.width * .48;
+      const y = box.top - sheet.top + box.height * .54;
+      return {x, y, h : box.height, w : Math.max(4, Math.min(box.height, box.width))};
+    });
+  }
+  function measure(value, visit) {
     // Leave the layout engine its fractional line width. A rounded width can wrap a word early.
     mirror.style.right = (field.offsetWidth - field.clientWidth) + "px";
     const node = document.createTextNode(value);
     mirror.append(node);
     try {
-      const r = document.createRange();
-      r.setStart(node, index);
-      r.setEnd(node, end);
-      const box = r.getBoundingClientRect();
-      const sheet = field.getBoundingClientRect();
-      if (!box.height || !box.width) return null;
-      const x = box.left - sheet.left + box.width * .48;
-      const y = box.top - sheet.top + box.height * .54;
-      return {x, y, h : box.height, w : Math.max(4, Math.min(box.height, box.width))};
+      return visit(document.createRange(), node, field.getBoundingClientRect());
     } finally {
       mirror.replaceChildren();
     }
   }
+
+  // Let the browser finish a move (including word jumps and line wrapping)
+  // before we compare the old and new positions. No key is cancelled here.
+  const navigation = new Wisp.Navigation();
+  let pendingMove = null, measureSelection = false;
+  const activeEnd = () => field.selectionDirection === "backward" ? field.selectionStart : field.selectionEnd;
+
+  function clearTravel() {
+    pendingMove = null;
+    measureSelection = false;
+    if (navigation.active()) request();
+    navigation.clear();
+  }
+  function move(e) {
+    if (!editable() || quiet() || composing || e.isComposing || e.keyCode === 229 ||
+        e.altKey || e.metaKey || !field.value.length)
+      return;
+    const page = e.key === "PageUp" ? -1 : e.key === "PageDown" ? 1 : 0;
+    const edge = e.key === "Home" || e.key === "End";
+    if (page ? e.shiftKey || e.ctrlKey : !edge && !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+    pendingMove = {from : pendingMove?.from ?? activeEnd(), page, jump : e.ctrlKey || edge,
+                   scroll : field.scrollTop};
+    request();
+  }
+  function measureTravel(now) {
+    if (!pendingMove && !measureSelection) return;
+    const step = pendingMove;
+    pendingMove = null;
+    measureSelection = false;
+    if (document.activeElement !== field || quiet() || composing) return;
+    const left = field.selectionStart, right = field.selectionEnd, end = activeEnd();
+    if (step?.page && (step.from !== end || step.scroll !== field.scrollTop))
+      navigation.turn(step.page, field.clientWidth, field.clientHeight, now);
+    const moved = step && !step.page && step.from !== end;
+    if (left === right) navigation.select([], now);
+    if (!moved && left === right) return;
+    // Supply a measurable glyph even for the final blank line.
+    measure(field.value + "\u200b", (r, node, sheet) => {
+      function tip(index) {
+        if (index < 0 || index >= node.length) return null;
+        r.setStart(node, index);
+        // At a hard line break Firefox returns the previous line's end
+        // for a collapsed range. Chromium can omit a blank row altogether.
+        if (index === 0 || node.data[index - 1] === "\n")
+          r.setEnd(node, index + 1);
+        else
+          r.collapse(true);
+        const box = r.getClientRects()[0];
+        if (!box?.height) return null;
+        return {x : box.left - sheet.left, y : box.bottom - sheet.top - 2,
+                s : Math.max(.8, Math.min(1.65, box.height / 22))};
+      }
+      if (moved) navigation.travel(tip(step.from), tip(end), step.jump, now);
+      if (left === right) return;
+      r.setStart(node, left);
+      r.setEnd(node, right);
+      const boxes = [];
+      for (const b of r.getClientRects()) {
+        const top = b.top - sheet.top, bottom = b.bottom - sheet.top;
+        if (b.width < .5 || top > field.scrollTop + sheet.height || bottom < field.scrollTop) continue;
+        boxes.push({top, bottom, left : b.left - sheet.left, right : b.right - sheet.left});
+        if (boxes.length >= 24) break;
+      }
+      navigation.select(boxes, now, field.selectionDirection === "backward" ? -1 : 1);
+    });
+  }
+  field.addEventListener("select", () => {
+    if (editable() && !quiet() && !composing && document.activeElement === field) {
+      measureSelection = true;
+      request();
+    }
+  });
+  field.addEventListener("pointerdown", clearTravel);
+  field.addEventListener("scroll", () => {
+    if (navigation.selected) {
+      navigation.select([], 0);
+      request();
+    }
+  });
 
   function size() {
     if (mode === "book") return;
@@ -105,6 +187,7 @@
       ctx.canvas.height = Math.round(h * d);
       ctx.setTransform(ctx.canvas.width / w, 0, 0, ctx.canvas.height / h, 0, 0);
     }
+    clearTravel();
     sparks.length = 0;
     lastDraw = null;
     removed = null;
@@ -113,13 +196,22 @@
 
   function paintInk(t) {
     brush.clearRect(0, 0, width, height);
-    if (!sparks.length) return;
+    measureTravel(t);
+    if (!sparks.length && !navigation.active()) return;
     const canvas = brush.canvas.getBoundingClientRect(), sheet = field.getBoundingClientRect();
     const dx = sheet.left - canvas.left - field.scrollLeft;
     const dy = sheet.top - canvas.top - field.scrollTop;
     const level = [ .56, 1, 1.17 ][intensity];
     brush.save();
     brush.translate(dx, dy);
+    if (navigation.active()) {
+      brush.save();
+      brush.beginPath();
+      brush.rect(field.scrollLeft - 9, field.scrollTop - 9, sheet.width + 18, sheet.height + 18);
+      brush.clip();
+      navigation.draw(brush, theme, t, intensity, light, field.scrollLeft, field.scrollTop);
+      brush.restore();
+    }
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i], u = (t - p.born) * 1000 / (p.back ? ink.eraseMS : ink.createMS);
       if (u >= 1) sparks.splice(i, 1);
@@ -177,13 +269,14 @@
       sound.level(charge.power);
       indicator();
     }
-    if (sparks.length || release || charge.power > .0001)
+    if (sparks.length || navigation.active() || release || charge.power > .0001)
       request();
     else
       updateClear();
   }
 
   function resetLive() {
+    clearTravel();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(compositionFrame);
     frame = compositionFrame = salt = 0;
@@ -243,6 +336,7 @@
   }
 
   field.addEventListener("keydown", e => {
+    move(e);
     modifiedEnter = e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey);
     if (!charging() || e.key !== "Enter" || e.isComposing || composing || e.keyCode === 229 ||
         modifiedEnter)
@@ -254,9 +348,11 @@
     modifiedEnter = false;
   });
   field.addEventListener("blur", () => {
+    clearTravel();
     modifiedEnter = false;
   });
   field.addEventListener("compositionstart", () => {
+    clearTravel();
     composing = true;
     removed = null;
   });
@@ -283,6 +379,7 @@
     }
   });
   field.addEventListener("input", e => {
+    clearTravel();
     changed();
     if (!editable() || e.isComposing || composing) return;
     const kind = e.inputType || "";
@@ -339,7 +436,9 @@
           " releases it.");
     } else {
       kbd.textContent = "Backspace";
-      hint.replaceChildren(kbd, " " + erasures[theme]);
+      const arrows = document.createElement("kbd");
+      arrows.textContent = "← →";
+      hint.replaceChildren(kbd, " " + erasures[theme] + " Try ", arrows, " or Ctrl + arrows.");
     }
   }
 

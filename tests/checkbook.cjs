@@ -247,6 +247,102 @@ async function links(browser, kind) {
   pass(kind + " · links follow the scene and exclude text and sound settings");
 }
 
+async function navigation(browser, kind) {
+  const {p, press, choose, mode, finish, traffic} = await open(browser, kind);
+  const field = p.locator("#writing");
+  const reset = async text => {
+    await field.fill(text);
+    await press("Escape");
+    await p.evaluate(() => { test.moves = []; });
+  };
+  await p.evaluate(() => {
+    const proto = Wisp.Navigation.prototype;
+    for (const method of ["travel", "turn", "select"]) {
+      const draw = proto[method];
+      proto[method] = function(...args) {
+        draw.apply(this, args);
+        if (method === "select") {
+          if (this.selected) test.moves.push({method, rows : this.selected.boxes.length});
+        } else if (this.stroke) {
+          const {span, x, y, to} = this.stroke;
+          test.moves.push({method, span, x, y, to});
+        }
+      };
+    }
+    test.moves = [];
+  });
+  async function move(key, span) {
+    await p.evaluate(() => { test.moves = []; });
+    await press(key);
+    await p.waitForFunction(span => test.moves.some(m => m.span === span) && paint("ink"), span);
+    return p.evaluate(() => test.moves.find(m => m.span));
+  }
+  const quote = "quiet embers\nunder the ash";
+  for (const theme of themes) {
+    await choose(theme);
+    await reset(quote);
+    const left = await move("ArrowLeft", .23);
+    assert(left.x > left.to.x && left.y === left.to.y);
+    const home = await move("Home", .32);
+    assert(home.x > home.to.x && home.to.y === left.to.y, "Home landed on another row");
+    await move("Control+ArrowRight", .32);
+    const up = await move("ArrowUp", .23);
+    assert(up.y > up.to.y);
+    await move("ArrowDown", .23);
+    await move("End", .32);
+    await move("Shift+ArrowLeft", .23);
+    await p.waitForFunction(() => test.moves.some(m => m.rows === 1));
+    assert.deepEqual(await field.evaluate(e => [e.selectionStart, e.selectionEnd]),
+                     [quote.length - 1, quote.length]);
+    assert.equal(await field.inputValue(), quote);
+    await press("Escape");
+    assert(!await p.evaluate(() => paint("ink")));
+  }
+  await choose("warlord");
+  await mode("charge");
+  await reset("abc\n\nz");
+  await field.evaluate(el => el.setSelectionRange(3, 3));
+  const blank = await move("ArrowRight", .23);
+  assert(blank.to.y > blank.y, "First blank line skipped");
+  const row = await move("ArrowRight", .23);
+  assert(row.to.y > blank.to.y && row.to.x === blank.to.x, "Extra newline misplaced");
+  await reset("abc\n");
+  await field.evaluate(el => el.setSelectionRange(3, 3));
+  const last = await move("ArrowRight", .23);
+  assert.equal(last.to.y, blank.to.y, "Empty final line misplaced");
+  await reset("Turn a page.\n".repeat(80));
+  await field.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await move("PageUp", .255);
+  await move("PageDown", .255);
+  await reset(quote);
+  await move("Control+ArrowLeft", .32);
+  await p.waitForFunction(() => !paint("ink"));
+  await press("Control+a");
+  await p.waitForFunction(() => test.moves.some(m => m.rows >= 2) && paint("ink"));
+  await p.waitForTimeout(380);
+  assert(await p.evaluate(() => paint("ink")), "Selection faded with caret");
+  await p.locator("#stage").screenshot({path : path.join(work, kind + "-selection.png")});
+  await press("ArrowLeft");
+  await p.waitForFunction(() => !paint("ink"));
+  assert.deepEqual(await p.evaluate(() => [document.getElementById("meter").getAttribute("aria-valuenow"),
+    paint("rim"), document.getElementById("mirror").textContent, audioCheck.starts.length]), ["0", false, "", 0]);
+  await press("ArrowLeft");
+  await p.waitForTimeout(75);
+  assert(!await p.evaluate(() => paint("ink")), "A stationary key painted a trail");
+  await move("ArrowRight", .23);
+  await choose("magic");
+  assert(!await p.evaluate(() => paint("ink")));
+  await p.emulateMedia({reducedMotion : "reduce"});
+  await p.waitForFunction(() => document.documentElement.classList.contains("quiet"));
+  await press("ArrowRight");
+  await press("Control+a");
+  await p.waitForTimeout(90);
+  assert(!await p.evaluate(() => paint("ink")));
+  assert(!traffic.some(s => s.includes("media/")));
+  await finish();
+  pass(kind + " · silent caret, word, line, page, Shift, selection, suppression and theme change");
+}
+
 async function writing(browser, kind) {
   const {p, click, press, choose, mode, finish, traffic} = await open(browser, kind);
   const editor = p.locator("#writing");
@@ -324,6 +420,9 @@ async function writing(browser, kind) {
   assert(!traffic.some(x => x.includes("media/")));
   await click("#clear");
   await p.keyboard.insertText("🌠 A tiny lantern. ".repeat(176));
+  // Playwright's long insertText in Firefox moves the insertion point but
+  // can leave the first row visible. Put the viewport at the end explicitly.
+  await press("Control+End");
   await p.waitForFunction(() => document.querySelector("#writing").scrollTop > 80);
   const old = await editor.evaluate(el => el.scrollTop);
   await choose("blossom");
@@ -795,6 +894,7 @@ async function gallery(browser, kind) {
   const clean = [ "false", "false", false, false ];
   await mode("book");
   assert(!traffic.some(s => s.endsWith(".webm")), "Opening the gallery downloaded a movie");
+  const decoded = new Set();
   let frames = 0, clips = 0;
   for (const id of themes) {
     await choose(id);
@@ -824,6 +924,17 @@ async function gallery(browser, kind) {
         ];
       });
       assert.deepEqual(data, [ scene[5], scene[6], scene[4], true, true, true ], id + " movie " + i);
+      if (kind === "source") {
+        // Some engines omit local file: loads from Playwright request events.
+        // Verify the media actually decoded for every theme and action.
+        const loaded = await p.evaluate(() => ["still", "film"].map(id => document.getElementById(id).currentSrc));
+        const key = await p.locator("#frame").getAttribute("data-scene");
+        for (const [index, ext] of [".webp", ".webm"].entries()) {
+          const expected = path.resolve(root, "docs/play/media", id, key + ext);
+          assert.equal(fileURLToPath(loaded[index]), expected);
+          decoded.add(loaded[index]);
+        }
+      }
       clips++;
       frames += scene[4];
       if (i === 1) {
@@ -838,7 +949,8 @@ async function gallery(browser, kind) {
   }
   await press("Escape");
   assert.deepEqual(await flags(), clean);
-  if (kind !== "portable") {
+  if (kind === "source") assert.equal(decoded.size, themes.length * 13 * 2);
+  if (kind === "source" && browser.browserType() === chromium) {
     for (const ext of [".webp", ".webm"]) {
       const seen = new Set(traffic.filter(x => x.includes("media") && x.endsWith(ext)));
       assert.equal(seen.size, themes.length * 13, ext + " count");
@@ -983,7 +1095,7 @@ async function main() {
   });
   try {
     output.browser = engine.name() + " " + browser.version();
-    const suite = {writing, links, charge, audio, controls, layout, edges, gallery, tabs};
+    const suite = {writing, navigation, links, charge, audio, controls, layout, edges, gallery, tabs};
     const kinds = process.env.ENTRIES?.split(",") || [ "source", "portable" ];
     assert(groups.every(g => Object.hasOwn(suite, g)), "Unknown check group");
     assert(kinds.length && kinds.every(k => Object.hasOwn(entries, k)), "Unknown entry");

@@ -202,6 +202,7 @@ docs/play/media/warlord/taskbar.webm
 docs/play/media/warlord/taskbar.webp
 docs/play/media/warlord/transfer.webm
 docs/play/media/warlord/transfer.webp
+docs/play/navigation.js
 docs/play/sound.js
 docs/play/style.css
 docs/play/surface.js

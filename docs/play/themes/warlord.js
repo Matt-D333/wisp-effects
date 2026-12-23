@@ -364,5 +364,43 @@
     warming = requestAnimationFrame(next);
   }
 
-  Wisp.themes.warlord = {ink : wildfire, rim : fire, prepare};
+  // Selection rides outside the glyphs. Match Warlord.Select in the desktop artist.
+  function selection(c, {left, right, top, bottom}, k, s, a, sign, first, light) {
+    const w = right - left, end = sign < 0 ? left : right;
+    line(c, left, top, right, top, .81 * s, "#b36735", .78 * a);
+    line(c, left, bottom + .31 * s, right, bottom + .31 * s, 1.94 * s, "#411b16", .72 * a);
+    line(c, left, bottom - .16 * s, right, bottom - .16 * s, .83 * s, "#ff5b0e", a);
+    line(c, end, top, end, bottom, .85 * s, "#b36735", .86 * a);
+    const n = min(19, floor(w / (11 * s)));
+    for (let i = 0; i < n; i++) {
+      const f = rand(i * 19 + 43), l = left + w * (i + .19 + .27 * f) / n;
+      const d = min(4.6 * s, w * .33 / n), heat = .38 + .62 * ease(1 - abs(l - k) / (25 * s));
+      facet(c, l, bottom, l + d, bottom, l + d * .16, bottom + s * (.52 + f), "#ffb235", a * heat);
+      line(c, l, top, l + d * .6, top, .48 * s, "#ffb235", .72 * a);
+    }
+    const span = min(w * .33, s * 7.4);
+    line(c, max(left, k - span), bottom, min(right, k + span), bottom, .84 * s, "#fff4b6", a);
+    glow(c, k, bottom, 6.4 * s, "#ff5b0e", .67 * a);
+    flake(c, k, bottom, 0, 1.45 * s, a, 1, light);
+    if (!first) return;
+    const crest = left + right - k, step = min(span, 4.2 * s);
+    for (let i = -2; i <= 2; i++) {
+      const t = 1 - abs(i) * .29, x = min(right, max(left, crest + step * i));
+      const lift = s * t * (3.6 + 1.8 * sin(.17 * (k - left) / s + 2 * i));
+      curve(c, x, top, x + 3 * s, top - lift * .4, x - 1.6 * s, top - lift * .8,
+            x + s * sign, top - lift, 1.4 * s, "#d14713", t * a * .83);
+      line(c, x, top, x + s, top - lift * .45, .84 * s, "#ffb235", t * a);
+    }
+    flake(c, end + 1.12 * sign * s, bottom + 1.13 * s, sign < 0 ? 2.7 : .43, 1.78 * s, a, 1, light);
+  }
+
+  const caret = {
+    selection,
+    shade : "#9f3817", tint : "#ff650e",
+    mark(c, x, y, angle, r, a, light) {
+      flake(c, x, y, angle, r * 1.3, a, .93, light);
+      if (r > 1.5) glow(c, x, y, 1.2 * r, "#ffc43d", .86 * a);
+    }
+  };
+  Wisp.themes.warlord = {caret, ink : wildfire, rim : fire, prepare};
 })();
