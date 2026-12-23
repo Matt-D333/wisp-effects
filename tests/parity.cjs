@@ -11,6 +11,30 @@ require("../docs/play/ink.js");
 require("../docs/play/surface.js");
 for (const theme of Object.keys(Wisp.catalog)) require("../docs/play/themes/" + theme + ".js");
 require("../docs/play/charge.js");
+require("../docs/play/colours.js");
+
+// The editor in both builds keeps the original two hues and neutral
+// highlights. Exercise every artist's anchors, including zero strength.
+function hue(angle) {
+  const t = Math.round(angle % 60 * 255 / 60);
+  return [[255,t,0],[255-t,255,0],[0,255,t],[0,255-t,255],[t,0,255],[255,0,255-t]][Math.floor(angle/60)];
+}
+for (const theme of Object.values(Wisp.catalog)) {
+  if (!theme.palette) continue;
+  const recipes = theme.palette.choices, origin = recipes[0].slice(1);
+  assert.equal(recipes.length, 6);
+  for (const [name, a, b, amount] of recipes) {
+    const m = Wisp.paletteMatrix(origin, [a, b, amount]);
+    const sample = ([r,g,b]) => m.map(([x,y,z]) => Math.max(0, Math.min(255, Math.round(r*x + g*y + b*z))));
+    assert.deepEqual(sample([188,188,188]), [188,188,188], name);
+    for (const i of [0, 1]) {
+      const colour = hue(origin[i]);
+      const grey = .30*colour[0] + .59*colour[1] + .11*colour[2];
+      const target = hue(i ? b : a).map(c => (amount*c + (100 - amount)*grey) / 100);
+      assert(sample(colour).every((v,k) => Math.abs(v - target[k]) <= .501), theme.title + " / " + name);
+    }
+  }
+}
 
 const operations = [];
 let ms = 1000;

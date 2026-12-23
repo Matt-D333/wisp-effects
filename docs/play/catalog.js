@@ -5,6 +5,50 @@ window.Wisp = { catalog: {
     "title": "Magic",
     "motto": "Gather starlight.",
     "release": "Starfall",
+    "palette": {
+      "labels": [
+        "Aura",
+        "Sparks"
+      ],
+      "choices": [
+        [
+          "Original",
+          264,
+          36,
+          100
+        ],
+        [
+          "Frost",
+          218,
+          175,
+          100
+        ],
+        [
+          "Jade",
+          159,
+          47,
+          97
+        ],
+        [
+          "Ros\u00e9",
+          343,
+          286,
+          95
+        ],
+        [
+          "Solar",
+          14,
+          53,
+          100
+        ],
+        [
+          "Silver",
+          264,
+          36,
+          0
+        ]
+      ]
+    },
     "gains": [
       1.0,
       1.0,
@@ -163,6 +207,50 @@ window.Wisp = { catalog: {
     "title": "Wildfire",
     "motto": "Feed the flame.",
     "release": "Firestorm",
+    "palette": {
+      "labels": [
+        "Embers",
+        "Flame tips"
+      ],
+      "choices": [
+        [
+          "Original",
+          0,
+          60,
+          100
+        ],
+        [
+          "Glacier",
+          226,
+          178,
+          100
+        ],
+        [
+          "Orchid",
+          257,
+          316,
+          100
+        ],
+        [
+          "Aurora",
+          158,
+          78,
+          96
+        ],
+        [
+          "Rose",
+          334,
+          15,
+          90
+        ],
+        [
+          "Ash",
+          0,
+          60,
+          0
+        ]
+      ]
+    },
     "gains": [
       1.08,
       1.0,
@@ -321,6 +409,50 @@ window.Wisp = { catalog: {
     "title": "Matrix Glitch",
     "motto": "Bend the signal.",
     "release": "Resync",
+    "palette": {
+      "labels": [
+        "Code",
+        "Signal"
+      ],
+      "choices": [
+        [
+          "Original",
+          134,
+          190,
+          100
+        ],
+        [
+          "Amber",
+          28,
+          57,
+          100
+        ],
+        [
+          "Ice",
+          212,
+          182,
+          100
+        ],
+        [
+          "Synth",
+          307,
+          194,
+          100
+        ],
+        [
+          "Laser",
+          1,
+          325,
+          98
+        ],
+        [
+          "CRT",
+          134,
+          190,
+          0
+        ]
+      ]
+    },
     "gains": [
       0.82,
       0.87,
@@ -479,6 +611,50 @@ window.Wisp = { catalog: {
     "title": "Blossom",
     "motto": "Wake the garden.",
     "release": "First bloom",
+    "palette": {
+      "labels": [
+        "Petals",
+        "Pollen"
+      ],
+      "choices": [
+        [
+          "Original",
+          338,
+          44,
+          100
+        ],
+        [
+          "Peach",
+          4,
+          48,
+          94
+        ],
+        [
+          "Lilac",
+          267,
+          337,
+          99
+        ],
+        [
+          "Spring",
+          151,
+          73,
+          94
+        ],
+        [
+          "Iris",
+          212,
+          274,
+          94
+        ],
+        [
+          "Pearl",
+          338,
+          44,
+          0
+        ]
+      ]
+    },
     "gains": [
       0.93,
       0.96,
@@ -637,6 +813,50 @@ window.Wisp = { catalog: {
     "title": "Kaleidoscope",
     "motto": "Fold the spectrum.",
     "release": "Inside out",
+    "palette": {
+      "labels": [
+        "Prism",
+        "Reflections"
+      ],
+      "choices": [
+        [
+          "Original",
+          172,
+          298,
+          100
+        ],
+        [
+          "Tropic",
+          30,
+          157,
+          100
+        ],
+        [
+          "Lagoon",
+          219,
+          167,
+          95
+        ],
+        [
+          "Flare",
+          327,
+          51,
+          100
+        ],
+        [
+          "Plasma",
+          275,
+          154,
+          100
+        ],
+        [
+          "Chrome",
+          172,
+          298,
+          0
+        ]
+      ]
+    },
     "gains": [
       0.88,
       0.87,

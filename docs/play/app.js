@@ -699,13 +699,13 @@
     enter();
   });
   // Direct links name a page, theme and scene. Only an explicit choice can
-  // add a Wildfire mix. Neither writing nor audio settings enter the URL.
+  // add three colour numbers. Names, writing and audio stay off the URL.
   function openView() {
     const [path, options = ""] = location.hash.slice(1).split(/\?(.*)/s);
     const [page, id, key] = path.split("/");
     const view = page === "index" ? "book" : page;
     if (!["write", "charge", "book"].includes(view)) return;
-    if (id === "warlord") colours.read(options);
+    if (Object.hasOwn(catalog, id)) colours.read(id, options);
     showView(view, id && Object.hasOwn(catalog, id) ? id : theme, key);
   }
   window.addEventListener("hashchange", openView);

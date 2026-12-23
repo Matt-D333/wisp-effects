@@ -40,6 +40,17 @@ def index():
     rows = iter(subprocess.check_output([RENDER, "list"]).decode("utf-8").splitlines())
     for row in rows:
         theme, title, motto, release, gains = row.split("\t")
+        # Keep the colour controls, original hues and six recipes in sync
+        # with Windows. Never export names from a user's preferences.
+        line = next(rows)
+        palette = None
+        if line != "-":
+            first, second, count = line.split("\t")
+            choices = []
+            for _ in range(int(count)):
+                name, recipe = next(rows).split("\t")
+                choices.append([name, *map(int, recipe.split("-"))])
+            palette = dict(labels=[first, second], choices=choices)
         scenes = []
         missing = dict(WEB_KEYS)
         for _ in SCENES:
@@ -50,7 +61,7 @@ def index():
             scenes.append(dict(key=key, scene=int(i), frames=int(count), name=name,
                                caption=title_text, trigger=trigger, note=note,
                                width=int(width), height=int(height)))
-        yield theme, dict(title=title, motto=motto, release=release,
+        yield theme, dict(title=title, motto=motto, release=release, palette=palette,
                           gains=list(map(float, gains.split(","))), scenes=scenes)
 
 
