@@ -103,6 +103,7 @@ namespace WispDesktop
 
         internal static int Regressions(string folder)
         {
+            InstallationChecks.Run(folder);
             FocusRules.VerifyOwnerLoss();
             TaskInlay.VerifySurveyLifetime();
             InteractionEffects.VerifyErasing();

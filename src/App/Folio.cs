@@ -190,7 +190,11 @@ namespace WispDesktop
         {
             MessageBox.Show(
                 this,
-                "Wisp starts only when you open it. To have Windows start this copy each time you sign in," +
+                Installation.Current.Packaged
+                    ? "To start Wisp Effects when you sign in, press Windows+R, enter shell:AppsFolder " +
+                      "and find Wisp Effects. Open shell:startup in a second window and drag Wisp Effects " +
+                      "there to create a shortcut.\r\n\r\nDelete the shortcut to stop automatic starts."
+                    : "Wisp starts only when you open it. To have Windows start this copy each time you sign in," +
                     " keep its folder in a permanent location.\r\n\r\n" +
                     "1. In File Explorer, select Wisp.exe and press Ctrl+C.\r\n" +
                     "2. Press Windows+R, type shell:startup and press Enter.\r\n" +

@@ -8,11 +8,11 @@ using System.Windows.Forms;
 
 [assembly:AssemblyTitle("Wisp")]
 [assembly:AssemblyProduct("Wisp")]
-[assembly:AssemblyDescription("A portable desktop of light and motion")]
+[assembly:AssemblyDescription("Reactive desktop effects for Windows")]
 [assembly:AssemblyCopyright("Copyright © 2026 @Matt-D333")]
-[assembly:AssemblyVersion("2.2.0.0")]
-[assembly:AssemblyFileVersion("2.2.0.0")]
-[assembly:AssemblyInformationalVersion("2.2.0")]
+[assembly:AssemblyVersion("2.2.1.0")]
+[assembly:AssemblyFileVersion("2.2.1.0")]
+[assembly:AssemblyInformationalVersion("2.2.1")]
 
 namespace WispDesktop
 {
@@ -46,7 +46,13 @@ namespace WispDesktop
 
         static Mutex OpenDesktop()
         {
-            if (!Welcome.Recognised(Welcome.SettingsPath))
+            if (Installation.Current == null)
+            {
+                MessageBox.Show("Windows could not open Wisp’s settings location. Desktop effects remain off.",
+                                "Wisp", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return null;
+            }
+            if (!Welcome.Recognised(Installation.Current.SettingsPath))
             {
                 using (var studio = new Studio())
                     return studio.ShowDialog() == DialogResult.OK ? studio.TakeLease() : null;
@@ -69,7 +75,7 @@ namespace WispDesktop
                 {
                     if (gate == null)
                         return;
-                    using (var app = new TrayApp(Welcome.SettingsPath))
+                    using (var app = new TrayApp(Installation.Current.SettingsPath))
                     {
                         if (app.Start())
                             Application.Run(app);

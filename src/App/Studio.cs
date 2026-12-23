@@ -573,7 +573,7 @@ namespace WispDesktop
                         "or right-click for Settings or Quit.",
                     "Start Wisp with " + Themes.Current.Name + "?", MessageBoxButtons.OKCancel,
                     MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-                if (!Accept(Welcome.SettingsPath, consent))
+                if (!Accept(Installation.Current.SettingsPath, consent))
                     return;
                 lease = gate;
                 gate = null;
@@ -584,8 +584,10 @@ namespace WispDesktop
             {
                 if (!(problem is IOException) && !(problem is UnauthorizedAccessException))
                     throw;
-                MessageBox.Show(this, "Unable to create Wisp.preferences.txt. Extract the ZIP into a new " +
-                                          "writable folder. Existing preferences have been left alone.",
+                string help = Installation.Current.Packaged
+                    ? "Windows could not save your settings. Check your available disk space and try again."
+                    : "Unable to create Wisp.preferences.txt. Extract the ZIP into a new writable folder.";
+                MessageBox.Show(this, help + " Existing preferences have been left alone.",
                                 "Wisp couldn’t start", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 FocusPage();
             }

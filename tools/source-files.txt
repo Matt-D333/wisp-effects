@@ -246,6 +246,7 @@ src/App/EffectGroups.cs
 src/App/EffectPreview.cs
 src/App/EffectSettings.cs
 src/App/Folio.cs
+src/App/Installation.cs
 src/App/NavigationPractice.cs
 src/App/Practice.cs
 src/App/PracticeEditor.cs
@@ -383,6 +384,7 @@ tests/FocusRulesChecks.cs
 tests/FrameTimes.cs
 tests/GestureClipChecks.cs
 tests/InputEffectsTests.cs
+tests/InstallationChecks.cs
 tests/InteractionChecks.cs
 tests/LayerChecks.cs
 tests/LetterTests.cs
