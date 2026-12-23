@@ -89,7 +89,7 @@
         <div class="brand"><svg><use href="#i-brand"/></svg>Wisp</div>
         <div class="project-links" role="group" aria-label="Get Wisp">
           <a id="github" href="https://github.com/Matt-D333/wisp-effects" target="_blank" rel="noopener noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
-          <a id="windows" href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.1.0/Wisp-2.1.0-win-x64.zip" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span title="Windows 11 x64 · Unsigned ZIP"><span class="download-word">Download for </span>Windows<span class="zip-word"> ZIP</span><span class="sr"> · Windows 11 x64, unsigned preview</span></span></a>
+          <a id="windows" href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.2.0/Wisp-2.2.0-win-x64.zip" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span title="Windows 11 x64 · Unsigned ZIP"><span class="download-word">Download for </span>Windows<span class="zip-word"> ZIP</span><span class="sr"> · Windows 11 x64, unsigned preview</span></span></a>
         </div>
       </div>
       <div class="play-bar">
@@ -118,7 +118,7 @@
     <section id="live" aria-labelledby="title">
       <div class="line title">
         <h2 id="title">Type and erase</h2>
-        <span class="eyebrow" id="liveLabel">Live typing</span>
+        <span class="eyebrow" id="liveLabel">Live</span>
         <div class="quickMix" id="liveSwatches" role="group" aria-label="Quick colours"></div>
         <button class="colours" type="button" aria-label="Magic colours" aria-haspopup="dialog" title="Magic colours"><i aria-hidden="true"></i><span>Colours</span></button>
         <button id="clear" disabled><svg><use href="#i-clear"/></svg>Clear</button>
@@ -135,7 +135,7 @@
       </div>
       <div id="practice" class="line">
         <p id="hint"><kbd>Backspace</kbd> turns letters to dust.</p>
-        <button id="discover" class="cta"><svg><use href="#i-magic"/></svg><span>Try charging</span><svg><use href="#i-next"/></svg></button>
+        <button id="discover" class="cta"><svg><use href="#i-magic"/></svg><span>Try charge &amp; release</span><svg><use href="#i-next"/></svg></button>
         <div id="casting" hidden>
           <div id="meter" role="meter" aria-label="Charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
           <span id="energy">Type to charge</span>
@@ -201,7 +201,7 @@
       <label>Colour strength <input id="vibrance" type="range" min="0" max="100" step="1" value="100" autocomplete="off"><output for="vibrance">100%</output></label>
     </div>
     <details id="paletteShelf">
-      <summary><span id="paletteLabel">My palettes</span> <small>This tab only</small></summary>
+      <summary><span id="paletteLabel">My palettes</span> <small>Until you reload</small></summary>
       <div id="paletteActions">
         <select id="myPalettes" aria-label="Saved palettes" autocomplete="off"></select>
         <button type="button" id="addPalette">Save as…</button>
@@ -217,7 +217,7 @@
       <p id="paletteHint" aria-live="polite"></p>
     </details>
     <label class="option"><input type="checkbox" id="keepMix" autocomplete="off"> Add colours to the link</label>
-    <p id="mixHint">Try the same numbers in Wisp for Windows.</p>
+    <p id="mixHint">Text and names stay in this tab.</p>
     <div class="end line">
       <button id="dismissColours" type="button">Cancel</button>
       <button id="applyColours" class="cta" type="button">Use colours</button>
@@ -225,15 +225,15 @@
   </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <div class="line title"><h2 id="settingsTitle">Effects &amp; sound</h2><button class="close" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
-    <fieldset><legend>Intensity</legend>
+    <fieldset><legend>Effect intensity</legend>
       <div id="intensity" class="switches" role="group" aria-label="Visual intensity">
         <button data-level="0" aria-pressed="false">Whisper</button>
         <button data-level="1" aria-pressed="true">Arcane</button>
         <button data-level="2" aria-pressed="false">Unleashed</button>
       </div>
     </fieldset>
-    <label class="option"><input type="checkbox" id="reduce" autocomplete="off"> Reduce motion</label>
-    <label class="option"><input type="checkbox" id="quick" checked> Quick charge in ten letters</label>
+    <label class="option"><input type="checkbox" id="reduce" autocomplete="off"> Reduce motion <small>Device setting</small></label>
+    <label class="option"><input type="checkbox" id="quick" checked> Full charge in 10 letters</label>
     <div class="volume line"><button id="listen" aria-pressed="false">Sound off</button>
       <input type="range" min="0" max="100" value="35" id="gain" aria-label="Volume">
       <output for="gain" id="percent">35%</output>
@@ -246,25 +246,25 @@
       </div>
     </fieldset>
     <p id="mixNote">Soft, airy keystrokes and a gentle release.</p>
-    <fieldset><legend>Extra sounds for replays</legend>
+    <fieldset class="extras"><legend>Extra sounds in Spellbook</legend>
       <label class="option"><input type="checkbox" id="pointerAudio"> Mouse and scroll</label>
       <label class="option"><input type="checkbox" id="shortcutAudio"> Keyboard shortcuts</label>
     </fieldset>
-    <div class="line end"><button class="close cta">Done</button></div>
+    <div class="line end"><span>Applies to this demo only</span><button class="close cta">Done</button></div>
   </dialog>
   <dialog id="about" aria-labelledby="aboutTitle">
     <div class="line title"><h2 id="aboutTitle">How it works</h2><button class="close" aria-label="Close guide"><svg><use href="#i-close"/></svg></button></div>
-    <h3>Write · interactive</h3>
-    <p>Type in the box, then try Backspace or Delete. Move with arrows, jump a word with Ctrl + arrows or select a few words. Movement stays silent and adds no charge. Enter starts a new line.</p>
-    <p>Pick a dot for a quick change, or open <strong>Colours</strong> to mix your own. Try <strong>Wildfire → Colours → Glacier</strong> for blue flames. <strong>My palettes</strong> keeps named mixes while this page stays open. For later, tick <strong>Add colours to the link</strong>, apply and name a bookmark.</p>
-    <h3>Charge &amp; release · interactive</h3>
-    <p>Build energy with a short burst of typing. Press Enter to release it, or Shift + Enter for a line break. Full charge lets you skip the build-up.</p>
-    <h3>Spellbook · prerecorded</h3>
-    <p>Choose a scene, then press Play. The Windows app rendered every clip with simulated input. Some contain flashes. The shortcuts shown describe the desktop effects. On the website, copy the address to share the scene. It opens with a blank editor and sound off.</p>
+    <h3>Write</h3>
+    <p>Type in the box. Try Backspace or Delete, select a word or move with the arrow keys. Enter starts a new line.</p>
+    <h3>Colours</h3>
+    <p>Try <strong>Wildfire → Colours → Glacier</strong> for blue flames. Reloading clears <strong>My palettes</strong>. To keep a mix, tick <strong>Add colours to the link</strong>, choose <strong>Use colours</strong> and bookmark the page.</p>
+    <h3>Charge &amp; release</h3>
+    <p>Type to light up the edges or choose <strong>Full charge</strong>. Press <kbd>Enter</kbd> to release the light. Use Shift + Enter for a new line.</p>
+    <h3>Spellbook</h3>
+    <p>Pick a scene and press <strong>Play</strong> to see a recording from Wisp for Windows. Some effects flash. Press <kbd>Esc</kbd> to stop.</p>
     <h3>Keyboard &amp; privacy</h3>
-    <p>Use Tab to move between controls, arrow keys within the theme or scene list, and Escape to stop. Only the box reacts to typing. Reload to clear it. Wisp sends no text or analytics. Use made-up text for the demo.</p>
-    <p class="credit">Wisp by @Matt-D333 · GPL-3.0-only</p>
-    <div class="line end"><button class="close cta">Got it</button></div>
+    <p>Tab moves between controls. Arrows switch themes or scenes. Try made-up text. Your words stay in the box and never appear in shared links. Wisp sends no analytics.</p>
+    <div class="line end"><span class="credit">Wisp by @Matt-D333 · GPL-3.0-only</span><button class="close cta">Got it</button></div>
   </dialog>
 </body>
 </html>
