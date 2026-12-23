@@ -25,9 +25,17 @@
   </picture>
 </p>
 
+### Choose your colours
+
+<p align="center">
+  <a href="https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100"><img src="docs/showcase/Wildfire-colours.jpg" width="100%" alt="Try blue flames in the browser. Wildfire in three palettes, from orange Original to blue Glacier and pink Orchid."></a>
+</p>
+
+Click the flames to type in blue fire. Every theme has six presets. Open **Colours** to mix your own.
+
 ### Get started on Windows
 
-The download is **2.1.0**. The new colours, saved palettes, Wildfire artwork and matching cursors are coming in 2.2.0.
+The download is **2.1.0**. Try colours in the browser now. Saved palettes, Wildfire cursors and Yuletide are coming to Windows in **2.2.0**.
 
 1. Right-click the ZIP in **Downloads** and choose **Extract All**.
 2. Open the **Wisp** folder. Double-click **Wisp.exe** to try all six themes, including Monsoon.
@@ -46,11 +54,11 @@ Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pa
 
 In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+Right in Notepad. New profiles have it on by default. Turn it off in **Settings → Effects → Typing magic → Caret movement**.
 
-Open **Colours** in any theme to change its glow. Try Frost in Magic or Glacier in Wildfire. **Save as…** gives your mix a name. [Keep a palette or share its colours](docs/THEMES.md#colours-and-saved-palettes).
+In **2.2.0**, right-click the star and choose **Colours**. Try Frost in Magic or Glacier in Wildfire. **Save as…** gives your mix a name. [Keep a palette or share its colours](docs/THEMES.md#colours-and-saved-palettes).
 
 [Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
-The optional cursor ZIP includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to try both sets. Windows keeps your current pointers until you change them in Mouse Properties.
+The optional 2.2.0 cursor ZIP includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to try both sets. Windows keeps your current pointers until you change them in Mouse Properties.
 
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
 

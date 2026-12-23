@@ -24,7 +24,7 @@ Open **Colours** in any theme. Pick one of six starting looks, then move the two
 
 ### On Windows
 
-1. In **Settings**, choose your theme and open **Colours**.
+1. In **2.2.0**, right-click the star by the clock and choose **Colours**. You can also open it next to the theme in **Settings** or below the practice area in **Theme studio**.
 2. When you like a mix, choose **Save as…**, give it a name and select **Add**. Try another mix and save that one too.
 3. Pick the one you want under **My palettes** and choose **Use colours**. In **Theme studio**, also confirm with **Use this theme** or **Start Wisp**.
 
@@ -34,7 +34,7 @@ To carry your settings into a new release, follow **Settings → Workspace → K
 
 ### In the playground
 
-Open **Colours** (the coloured dot on small screens). Expand **My palettes** to name a mix for this visit. Choose **Use colours** to apply it. The list lasts until you leave or reload the page.
+Open **Colours** above the writing box or replay. On a larger screen you can also click a dot to try that preset immediately. Use the arrow keys to step between dots. Expand **My palettes** to name a mix for this visit. Choose **Use colours** to apply it. The list lasts until you leave or reload the page.
 
 For later, tick **Add colours to the link**, choose **Use colours** and bookmark the result. The link contains the three colour values. Your name for the mix stays private. Try [Magic in Frost](https://matt-d333.github.io/wisp-effects/#write/magic?colours=218-175-100), [Wildfire in Glacier](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100) or [Kaleidoscope in Flare](https://matt-d333.github.io/wisp-effects/#charge/kaleidoscope?colours=327-51-100). Enter the same three values in the Windows editor to match a mix.
 

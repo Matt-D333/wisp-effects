@@ -4,7 +4,8 @@ Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
   Try the arrows, Ctrl+Right and Shift+Left. Select a few words.
   Pick a different theme to see the same words in a new light.
-  Open Colours in any theme. My palettes keeps names for this visit.
+  Open Colours above the writing box or choose a preset dot on a larger
+  screen. My palettes keeps names for this visit.
   To keep a mix for later, tick Add colours to the link, choose
   Use colours and bookmark the page.
   Try Charge & release, or explore all 65 replays in Spellbook.
@@ -53,7 +54,8 @@ Inside Settings
   Workspace        See saved app rules and how to keep your settings.
 
 Colours and saved palettes
-  Choose a theme and open Colours. Try Frost in Magic, Flare in
+  Right-click the tray star and choose Colours. You can also open it
+  in Settings and Theme studio. Try Frost in Magic, Flare in
   Kaleidoscope or Glacier in Wildfire. Adjust the sliders to taste.
   Choose Save as…, give the mix a name and select Add. Try another.
   Pick your favourite under My palettes and choose Use colours.
