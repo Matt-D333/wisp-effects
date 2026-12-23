@@ -17,7 +17,7 @@ Theme                                File
 ----------------------------------   ------------------
 Magic · Aster, still                 Magic.cur
 Magic · Aster, animated              Arrow.ani
-Fiery Warlord · Ember blade          Warlord.cur
+Wildfire · Ember blade          Warlord.cur
 Matrix Glitch · Phosphor sight       Glitch.cur
 Blossom · Petal quill                Blossom.cur
 Kaleidoscope · Prism nib             Kaleidoscope.cur

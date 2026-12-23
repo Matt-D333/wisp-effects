@@ -205,7 +205,7 @@ function landscape(id, size) {
     }
     flecks(tile ? 60 : 290, [ "#ffd482", "#b29bff", "#ffffff" ], H * .61);
   }
-  function forge() {
+  function wildfire() {
     if (tile) {
       rect(0, 0, W, H, gradient(0, 0, W, H, "#110c1c", "#361019", "#45120d", "#310e0d"));
       glow(c, 228, 65, 91, "#e52902", .78);
@@ -237,40 +237,58 @@ function landscape(id, size) {
       line(c, x - .36 * r, y + r, x + .61 * r, y - r, r * .53, j % 3 ? "#ff9139" : "#fff7a0", s * .94);
     }
     if (!tile) return;
+    // A crown of translucent folds. Build the silhouette from the outside
+    // in, leaving dark gaps between the rising sheets of fire.
     c.save();
-    c.translate(223, 55);
-    c.rotate(.53);
-    for (let j = 0; j < 6; j++) glow(c, 0, j * 11 - 38, 20, "#ff7804", .65);
-    const blade = gradient(-6, 0, 6, 0, "#fff0ce", "#fff7c0", "#ffbe50", "#97351a", "#45181a", "#ffe484");
-    path(blade, 0, -55, 6, -35, 5, 18, -5, 18, -6, -35);
-    path("#fff3c3", 0, -54, .2, 12, -3, 5, -3, -27);
-    line(c, 0, -49, 0, 15, .96, "#fc6409", 1);
-    for (let j = 0; j < 5; j++) {
-      const y = j * 7 - 27;
-      line(c, 1, y, 3, y - 2, .68, "#fff879", 1);
-      line(c, 3, y - 2, 2, y + 3, .46, "#fff7d9", .92);
+    c.translate(221, 91);
+    glow(c, 1, -24, 67, "#eb2601", .67);
+    glow(c, 1, -27, 38, "#ff7a02", .74);
+    function plume(x, y, h, w, lean, turn, alpha) {
+      const flow = (u, side) => {
+        const spiral = sin(u * 7.7 + turn) + .39 * sin(u * 13 - turn * 1.6);
+        const bend = w * spiral * u * 1.24 + lean * u;
+        return x + bend + w * side * pow(max(0, 1 - u), .84) * (.91 + .17 * cos(10 * u + turn));
+      };
+      for (let layer = 0; layer < 4; layer++) {
+        const reach = [1, .89, .72, .41][layer], width = [1, .8, .46, .25][layer];
+        const red = ["#e42201", "#ff4300", "#ff9a08", "#fff8a9"][layer];
+        const hot = ["#fd4101", "#ff9e14", "#fff4a8", "#fffef6"][layer];
+        c.beginPath();
+        for (const sign of [1, -1])
+          for (let i = 0; i <= 68; i++) {
+            const v = sign > 0 ? i / 68 : 1 - i / 68, u = v * reach;
+            const edge = sign * width * sin(pow(v, .53) * PI) * (1 + .07 * sin(33 * v + turn));
+            c.lineTo(flow(u, edge + .14 * layer * v), y - h * u);
+          }
+        c.closePath();
+        fill(gradient(x, y, x, y - h * reach, hot, hot, red, red + "39"), alpha);
+      }
+      for (let i = 0; i < 13; i++) {
+        const sign = range(-1, 1), start = random() * .37;
+        const end = min(.97, start + range(.16, .84));
+        c.beginPath();
+        for (let j = 0; j <= 37; j++) {
+          const u = start + (end - start) * j / 37;
+          c.lineTo(flow(u, sign + sin(12 * u + i) * .09), y - h * u);
+        }
+        c.lineWidth = range(.22, .85);
+        c.strokeStyle = i % 3 ? "#fffdad" : "#ff4617";
+        c.globalAlpha = range(.21, .83) * alpha;
+        c.stroke();
+      }
     }
-    for (const sign of [1, -1]) {
-      c.save();
-      c.scale(sign, 1);
-      path(
-          gradient(0, 8, 0, 24, "#ffec97", "#e68a28", "#7b2810", "#ffd471"), 0, 14, 15, 14, 24, 6, 20, 18,
-          10, 21, 0, 20);
-      path("#421319", 4, 15, 16, 15, 22, 10, 16, 17, 6, 18);
-      line(c, 3, 15, 18, 15, .65, "#fffddc", .89);
-      c.restore();
-    }
-    rect(-2.8, 20, 5.6, 19, "#250f16");
-    for (let i = 0; i < 5; i++) line(c, -2.8, 22 + i * 3.4, 2.8, 20 + i * 3.4, 1.45, "#e68e30", 1);
-    for (const y of [17, 39]) {
-      const r = y == 17 ? 7 : 4.7;
-      path("#ffec96", 0, y - r, r, y, 0, y + r, -r, y);
-      path("#a4220a", 0, y - r * .75, r * .75, y, 0, y + r * .75, -r * .75, y);
-      shimmer(0, y, 3, "#ffdf61", 1);
+    plume(-5, -3, 66, 18, 15, .2, .71);
+    plume(6, -5, 56, 21, 18, 1, .82);
+    plume(-8, -2, 58, 15, -17, 2.4, .89);
+    plume(6, -3, 84, 15, -3, .42, .99);
+    plume(5, 0, 53, 12, -8, 4.6, 1);
+    plume(-4, -1, 38, 11, 14, 2.4, .93);
+    for (let j = 0; j < 45; j++) {
+      const x = range(-41, 41), y = range(-77, 1), k = range(.36, 1.36);
+      glow(c, x, y, k * 2.7, "#ff5200", .86);
+      line(c, x, y, x + k, y - k * 2.2, k * .61, j % 4 ? "#ffb14d" : "#fffccb", .82);
     }
     c.restore();
-    shimmer(243, 19, 5.6, "#fff6a7", 1);
-    shimmer(195, 67, 4.6, "#ffb65c", 1);
   }
 
   function resync() {
@@ -505,6 +523,6 @@ function landscape(id, size) {
       c.globalCompositeOperation = "source-over";
     }
   }
-  ({magic : nebula, warlord : forge, glitch : resync, blossom : orchard, kaleidoscope})[id]();
+  ({magic : nebula, warlord : wildfire, glitch : resync, blossom : orchard, kaleidoscope})[id]();
   return canvas;
 }

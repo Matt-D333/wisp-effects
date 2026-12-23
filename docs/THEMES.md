@@ -9,7 +9,7 @@ The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Mon
 | Try a theme | Watch for | Windows artwork | Browser brush |
 | --- | --- | --- | --- |
 | [Magic](https://matt-d333.github.io/wisp-effects/#write/magic) | A glint of gold on the letter. Violet threads unwind at the edges. | `src/Themes/Magic/` | [magic.js](play/themes/magic.js) |
-| [Fiery Warlord](https://matt-d333.github.io/wisp-effects/#write/warlord) | Heat climbs the frame. Embers fly as you type and cool as you erase. | `src/Themes/Warlord/` | [warlord.js](play/themes/warlord.js) |
+| [Wildfire](https://matt-d333.github.io/wisp-effects/#write/warlord) | Heat climbs the frame. Embers fly as you type and cool as you erase. | `src/Themes/Warlord/` | [warlord.js](play/themes/warlord.js) |
 | [Matrix Glitch](https://matt-d333.github.io/wisp-effects/#write/glitch) | Fine tracks and broken signals resolve into a pulse of green. | `src/Themes/Glitch/` | [glitch.js](play/themes/glitch.js) |
 | [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
 | [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | `src/Themes/Kaleidoscope/` | [kaleidoscope.js](play/themes/kaleidoscope.js) |
@@ -52,7 +52,7 @@ Each image opens the corresponding replay. Wisp reacts to **Ctrl+S** while your 
 
 <p align="center">
   <a href="https://matt-d333.github.io/wisp-effects/#book/magic/seal"><img src="showcase/magic.png" width="18%" alt="Magic · A golden seal held in a violet thread"></a>
-  <a href="https://matt-d333.github.io/wisp-effects/#book/warlord/seal"><img src="showcase/warlord.png" width="18%" alt="Fiery Warlord · A die stamp in hot iron"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/warlord/seal"><img src="showcase/warlord.png" width="18%" alt="Wildfire · A crown of fire and flying sparks"></a>
   <a href="https://matt-d333.github.io/wisp-effects/#book/glitch/seal"><img src="showcase/glitch.png" width="18%" alt="Matrix Glitch · A circuit locks into place"></a>
   <a href="https://matt-d333.github.io/wisp-effects/#book/blossom/seal"><img src="showcase/blossom.png" width="18%" alt="Blossom · A pressed flower opens between gold leaves"></a>
   <a href="https://matt-d333.github.io/wisp-effects/#book/kaleidoscope/seal"><img src="showcase/kaleidoscope.png" width="18%" alt="Kaleidoscope · A ribbon folds into a luminous knot"></a>

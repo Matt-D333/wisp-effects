@@ -482,7 +482,7 @@
       ];
       const choices = {
         Magic: ["Magic", "Aster", "A still version of the animated Moonsteel wand. Aim with the needle tip."],
-        Warlord: ["Fiery Warlord", "Ember blade", "A seam of molten gold runs through dark steel. Aim with the tip."],
+        Warlord: ["Wildfire", "Ember blade", "A seam of molten gold runs through dark steel. Aim with the tip."],
         Glitch: ["Matrix Glitch", "Phosphor sight", "Four broken arcs frame the exact centre. Aim with the bright dot."],
         Blossom: ["Blossom", "Petal quill", "A single cherry petal balanced on sage leaves. Aim with the gold nib."],
         Kaleidoscope: ["Kaleidoscope", "Prism nib", "Amber and violet reflections fold inside a glass pen. Aim with the fine tip."],

@@ -160,9 +160,9 @@ window.Wisp = { catalog: {
     ]
   },
   "warlord": {
-    "title": "Fiery Warlord",
-    "motto": "Stoke the forge.",
-    "release": "Forge burst",
+    "title": "Wildfire",
+    "motto": "Feed the flame.",
+    "release": "Firestorm",
     "gains": [
       1.08,
       1.0,
@@ -179,7 +179,7 @@ window.Wisp = { catalog: {
         "name": "Type and erase",
         "caption": "Ignition",
         "trigger": "Type, Backspace or Delete",
-        "note": "A pinpoint of heat catches beside the caret. Deleting leaves a breath of smoke.",
+        "note": "A flame catches on each new letter. Erasing scatters embers and leaves a curl of smoke.",
         "width": 552,
         "height": 372
       },
@@ -188,9 +188,9 @@ window.Wisp = { catalog: {
         "scene": 7,
         "frames": 331,
         "name": "Text selection",
-        "caption": "Hot wire",
+        "caption": "Fireline",
         "trigger": "Drag across text",
-        "note": "A smouldering hairline follows the exposed borders of a selection.",
+        "note": "A spark races along the selection. Small flames trace its upper edge.",
         "width": 436,
         "height": 204
       },
@@ -199,7 +199,7 @@ window.Wisp = { catalog: {
         "scene": 2,
         "frames": 225,
         "name": "Charge and release",
-        "caption": "Forge burst",
+        "caption": "Firestorm",
         "trigger": "Type, then press Enter",
         "note": "Sustain a flame. Press Enter to fold the fire inward and send the embers rising.",
         "width": 508,
@@ -210,9 +210,9 @@ window.Wisp = { catalog: {
         "scene": 1,
         "frames": 176,
         "name": "Pointer trail",
-        "caption": "Banked coals",
+        "caption": "Fireflies",
         "trigger": "Move the mouse",
-        "note": "Sparks cool behind the pointer. The bronze panel shows example readings.",
+        "note": "Sparks cool in the wake of the pointer. The panel shows sample readings.",
         "width": 476,
         "height": 384
       },
@@ -221,9 +221,9 @@ window.Wisp = { catalog: {
         "scene": 0,
         "frames": 181,
         "name": "Clicks",
-        "caption": "Struck flint",
+        "caption": "Flash fire",
         "trigger": "Left click",
-        "note": "A spark catches. Steel, embers and molten cracks flash at the pointer.",
+        "note": "A click throws sparks and fans a flame. Try all six variations.",
         "width": 512,
         "height": 376
       },
@@ -234,7 +234,7 @@ window.Wisp = { catalog: {
         "name": "Drag trail",
         "caption": "Ember trail",
         "trigger": "Hold and move",
-        "note": "The ember fades to charcoal along the oldest part of your path.",
+        "note": "A strand of fire follows your drag. Embers lift as the trail cools.",
         "width": 568,
         "height": 308
       },
@@ -256,7 +256,7 @@ window.Wisp = { catalog: {
         "name": "Cross displays",
         "caption": "Fire bridge",
         "trigger": "Cross displays",
-        "note": "A hot coal passes through a seam in the fire.",
+        "note": "A flame leaps through a burning seam between screens.",
         "width": 508,
         "height": 380
       },
@@ -265,9 +265,9 @@ window.Wisp = { catalog: {
         "scene": 8,
         "frames": 112,
         "name": "Copy and paste",
-        "caption": "Live coal",
+        "caption": "Catch fire",
         "trigger": "Ctrl+C and Ctrl+V",
-        "note": "Copy forms a coal. Paste feeds it air. Wisp never reads the clipboard.",
+        "note": "Copy draws sparks into a flame. Paste scatters them. Wisp never reads the clipboard.",
         "width": 600,
         "height": 420
       },
@@ -278,7 +278,7 @@ window.Wisp = { catalog: {
         "name": "Undo",
         "caption": "Rekindle",
         "trigger": "Ctrl+Z",
-        "note": "The sparks retrace their arc back into the coal.",
+        "note": "Scattered embers fly back together and reignite.",
         "width": 340,
         "height": 248
       },
@@ -287,9 +287,9 @@ window.Wisp = { catalog: {
         "scene": 10,
         "frames": 61,
         "name": "Save",
-        "caption": "Die stamp",
+        "caption": "Fire crown",
         "trigger": "Ctrl+S",
-        "note": "Ctrl+S strikes warm bronze. Check the app itself to confirm the save.",
+        "note": "Two waves of fire race out on Ctrl+S. Check the app itself to confirm the save.",
         "width": 356,
         "height": 276
       },
@@ -309,9 +309,9 @@ window.Wisp = { catalog: {
         "scene": 3,
         "frames": 138,
         "name": "Taskbar artwork",
-        "caption": "Bronze wings",
+        "caption": "Hearth",
         "trigger": "Look along the taskbar",
-        "note": "A bronze visor spreads its wings between the icons.",
+        "note": "A small flame flickers between the taskbar icons.",
         "width": 528,
         "height": 308
       }

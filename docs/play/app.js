@@ -16,7 +16,7 @@
   const sparks = [];
   const erasures = {
     magic : "turns letters to dust.",
-    warlord : "lifts a wisp of smoke.",
+    warlord : "scatters embers and smoke.",
     glitch : "scatters pixels.",
     blossom : "folds the petals away.",
     kaleidoscope : "scatters tiny shards of glass."

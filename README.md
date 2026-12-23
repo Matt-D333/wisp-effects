@@ -21,7 +21,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 640px), (min-width: 768px) and (max-width: 919px)" srcset="docs/showcase/Themes-mobile.jpg">
-    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five browser themes. Magic glows with moonlight, Fiery Warlord scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
+    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five browser themes. Magic glows with moonlight, Wildfire scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
   </picture>
 </p>
 
