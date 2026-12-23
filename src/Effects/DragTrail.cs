@@ -160,7 +160,7 @@ namespace WispDesktop
             return Rectangle.FromLTRB(l - pad, t - pad, r + pad + 1, b + pad + 1);
         }
 
-        internal void Paint(Graphics g, double now)
+        internal void Paint(Graphics g, double now, ThemeDesign design = null)
         {
             if (!Active)
                 return;
@@ -173,7 +173,7 @@ namespace WispDesktop
             if (strength < .002)
                 return;
             float s = unit * (quiet ? .84f : 1);
-            using (var marks = new Marks(g))
+            using (var marks = new Marks(g, design))
             {
                 // Stable phase is based on distance travelled so bends stay put when the
                 // pointer moves. Interpolate sparse samples for a fast sweep.

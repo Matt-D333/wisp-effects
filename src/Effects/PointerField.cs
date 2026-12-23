@@ -231,7 +231,7 @@ namespace WispDesktop
         readonly PointF[] veil = new PointF[22];
         readonly PointF[] lace = new PointF[22];
 
-        void Wake(Graphics g, double now)
+        void Wake(Graphics g, double now, ThemeDesign design)
         {
             int n = 0;
             float unit = 1;
@@ -277,32 +277,33 @@ namespace WispDesktop
                 {
                     double heat = strength * (1 - (i - .5) / n);
                     p.Width = unit * (float)(3 + 4 * heat);
-                    p.Color = Themes.Current.Design.PaintColour(Color.FromArgb((int)(42 * heat), 116, 48, 255));
+                    p.Color = design.PaintColour(Color.FromArgb((int)(42 * heat), 116, 48, 255));
                     g.DrawLine(p, spine[i], spine[i - 1]);
                     p.Width = unit * (float)(.57 + .85 * heat);
-                    p.Color = Themes.Current.Design.PaintColour(Color.FromArgb((int)(176 * heat), 201, 160, 255));
+                    p.Color = design.PaintColour(Color.FromArgb((int)(176 * heat), 201, 160, 255));
                     g.DrawLine(p, veil[i], veil[i - 1]);
                     p.Width = unit * .68f;
-                    p.Color = Themes.Current.Design.PaintColour(Color.FromArgb((int)(151 * heat), 120, 229, 255));
+                    p.Color = design.PaintColour(Color.FromArgb((int)(151 * heat), 120, 229, 255));
                     g.DrawLine(p, lace[i], lace[i - 1]);
                 }
             }
             g.SmoothingMode = original;
         }
 
-        internal void Paint(Graphics g, double now)
+        internal void Paint(Graphics g, double now, ThemeDesign design = null)
         {
-            if (Themes.Current.Design.Vectors == null)
-                Wake(g, now);
+            design = design ?? Themes.Current.Design;
+            if (design.Vectors == null)
+                Wake(g, now, design);
             for (int j = 0; j < circles.Length; j++)
             {
                 var c = circles[j];
                 if (c.s <= 0)
                     continue;
                 EffectBrush.DrawClick(g, c.x, c.y, c.s, (float)((now - c.born) / EffectBrush.ClickLife), c.subtle, c.choice,
-                           c.Opacity(now));
+                           c.Opacity(now), design);
             }
-            using (var marks = Themes.Current.Design.Vectors == null ? null : new Marks(g)) for (int j = 0; j < motes.Length; j++)
+            using (var marks = design.Vectors == null ? null : new Marks(g, design)) for (int j = 0; j < motes.Length; j++)
             {
                 var p = motes[j];
                 if (p.life <= 0)
@@ -320,10 +321,10 @@ namespace WispDesktop
                     marks.Wake(x, y, p.ax, p.ay, p.s, p.kind, p.reverse ? 1 - progress : progress, p.quiet);
                     continue;
                 }
-                var im = fx.Spark(p.kind, p.s, (float)progress);
+                var im = fx.Spark(p.kind, p.s, (float)progress, design.Tint);
                 g.DrawImageUnscaled(im, x - im.Width / 2, y - im.Height / 2);
             }
-            dragTrail.Paint(g, now);
+            dragTrail.Paint(g, now, design);
         }
 
         public void Dispose()

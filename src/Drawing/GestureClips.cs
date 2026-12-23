@@ -177,7 +177,7 @@ namespace WispDesktop
 
         // Spans outside the cropped region are transparent. The transparent
         // gutter around the crop also protects filtering at 100% and 125% DPI.
-        internal void Unpack(Clip clip, Frame f, bool flipX = false, bool flipY = false)
+        internal void Unpack(Clip clip, Frame f, bool flipX = false, bool flipY = false, ThemeDesign design = null)
         {
             Stream stream = reader.BaseStream;
             stream.Position = f.offset;
@@ -191,7 +191,7 @@ namespace WispDesktop
             }
             Buffer.BlockCopy(input, 0, spans, 0, read);
             Array.Clear(pixels, 0, (f.h + 1 < Side ? f.h + 1 : Side) * Side);
-            int[] palette = clip.Palette(Themes.Current.Design.Tint);
+            int[] palette = clip.Palette((design ?? Themes.Current.Design).Tint);
             int pos = 0, length = read / 2;
             for (int y = 0; y < f.h; y++)
             {
@@ -274,12 +274,13 @@ namespace WispDesktop
                               float dpi, bool subtle)
         {
             var c = library[(int)kind];
-            if (Themes.Current.Design.Vectors != null)
+            var design = Themes.Current.Design;
+            if (design.Vectors != null)
             {
                 float scale = dpi * (subtle ? .78f : 1);
                 var area = Marks.Bounds(kind, center, scale, dir);
                 double t = frame / (double)Math.Max(1, c.sequence.Length - 1);
-                Marks.Gesture(panel.Begin(area), kind, t, center.X, center.Y, scale, 1, dir, reflect);
+                Marks.Gesture(panel.Begin(area), kind, t, center.X, center.Y, scale, 1, dir, reflect, design: design);
                 panel.Present(area, subtle ? (byte)145 : (byte)255);
                 return panel.Displayed;
             }
@@ -293,12 +294,12 @@ namespace WispDesktop
             var r = Place(Rotate(c, f, angle, reflect), center, dpi * (subtle ? .78f : 1) / 1.5f);
             if ((angle & 1) == 0 && r.Width == f.w && r.Height == f.h)
             {
-                Unpack(c, f, reflect ^ (angle == 2), angle == 2);
+                Unpack(c, f, reflect ^ (angle == 2), angle == 2, design);
                 panel.Upload(r, pixels, Side);
             }
             else
             {
-                Unpack(c, f);
+                Unpack(c, f, design: design);
                 DrawTile(panel.Begin(r), r, f, angle, reflect);
             }
             panel.Present(r, subtle ? (byte)145 : (byte)255);
@@ -308,13 +309,15 @@ namespace WispDesktop
         // Composite a frame into an existing effect. Keep the complete design's
         // origin constant as its transparent gutters grow and shrink each frame.
         internal static void Paint(Graphics g, GestureKind kind, double u, float x, float y, float scale,
-                                   float opacity = 1, float stretch = 1)
+                                   float opacity = 1, float stretch = 1, ThemeDesign design = null)
         {
             if (u < 0 || u > 1 || opacity < .004f || scale <= 0)
                 return;
-            if (Themes.Current.Design.Vectors != null)
+            // A frame keeps the design that selected its renderer, even if the theme changes.
+            design = design ?? Themes.Current.Design;
+            if (design.Vectors != null)
             {
-                Marks.Gesture(g, kind, u, x, y, scale, opacity, 0, false, stretch);
+                Marks.Gesture(g, kind, u, x, y, scale, opacity, 0, false, stretch, design);
                 return;
             }
             var art = Shared;
@@ -322,7 +325,7 @@ namespace WispDesktop
             var frame = clip.sequence[art.Nearest(kind, u)];
             if (frame.size == 0)
                 return;
-            art.Unpack(clip, frame);
+            art.Unpack(clip, frame, design: design);
             float factor = scale / 1.5f;
             var dest = new RectangleF(x + (frame.x - clip.width / 2) * factor * stretch,
                                       y + (frame.y - clip.height / 2) * factor, frame.w * factor * stretch,
