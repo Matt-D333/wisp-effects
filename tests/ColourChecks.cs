@@ -187,6 +187,7 @@ namespace WispDesktop
                                 !app.caretMovement.Checked && app.options.Mode == 2 && app.options.Volume == 17,
                                 "upgrade changed unrelated settings");
                     app.options.SetTheme(fire.Id);
+                    SettingsLifetime(app);
                     ColourPanel(app, folder);
                     app.PauseFor(0, DateTime.UtcNow);
                     app.RestoreDefaults();
