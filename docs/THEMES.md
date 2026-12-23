@@ -26,7 +26,7 @@ Open **Colours** in any theme. Pick one of six starting looks, then move the two
 
 ### On Windows
 
-1. In **2.2.0**, right-click the star by the clock and choose **Colours**. You can also open it next to the theme in **Settings** or below the practice area in **Theme studio**.
+1. Right-click the star by the clock and choose **Colours**. You can also open it next to the theme in **Settings** or below the practice area in **Theme studio**.
 2. When you like a mix, choose **Save as…**, give it a name and select **Add**. Try another mix and save that one too.
 3. Pick the one you want under **My palettes** and choose **Use colours**. In **Theme studio**, also confirm with **Use this theme** or **Start Wisp**.
 
