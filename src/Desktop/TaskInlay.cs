@@ -149,7 +149,7 @@ namespace WispDesktop
         readonly List<View> views = new List<View>();
         Survey pending;
         List<Target> bars;
-        double due, checkedAt, expires;
+        double due, checkedAt, expires, holdUntil;
         IntPtr last;
         bool active;
 
@@ -230,8 +230,36 @@ namespace WispDesktop
             return false;
         }
 
+        // Keep only the existing artwork across a short foreground gap. Repeated
+        // gaps cannot renew the deadline, draw new frames or start a shell survey.
+        internal void Hold(double now)
+        {
+            if (!active)
+                return;
+            if (holdUntil == 0)
+                holdUntil = now + .35;
+            if (now >= holdUntil || now >= expires)
+            {
+                Step(now, false, false);
+                return;
+            }
+            foreach (var view in views)
+            {
+                var t = view.drawn;
+                if (view.layer.Displayed && (t == null || !Visible(t, Native.GetForegroundWindow())))
+                    view.layer.Hide();
+            }
+        }
+
+        static bool Visible(Target t, IntPtr front)
+        {
+            return !Native.Fullscreen(front, Native.MonitorFromWindow(t.handle, 0)) && Exposed(t);
+        }
+
         internal void Step(double now, bool enabled, bool subtle)
         {
+            if (holdUntil != 0)
+                holdUntil = checkedAt = 0;
             if (!enabled)
             {
                 if (active)
@@ -279,7 +307,7 @@ namespace WispDesktop
                         due = 0;
                         continue;
                     }
-                    if (Native.Fullscreen(front, Native.MonitorFromWindow(t.handle, 0)) || !Exposed(t))
+                    if (!Visible(t, front))
                         continue;
                     while (views.Count <= j)
                         views.Add(new View(views.Count));
