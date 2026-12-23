@@ -224,6 +224,7 @@ docs/showcase/Studio.png
 docs/showcase/Themes-mobile.jpg
 docs/showcase/Themes.jpg
 docs/showcase/Try.svg
+docs/showcase/Wildfire-colours.jpg
 docs/showcase/Wildfire.png
 docs/showcase/Wisp-card.jpg
 docs/showcase/Wisp-motion.webp

@@ -14,6 +14,14 @@ namespace WispDesktop
         internal static readonly Color Text = Color.FromArgb(237, 237, 249);
         internal static readonly Color Panel = Color.FromArgb(33, 37, 51);
 
+        internal static Color Swatch(int angle, int strength)
+        {
+            int rgb = ColourRecipe.Hue(angle);
+            return Color.FromArgb(150 + ((rgb >> 16) - 150) * strength / 100,
+                                  150 + (((rgb >> 8) & 255) - 150) * strength / 100,
+                                  150 + ((rgb & 255) - 150) * strength / 100);
+        }
+
         internal static GraphicsPath Frame(Size size, float radius, float inset)
         {
             var outline = new GraphicsPath();
@@ -112,7 +120,7 @@ namespace WispDesktop
     internal sealed class StudioButton : Button
     {
         bool hover;
-        internal bool Primary, Selected;
+        internal bool Primary, Selected, ShowSwatch;
 
         internal StudioButton()
         {
@@ -152,7 +160,7 @@ namespace WispDesktop
             Color text = !Enabled ? Color.FromArgb(151, 156, 177)
                          : Primary ? StudioArt.Paper
                          : Selected ? accent : StudioArt.Text;
-            Color line = Enabled && (Primary || Selected) ? accent
+            Color line = Enabled && (Primary || Selected || ShowSwatch) ? accent
                          : hot ? Color.FromArgb(106, 114, 142) : Color.FromArgb(56, 62, 82);
             g.Clear(Parent == null ? StudioArt.Paper : Parent.BackColor);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -161,7 +169,7 @@ namespace WispDesktop
             using (var rim = new Pen(line, unit))
             {
                 g.FillPath(fill, shape);
-                if (Selected || hot)
+                if (Selected || hot || (Enabled && ShowSwatch))
                     using (var glow = new SolidBrush(Color.FromArgb(hot ? 38 : 19,
                                                                     Primary ? Color.White : accent)))
                         g.FillPath(glow, shape);
@@ -170,10 +178,31 @@ namespace WispDesktop
             var bounds = ClientRectangle;
             if (down)
                 bounds.Offset(0, 1);
-            TextRenderer.DrawText(g, Text, Font, bounds, text,
-                                  TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                                      TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
-                                      TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            const TextFormatFlags flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                                          TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
+                                          TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+            var choice = ShowSwatch && Enabled ? Themes.Current.Design.Colours : null;
+            if (choice != null)
+            {
+                int width = TextRenderer.MeasureText(g, Text, Font, new Size(int.MaxValue, int.MaxValue),
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
+                int size = (int)Math.Round(15 * unit), gap = (int)Math.Round(6 * unit);
+                int pad = (bounds.Width - size - gap - width) / 2;
+                // Keep the full label when Windows scales text independently.
+                if (pad >= 4 * unit && bounds.Height >= size)
+                {
+                    var chip = new Rectangle(pad, bounds.Y + (bounds.Height - size) / 2, size, size);
+                    using (var ramp = new LinearGradientBrush(chip,
+                        StudioArt.Swatch(choice.BaseHue, choice.Strength),
+                        StudioArt.Swatch(choice.TipHue, choice.Strength), 25f))
+                        g.FillEllipse(ramp, chip);
+                    using (var outline = new Pen(Color.FromArgb(125, Color.White), unit))
+                        g.DrawEllipse(outline, chip);
+                    bounds.X += size + gap;
+                    bounds.Width -= size + gap;
+                }
+            }
+            TextRenderer.DrawText(g, Text, Font, bounds, text, flags);
             if (Focused && ShowFocusCues)
                 ControlPaint.DrawFocusRectangle(g, Rectangle.Inflate(ClientRectangle, -5, -5), text, face);
         }

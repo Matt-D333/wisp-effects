@@ -90,6 +90,10 @@ namespace WispDesktop
                 panel.Show();
                 panel.ShowPage(SettingsTab.Practice);
                 ColourCheck(panel.Colours.Visible && !panel.Colours.Enabled, "paused editor");
+                ColourCheck(((StudioButton)panel.Colours).ShowSwatch, "missing palette sample");
+                var link = app.menu.Items.Cast<ToolStripItem>().Single(item => item.Text == "Colours…");
+                link.PerformClick();
+                ColourCheck(app.controls == null && app.pause.Checked, "tray opened a paused editor");
                 app.pause.Checked = false;
                 panel.UpdateView();
                 ColourCheck(panel.Colours.Enabled, "editor stayed disabled");

@@ -60,6 +60,27 @@
       $("swatches").append(button);
       return button;
     });
+    function resumeTyping(clicked) {
+      if (clicked && !$("live").hidden && matchMedia("(pointer:fine)").matches)
+        $("writing").focus({preventScroll:true});
+    }
+    // Try a preset in place, without stopping a replay or clearing the charge.
+    // Custom values and sharing still use the explicit dialog controls.
+    const strips = [$("liveSwatches"), $("bookSwatches")];
+    for (const strip of strips) {
+      choices.forEach((_, i) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.onclick = e => {
+          const state = active();
+          state.applied = state.presets[i].mix;
+          show();
+          update();
+          resumeTyping(e.detail > 0);
+        };
+        strip.append(button);
+      });
+    }
     function show() {
       const state = active(), entry = Wisp.catalog[theme()];
       const title = entry.title + " colours";
@@ -68,6 +89,19 @@
         button.title = title;
         button.setAttribute("aria-label", title);
         if (state) button.querySelector("i").style.background = ramp(state.applied);
+      }
+      for (const strip of strips) {
+        strip.hidden = !state;
+        if (!state) continue;
+        const selected = state.presets.findIndex(p => matches(p.mix, state.applied));
+        state.presets.forEach(({name, mix}, i) => {
+          const button = strip.children[i];
+          button.title = name;
+          button.setAttribute("aria-label", name);
+          button.setAttribute("aria-pressed", i === selected);
+          button.style.setProperty("--ramp", ramp(mix));
+          button.tabIndex = i === Math.max(selected, 0) ? 0 : -1;
+        });
       }
       const rootProps = ["--accent", "--tone", "--wash", "--sheet"];
       for (const prop of rootProps) root.style.removeProperty(prop);
@@ -190,8 +224,7 @@
       show();
       update();
       dialog.close();
-      if (pointer && !$("live").hidden && matchMedia("(pointer:fine)").matches)
-        $("writing").focus({preventScroll:true});
+      resumeTyping(pointer);
     };
     $("dismissColours").onclick = () => dialog.close();
     dialog.onclose = () => {

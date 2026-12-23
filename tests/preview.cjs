@@ -26,6 +26,34 @@ const local = (p) => pathToFileURL(p).href;
       errors.push("External request");
       return r.abort();
     });
+    if (process.argv.includes("--colours")) {
+      // The README uses the same still, filter and preset names as the live mixer.
+      await p.goto(local(path.join(root, "docs", "index.html")) + "#write/warlord");
+      await p.locator("#live .colours").click();
+      await p.addStyleTag({content:
+        "#colours {width:500px;inset:0 auto auto 0;margin:0;padding:0;border:0;border-radius:0}" +
+        "#colours .title {display:none}" +
+        ".panorama {width:500px;height:168px;border:0;border-radius:0}" +
+        "#colourName {font-size:42px;margin-top:20px}"});
+      const pictures = [];
+      for (const name of ["Original", "Glacier", "Orchid"]) {
+        await p.locator("#swatches").getByText(name, {exact: true}).click();
+        assert.equal(await p.textContent("#colourName"), name);
+        const still = await p.locator(".panorama").screenshot();
+        pictures.push("data:image/png;base64," + still.toString("base64"));
+      }
+      await p.setViewportSize({width: 1500, height: 168});
+      await p.setContent('<body style="margin:0;display:flex;background:#0c0c14"></body>');
+      await p.evaluate(images => Promise.all(images.map(src => {
+        const img = new Image();
+        img.src = src;
+        document.body.append(img);
+        return img.decode();
+      })), pictures);
+      assert.deepEqual(errors, []);
+      await p.screenshot({path: path.join(root, "docs", "showcase", "Wildfire-colours.jpg"), quality: 96});
+      return;
+    }
     if (renderCover) {
       await p.goto(local(path.join(root, "tools", "cover.html")));
       await p.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));

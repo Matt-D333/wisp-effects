@@ -533,7 +533,7 @@
 
   // Keep native Tab/Enter/Space. Arrows work only inside the corresponding
   // control group. Never intercept editor navigation or desktop shortcuts.
-  for (const id of ["themes", "modes", "scenes", "mix", "intensity"]) {
+  for (const id of ["themes", "modes", "scenes", "mix", "intensity", "liveSwatches", "bookSwatches"]) {
     $(id).addEventListener("keydown", e => {
       if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || e.isComposing) return;
       const step = {ArrowLeft : -1, ArrowRight : 1, ArrowUp : -1, ArrowDown : 1}[e.key];
