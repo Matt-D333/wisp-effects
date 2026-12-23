@@ -12,6 +12,14 @@ namespace WispDesktop
     {
         internal abstract Theme Describe();
         internal virtual void Prepare() {}
+
+        // Opt in only if the artist supplies a red–yellow heat ramp.
+        // Preview creates a separate artist. The live style changes on Apply.
+        internal virtual ColourRecipe Colours { get { return null; } }
+        internal virtual ThemeDesign WithColours(ColourRecipe recipe)
+        {
+            throw new System.NotSupportedException("This theme has a fixed palette.");
+        }
         internal virtual double InlayInterval { get { return 0; } }
         internal virtual bool HoldLastFrame { get { return true; } }
 

@@ -167,7 +167,7 @@ namespace WispDesktop
             Inspect(true);
             try
             {
-                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog()));
+                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog(), options.SetColours));
             }
             finally
             {
@@ -194,7 +194,8 @@ namespace WispDesktop
                 };
                 controls.Deactivate += delegate
                 {
-                    if (!cleaned)
+                    // Keep desktop input suspended for the modal colour preview.
+                    if (!cleaned && !controls.EditingColours)
                         Inspect(false);
                 };
                 controls.FormClosed += delegate

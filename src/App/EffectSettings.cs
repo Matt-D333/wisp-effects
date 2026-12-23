@@ -233,6 +233,22 @@ namespace WispDesktop
                 Selected();
         }
 
+        internal void SetColours(Theme style, ColourRecipe choice)
+        {
+            if (choice == null || style.Design.Colours == null || choice.Matches(style.Design.Colours))
+                return;
+            if (style == Themes.Current)
+            {
+                Stop();
+                if (Switching != null)
+                    Switching();
+            }
+            style.SetColours(choice);
+            prefs.SaveColours(style);
+            if (style == Themes.Current && Selected != null)
+                Selected();
+        }
+
         internal void ChooseMix(int id)
         {
             if (id < 0 || id >= mixes.Length || id == Mix)
@@ -370,6 +386,8 @@ namespace WispDesktop
         internal void Defaults()
         {
             SetTheme(Themes.Default);
+            foreach (var theme in Themes.All)
+                SetColours(theme, ColourRecipe.Original);
             sound.Checked = battery.Checked = pointer.Checked = shortcuts.Checked = false;
             ChooseMix(0);
             keys.Checked = hum.Checked = cast.Checked = deletions.Checked = motion.Checked = true;

@@ -148,7 +148,10 @@ namespace WispDesktop
             };
             prefs = new Preferences(tray, preferencesPath);
             if (prefs.Loaded)
+            {
+                prefs.LoadColours();
                 Themes.Use(prefs.Theme);
+            }
             var monitor = new ToolStripMenuItem("Performance HUD");
             var views = new ToolStripDropDownMenu { ShowImageMargin = false, ShowCheckMargin = true };
             monitor.DropDown = views;

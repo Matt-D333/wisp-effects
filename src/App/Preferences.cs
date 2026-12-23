@@ -43,6 +43,13 @@ namespace WispDesktop
                     if (key.StartsWith("app.", StringComparison.Ordinal) && key.Length > 4 &&
                         (value == "allow" || value == "pause"))
                         settings[key] = value;
+                    else if (key.StartsWith("Colour.", StringComparison.Ordinal))
+                    {
+                        foreach (var style in Themes.All)
+                            if (style.Design.Colours != null && key == ColourKey(style) &&
+                                ColourRecipe.Parse(value) != null)
+                                settings[key] = value;
+                    }
                     else if (key == "Theme")
                         settings[key] = value;
                     else if (key == "Fullscreen policy" && (value == "0" || value == "1" || value == "2"))
@@ -71,6 +78,37 @@ namespace WispDesktop
             catch (UnauthorizedAccessException)
             {
             }
+        }
+
+        // The stable folder ID survives a display-name change. A copied profile
+        // from before the editor has no colour entry and gets the original art.
+        static string ColourKey(Theme style)
+        {
+            return "Colour." + style.Id;
+        }
+
+        internal void LoadColours()
+        {
+            foreach (var style in Themes.All)
+            {
+                if (style.Design.Colours == null)
+                    continue;
+                string value;
+                settings.TryGetValue(ColourKey(style), out value);
+                style.SetColours(ColourRecipe.Parse(value) ?? ColourRecipe.Original);
+            }
+        }
+
+        internal void SaveColours(Theme style)
+        {
+            var recipe = style.Design.Colours;
+            if (recipe == null)
+                return;
+            if (recipe.Matches(ColourRecipe.Original))
+                settings.Remove(ColourKey(style));
+            else
+                settings[ColourKey(style)] = recipe.ToString();
+            Save();
         }
 
         internal ThemeId Theme

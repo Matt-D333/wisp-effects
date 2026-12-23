@@ -37,19 +37,36 @@ namespace WispDesktop
     internal sealed class Theme
     {
         internal readonly ThemeId Id;
-        internal readonly ThemeDesign Design;
+        volatile ThemeDesign artist;
+        internal ThemeDesign Design { get { return artist; } }
+
+        internal void SetColours(ColourRecipe choice)
+        {
+            var before = artist;
+            if (before.Colours == null || choice == null || before.Colours.Matches(choice))
+                return;
+            artist = before.WithColours(choice);
+        }
         internal readonly string Sample;
         internal readonly VoiceBalance Mix;
         internal readonly int ReleaseReach;
         internal readonly string Name, Motto, Release;
-        internal readonly Color Accent, Paper, Ink;
+        internal readonly Color Paper, Ink;
+        readonly Color accent;
+        internal Color Accent
+        {
+            get {
+                var recipe = artist.Colours;
+                return recipe == null ? accent : Rgb(recipe.Map(accent.ToArgb()));
+            }
+        }
         internal readonly string[] Titles, Notes;
 
         internal Theme(ThemeDesign design, ThemeId id, string sample, string name, string motto,
                        int accent, int paper, int ink, Caption[] captions, VoiceBalance mix = null,
                        int releaseReach = 194)
         {
-            Design = design;
+            artist = design;
             Id = id;
             Sample = sample;
             if (sample.Length != 6)
@@ -58,7 +75,7 @@ namespace WispDesktop
             ReleaseReach = Math.Max(62, Math.Min(194, releaseReach));
             Name = name;
             Motto = motto;
-            Accent = Rgb(accent);
+            this.accent = Rgb(accent);
             Paper = Rgb(paper);
             Ink = Rgb(ink);
             int count = EffectPreview.ById.Length;

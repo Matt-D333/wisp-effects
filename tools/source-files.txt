@@ -246,6 +246,7 @@ src/App/PracticeEditor.cs
 src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
+src/App/Settings/ColourEditor.cs
 src/App/Settings/SettingsWindow.cs
 src/App/Settings/WorkspacePage.cs
 src/App/SpellPreview.cs
@@ -293,6 +294,7 @@ src/Themes/Blossom/Design.cs
 src/Themes/Blossom/Flowers.cs
 src/Themes/Blossom/sound.py
 src/Themes/Blossom/theme.json
+src/Themes/ColourRecipe.cs
 src/Themes/EdgeCanvas.cs
 src/Themes/Gestures.cs
 src/Themes/Glitch/Design.cs
@@ -333,6 +335,7 @@ src/Themes/ThemeDesign.cs
 src/Themes/Themes.cs
 src/Themes/Trails.cs
 src/Themes/VectorDesign.cs
+src/Themes/Warlord/Colours.cs
 src/Themes/Warlord/Design.cs
 src/Themes/Warlord/Warlord.cs
 src/Themes/Warlord/WarlordGestures.cs
@@ -343,6 +346,7 @@ src/Wisp.manifest
 tests/AutomationTests.cs
 tests/ChargeDisplayChecks.cs
 tests/ChargeTests.cs
+tests/ColourChecks.cs
 tests/DesktopTests.cs
 tests/DragTests.cs
 tests/FocusRulesChecks.cs

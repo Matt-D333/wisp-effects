@@ -24,6 +24,7 @@ namespace WispDesktop
         int firstCard, visibleCards;
         internal readonly NavigationPractice Navigation;
         readonly Button practice, navigation, gallery, surface, volume, play, taste;
+        internal readonly Button Colours;
         readonly Button[] modes;
         readonly Panel stagePage, galleryPage;
         readonly Label description, trigger, spellTitle, hint, message;
@@ -172,6 +173,14 @@ namespace WispDesktop
                     FocusPage();
                 });
             }
+            Colours = Key(this, "Colours…", delegate {
+                Stop();
+                ColourEditor.Edit(this, Options,
+                    previewOnly ? "Applies to this preview only."
+                    : choosing ? "Save with “Use this theme”." : "Start Wisp to save your colours.");
+                RefreshChoices();
+                FocusPage();
+            });
             volume = Key(this, "Sound off", delegate {
                 Stop();
                 Options.sound.Checked = !Options.sound.Checked;
@@ -277,6 +286,7 @@ namespace WispDesktop
 
             for (int i = 0; i < 3; i++)
                 Box(modes[i], side + i * 113, controls, 108, 35);
+            Box(Colours, side + 339, controls, 108, 35);
             Box(volume, w - side - 307, controls, 149, 35);
             Box(taste, w - side - 150, controls, 150, 35);
             Box(message, side, h - (shortWindow ? 33 : 44), span, 30);
@@ -460,6 +470,7 @@ namespace WispDesktop
             PaintKey(navigation, navigating);
             PaintKey(practice, !viewing && !navigating);
             PaintKey(gallery, viewing);
+            Colours.Visible = Themes.Current.Design.Colours != null;
             PaintKey(volume, Options.sound.Checked);
             PaintKey(play, true);
             volume.Text = Options.SoundLabel(Stage.Failed);
@@ -478,7 +489,7 @@ namespace WispDesktop
             }
             hint.Text = "Shift + Enter adds a line.";
             message.Text = (Options.AutoQuiet ? Options.ActiveIntensity + "    ·    " : "") +
-                           (previewOnly ? "Practice only.   " : choosing ? "Only your theme choice carries over.   "
+                           (previewOnly ? "Practice only.   " : choosing ? "Your theme and colours carry over.   "
                                      : "Desktop effects are off.   ") +
                            (navigating ? "Settings → Effects → Typing magic → Caret movement."
                             : viewing  ? "Choose an action, then press Replay."
@@ -487,18 +498,35 @@ namespace WispDesktop
             Invalidate();
         }
 
-        internal static ThemeId ChooseTheme(Func<Studio, DialogResult> show)
+        // Choosing a colour in Studio is a draft. Closing the window without
+        // "Use this theme" must restore both the artist and the active theme.
+        internal static ThemeId ChooseTheme(Func<Studio, DialogResult> show,
+                                             Action<Theme, ColourRecipe> commit = null)
         {
             var original = Themes.Current.Id;
+            var before = Array.ConvertAll(Themes.All, t => t.Design.Colours);
+            ThemeId selected = original;
+            ColourRecipe[] chosen = null;
             try
             {
                 using (var studio = new Studio(true))
-                    return show(studio) == DialogResult.OK ? Themes.Current.Id : original;
+                    if (show(studio) == DialogResult.OK)
+                    {
+                        chosen = Array.ConvertAll(Themes.All, t => t.Design.Colours);
+                        selected = Themes.Current.Id;
+                    }
             }
             finally
             {
+                foreach (var theme in Themes.All)
+                    theme.SetColours(before[(int)theme.Id]);
                 Themes.Use(original);
             }
+            if (chosen != null && commit != null)
+                foreach (var theme in Themes.All)
+                    if (chosen[(int)theme.Id] != null && !chosen[(int)theme.Id].Matches(before[(int)theme.Id]))
+                        commit(theme, chosen[(int)theme.Id]);
+            return selected;
         }
 
         internal bool Accept(string path, DialogResult consent)
