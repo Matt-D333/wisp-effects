@@ -34,9 +34,28 @@
   <script defer src="play/charge.js"></script>
   <script defer src="play/sound.js"></script>
   <script defer src="play/gallery.js"></script>
+  <script defer src="play/colours.js"></script>
   <script defer src="play/app.js"></script>
 </head>
 <body>
+  <svg aria-hidden="true" width="0" height="0" class="filters" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="fire-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix id="fireMatrix" type="matrix"/>
+      </filter>
+      <!-- The film surrounds warm artwork with a cool matte. Only tint
+           the warm pixels so the matte still matches the player. -->
+      <filter id="film-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  12 0 -12 0 0" result="heat"/>
+        <feColorMatrix in="SourceGraphic" id="filmMatrix" type="matrix" result="tinted"/>
+        <feComposite in="tinted" in2="heat" operator="in" result="flame"/>
+        <feComposite in="flame" in2="SourceGraphic" operator="over"/>
+      </filter>
+      <filter id="preview-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix id="previewMatrix" type="matrix"/>
+      </filter>
+    </defs>
+  </svg>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-brand" viewBox="0 0 48 48">
       <circle cx="24" cy="24" r="17.3" stroke-width=".7"/>
@@ -92,6 +111,7 @@
       <div class="line title">
         <h2 id="title">Type and erase</h2>
         <span class="eyebrow" id="liveLabel">Live typing</span>
+        <button class="colours" type="button" aria-label="Wildfire colours" aria-haspopup="dialog" title="Wildfire colours"><i aria-hidden="true"></i><span>Colours</span></button>
         <button id="clear" disabled><svg><use href="#i-clear"/></svg>Clear</button>
       </div>
       <div id="stage" class="empty">
@@ -119,6 +139,7 @@
       <div class="line title">
         <h2 id="booktitle">Spellbook</h2>
         <span class="eyebrow">Prerecorded</span>
+        <button class="colours" type="button" aria-label="Wildfire colours" aria-haspopup="dialog" title="Wildfire colours"><i aria-hidden="true"></i><span>Colours</span></button>
         <span id="number"></span>
       </div>
       <div class="library">
@@ -155,6 +176,28 @@
     <a id="windows" href="https://github.com/Matt-D333/wisp-effects/releases" target="_blank" rel="noopener noreferrer">Wisp for Windows <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
   </footer>
 
+  <dialog id="colours" aria-labelledby="colourTitle">
+    <div class="line title">
+      <h2 id="colourTitle">Wildfire colours</h2>
+      <button id="colourMotion" type="button">Pause</button>
+    </div>
+    <div class="panorama" aria-hidden="true">
+      <canvas id="flames" width="520" height="116"></canvas>
+      <span id="colourName">Original</span>
+    </div>
+    <div id="swatches" role="group" aria-label="Flame palettes"></div>
+    <div id="channels">
+      <label>Embers <input id="emberHue" type="range" min="0" max="359" step="1" value="0" autocomplete="off"><output for="emberHue">0°</output></label>
+      <label>Flame tips <input id="flameHue" type="range" min="0" max="359" step="1" value="60" autocomplete="off"><output for="flameHue">60°</output></label>
+      <label>Colour strength <input id="vibrance" type="range" min="0" max="100" step="1" value="100" autocomplete="off"><output for="vibrance">100%</output></label>
+    </div>
+    <label class="option"><input type="checkbox" id="keepMix" autocomplete="off"> Add colours to the link</label>
+    <p id="mixHint">Try the same numbers in Wisp for Windows.</p>
+    <div class="end line">
+      <button id="dismissColours" type="button">Cancel</button>
+      <button id="applyColours" class="cta" type="button">Use colours</button>
+    </div>
+  </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <div class="line title"><h2 id="settingsTitle">Effects &amp; sound</h2><button class="close" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
     <fieldset><legend>Intensity</legend>

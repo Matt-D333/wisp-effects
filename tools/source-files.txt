@@ -41,6 +41,7 @@ docs/index.html
 docs/play/app.js
 docs/play/catalog.js
 docs/play/charge.js
+docs/play/colours.js
 docs/play/gallery.js
 docs/play/images/blossom-card.jpg
 docs/play/images/blossom-valley.webp

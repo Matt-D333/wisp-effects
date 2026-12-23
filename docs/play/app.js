@@ -42,6 +42,11 @@
     jump : id => chooseMode(id, true)
   });
 
+  const colours = Wisp.colours({
+    $, stop, quiet, outside : () => offPage, theme : () => theme,
+    update : () => updateAddress(mode === "book" ? $("frame").dataset.scene : null)
+  });
+
   function speak(message) { $("status").textContent = message; }
   function pressed(group, button) {
     for (const item of all("#" + group + " button")) item.setAttribute("aria-pressed", item === button);
@@ -458,7 +463,7 @@
     land.src = Wisp.url(name);
   }
   function updateAddress(scene) {
-    const hash = "#" + mode + "/" + theme + (scene ? "/" + scene : "");
+    const hash = "#" + mode + "/" + theme + (scene ? "/" + scene : "") + colours.suffix();
     if (location.hash === hash) return;
     try {
       history.replaceState(null, "", hash);
@@ -474,6 +479,7 @@
     if (themeChanged) {
       theme = id;
       root.dataset.style = id;
+      colours.show();
       pressed("themes", document.querySelector("[data-theme=\"" + id + "\"]"));
       sound.change(id, sound.profile);
     }
@@ -610,6 +616,8 @@
     if (preferQuiet.matches) $("reduce").checked = true;
     $("reduce").disabled = preferQuiet.matches;
     root.classList.toggle("quiet", quiet());
+    colours.show();
+    colours.motion();
   }
   preferQuiet.onchange = () => {
     $("reduce").checked = preferQuiet.matches;
@@ -623,6 +631,7 @@
   function paper(value) {
     light = value;
     root.classList.toggle("light", value);
+    colours.show();
     $("light").title = value ? "Use dark page" : "Use light page";
     $("light").setAttribute("aria-label", $("light").title);
     setIcon($("light"), value ? "night" : "sun");
@@ -660,6 +669,7 @@
   });
   function leave() {
     offPage = true;
+    colours.motion();
     rim.prepare(false);
     stop();
     sound.allow(false);
@@ -667,6 +677,7 @@
   function enter() {
     if (document.hidden) return;
     offPage = false;
+    colours.motion();
     sound.allow(true);
     rim.prepare(theme === "warlord" && charging() && !quiet());
   }
@@ -687,12 +698,14 @@
     }
     enter();
   });
-  // A direct link can select a preview. Only named pages, themes and scenes
-  // participate. Neither the editor nor the sound settings enter the URL.
+  // Direct links name a page, theme and scene. Only an explicit choice can
+  // add a Wildfire mix. Neither writing nor audio settings enter the URL.
   function openView() {
-    const [page, id, key] = location.hash.slice(1).split("/");
+    const [path, options = ""] = location.hash.slice(1).split(/\?(.*)/s);
+    const [page, id, key] = path.split("/");
     const view = page === "index" ? "book" : page;
     if (!["write", "charge", "book"].includes(view)) return;
+    if (id === "warlord") colours.read(options);
     showView(view, id && Object.hasOwn(catalog, id) ? id : theme, key);
   }
   window.addEventListener("hashchange", openView);

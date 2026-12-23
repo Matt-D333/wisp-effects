@@ -420,3 +420,94 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #meter { border:1px solid ButtonText }
   #meter i { background:Highlight; forced-color-adjust:none }
 }
+
+.filters { position:absolute; pointer-events:none }
+/* The palette affects the artwork only. The editor, selection and UI controls
+   retain their own contrast in both paper modes. */
+:root:not([data-style=warlord]) .colours { display:none }
+.colours {
+  border-color:var(--line); min-height:35px; font-size:.84rem;
+  padding:.3rem .64rem; background:var(--surface); margin-inline-start:auto;
+}
+.colours i {
+  display:block; width:1.05rem; height:1.05rem; border-radius:100%;
+  box-shadow:inset 0 0 0 1px #ffffff60; background:linear-gradient(135deg,#ff4510,#ffe068);
+}
+[data-style=warlord] .colours + #number, [data-style=warlord] .colours + #clear { margin-inline-start:0 }
+#colours { width:min(565px,95vw); padding:1.35rem 1.5rem; line-height:1.4 }
+#colours .title { margin-bottom:.7rem; justify-content:space-between }
+#colourMotion { border:1px solid var(--line); font-size:.83rem; min-height:34px; padding-inline:.68rem }
+.panorama {
+  background:#0c0c14; border:1px solid var(--line); position:relative; isolation:isolate;
+  height:clamp(82px,17svh,122px); border-radius:.85rem; overflow:hidden;
+}
+#colourName {
+  display:block; position:relative; text-align:center; margin-top:min(2.5svh,1.1rem);
+  font:normal 1.88rem/1.2 var(--serif); color:#f6f5ff; text-shadow:0 1px 12px #0b0715;
+}
+#swatches { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.4rem; margin:.78rem 0 1rem }
+#swatches button {
+  padding:.4rem .1rem .55rem; position:relative; font-size:.81rem; font-weight:550;
+  min-height:39px; border:1px solid var(--line); overflow:hidden;
+}
+#swatches button::after { content:""; position:absolute; bottom:0; inset-inline:0; height:4px; background:var(--ramp) }
+#swatches button[aria-pressed=true] { background:var(--knob); color:var(--text); border-color:var(--accent) }
+#channels label {
+  display:grid; grid-template-columns:7.2rem minmax(0,1fr) 3.6rem; align-items:center;
+  gap:.85rem; color:var(--copy); font-size:.9rem; font-weight:500; min-height:49px;
+}
+#channels output { text-align:right; color:var(--text); font-variant-numeric:tabular-nums }
+#channels input {
+  width:100%; margin:0; min-width:0; cursor:pointer; height:36px; border-radius:1rem;
+  appearance:none; background:transparent; accent-color:var(--accent);
+  --track:linear-gradient(90deg,#ff2400,#f7ea00,#34ff47,#07ffff,#2417ff,#ee16ff,#ff2400);
+}
+#channels input::-webkit-slider-runnable-track { border-radius:6px; height:9px; background:var(--track); border:1px solid #8375984f }
+#channels input::-moz-range-track { border-radius:6px; height:9px; background:var(--track); border:1px solid #8375984f }
+#channels input::-webkit-slider-thumb {
+  appearance:none; border:3px solid #fff; height:20px; width:20px; border-radius:50%;
+  margin-top:-6.5px; background:var(--thumb); box-shadow:0 0 0 1.5px #09091bbd,0 0 5px #07031959;
+}
+#channels input::-moz-range-thumb {
+  border:3px solid #fff; height:14px; width:14px; border-radius:50%;
+  background:var(--thumb); box-shadow:0 0 0 1.5px #09091bbd,0 0 5px #07031959;
+}
+#colours .option { margin-top:.44rem }
+#colours p { font-size:.825rem; color:var(--quiet); margin-left:1.75rem; min-height:2.8em }
+#colours .end { gap:.54rem; margin-top:.68rem; border-top:1px solid var(--line); padding-top:1rem }
+@media (max-width:690px) {
+  [data-style=warlord] .title .eyebrow { display:none }
+  .colours { gap:.3rem; font-size:.77rem; padding-inline:.46rem }
+}
+@media (max-width:530px) {
+  .colours span { display:none }
+  .colours { width:36px; height:36px; min-width:36px }
+  [data-style=warlord] #title { font-size:clamp(1.13rem,5.75vw,1.55rem) }
+  #swatches { grid-template-columns:repeat(3,1fr); margin:.5rem 0 }
+  #colours { padding:1rem; max-height:95svh }
+  #colours h2, #colourName { font-size:1.36rem }
+  #colourMotion { font-size:.75rem; padding-inline:.36rem; min-height:32px }
+  #channels label { font-size:.78rem; grid-template-columns:5.4rem minmax(0,1fr) 2.5rem; gap:.4rem; min-height:44px }
+  #colours .option { font-size:.825rem }
+  #colours p { font-size:.78rem }
+}
+@media (max-width:370px), (max-height:640px) {
+  #colours { padding:.75rem; max-height:96svh }
+  #colours .title { gap:.34rem; min-height:30px; margin-bottom:.4rem }
+  #colours h2 { font-size:1.21rem }
+  #colourMotion { min-height:30px; min-width:48px; font-size:.76rem; padding:.25rem }
+  .panorama { height:72px }
+  #colourName { margin-top:6px; font-size:1.32rem }
+  #swatches { margin:.4rem 0; gap:.28rem }
+  #swatches button { min-height:32px; font-size:.76rem }
+  #channels label { min-height:40px }
+  #colours .option { margin-top:.1rem }
+  #colours p { margin-top:0; margin-left:1.65rem; min-height:1.4em }
+  #colours .end { margin-top:.5rem; padding-top:.5rem }
+}
+@media (forced-colors:active) {
+  #channels input { appearance:auto }
+  .colours span { display:inline }
+  .colours { width:auto }
+  .colours i { display:none }
+}
