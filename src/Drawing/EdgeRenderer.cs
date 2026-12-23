@@ -64,13 +64,13 @@ namespace WispDesktop
                 themed.Bind(px, step, jump, basePixel, limit, depth, edge, scale, phase, q, beat, quiet, u);
                 themed.OnDesktop = g == null;
                 themed.Paint(style);
-                Finish(g, rect, style.Tint, edge, scale, q, phase, quiet, u);
+                Finish(g, rect, style.Tint, edge, scale, q, phase, quiet, u, style.LiftInWaves);
             }
 
             void Finish(Graphics g, Rectangle rect, ColourMap tint, int edge, double scale, double level,
-                        double phase, bool quiet, double release)
+                        double phase, bool quiet, double release, bool liftInWaves = true)
             {
-                if (release > 0)
+                if (release > 0 && liftInWaves)
                     Peel(edge, scale, level, phase, quiet, release, g == null, tint);
                 else if (tint != null)
                     tint.Paint(px, stride * rows);

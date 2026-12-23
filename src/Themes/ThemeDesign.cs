@@ -33,6 +33,8 @@ namespace WispDesktop
         internal Color PaintColour(Color c) { return Tint == null ? c : Color.FromArgb(c.A, Color.FromArgb(Tint.Rgb(c.ToArgb()))); }
 
         internal virtual double InlayInterval { get { return 0; } }
+        // A design with its own lift or fold can keep its geometry on Enter.
+        internal virtual bool LiftInWaves { get { return true; } }
         internal virtual bool HoldLastFrame { get { return true; } }
 
         internal abstract void DrawChargeBand(EdgeRenderer.ChargeBand strip, Graphics target, Rectangle rect, int side,

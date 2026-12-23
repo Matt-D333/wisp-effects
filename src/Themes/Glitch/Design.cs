@@ -17,6 +17,8 @@ namespace WispDesktop
             new ColourPalette.Preset("CRT", 134, 190, 0));
         internal override ColourPalette Palette { get { return swatches; } }
 
+        internal override bool LiftInWaves { get { return false; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Glitch, "Signal", "Matrix Glitch", "Bend the signal.",

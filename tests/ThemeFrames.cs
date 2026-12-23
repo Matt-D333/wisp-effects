@@ -126,6 +126,30 @@ namespace WispDesktop
                 }
         }
 
+        // Compare with the raw artist, independently of the shared release pass.
+        // This also catches an accidental second lift on top of the prism folds.
+        static void ArtistRelease(Theme style)
+        {
+            const int width = 597, height = 126;
+            var canvas = new EdgeCanvas();
+            using (var bmp = new Bitmap(width, height, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                foreach (double u in new[] { .08, .16, .37 })
+                {
+                    int[] expected = new int[width * height];
+                    canvas.Bind(expected, 1, width, 0, width, height, 0, 1, 3.3, 1, .78, false, u);
+                    canvas.Paint(style.Design.Vectors);
+                    if (style.Design.Tint != null)
+                        style.Design.Tint.Paint(expected, expected.Length);
+                    g.Clear(Color.Transparent);
+                    EdgeRenderer.ReleaseEdge(g, new Rectangle(0, 0, width, height), 0, 1, u, 1, false, 3.3, .78);
+                    Check(expected.Any(x => x != 0) && expected.SequenceEqual(Read(bmp)),
+                          style.Name + " release differs from the artist at " + u);
+                }
+            }
+        }
+
         static void Join(Theme style, Rectangle box, float scale, double q, bool subtle)
         {
             using (var rim = new EdgeRenderer.Perimeter())
@@ -150,8 +174,9 @@ namespace WispDesktop
                               "energy entered the protected centre");
                         if (u >= .13)
                         {
-                            Check(x > 0 && y > 0 && x + 1 < box.Width && y + 1 < box.Height,
-                                  "release still traces the outside of the screen");
+                            if (style.Design.LiftInWaves)
+                                Check(x > 0 && y > 0 && x + 1 < box.Width && y + 1 < box.Height,
+                                      "wave still traces the outside of the screen");
                             uint pixel = (uint)data[j], alpha = pixel >> 24;
                             Check((pixel & 255) <= alpha && ((pixel >> 8) & 255) <= alpha &&
                                   ((pixel >> 16) & 255) <= alpha, "invalid release opacity");
@@ -475,6 +500,8 @@ namespace WispDesktop
                         BlossomSeams();
                     if (style.Id == ThemeId.Warlord)
                         FireTravel();
+                    if (style.Id == ThemeId.Kaleidoscope || style.Id == ThemeId.Warlord || style.Id == ThemeId.Glitch)
+                        ArtistRelease(style);
                     if (style.Design.HoldLastFrame)
                         ChargeDisplay.VerifySourceFrame();
                     Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);

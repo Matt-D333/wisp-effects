@@ -1146,8 +1146,24 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
-        if (u >= .18) {
-          // A release leaves the outermost pixel clean. Ignore antialiasing
+        const rooted = ["glitch", "warlord", "kaleidoscope"].includes(id);
+        if (id === "kaleidoscope" && u === .18) {
+          // The top and bottom folds share the same geometry before rotation.
+          const side = edge => {
+            c.clearRect(-4, -4, w + 8, h + 8);
+            Wisp.rim.band(c, id, w, 124, edge, 1, 4.23, .9, u, false, 1);
+            return read();
+          };
+          const top = side(0), bottom = side(2);
+          if (!top.some(x => x) || top.some((x, i) => x !== bottom[i]))
+            failures.push([id, u, "prism folds lost symmetry"]);
+        } else if (rooted && u === .18) {
+          // Parallel glyphs and flame fronts stay anchored to the edge.
+          if (!fresh.subarray(0, 4 * c.canvas.width).some((v, i) => i % 4 === 3 && v > 8))
+            failures.push([id, u, "lost the original edge"]);
+        }
+        if (!rooted && u >= .18) {
+          // A wave leaves the outermost pixel clean. Ignore antialiasing
           // in the last 1/255 of opacity on scaled canvas boundaries.
           const {width:cols, height:rows} = c.canvas, rim = fresh;
           for (let x = 0; x < cols; x++)
@@ -1169,7 +1185,7 @@ async function edges(browser, kind) {
     }
     return failures;
   });
-  assert.deepEqual(mismatches, [], "Pixels retained from a previous charge");
+  assert.deepEqual(mismatches, [], "Unexpected motion or pixels retained from a previous charge");
   await finish();
   pass(kind + " · clean edges after resizing, colour changes and repeated releases");
 }
