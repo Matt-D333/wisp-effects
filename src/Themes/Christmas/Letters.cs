@@ -6,10 +6,7 @@ using System.Drawing;
 
 namespace WispDesktop
 {
-    // The smallest things in the theme and the ones seen most. A letter leaves a
-    // keepsake smaller than itself: a fairy light, a candle, a pinch of gold, a sprig
-    // of berries or a crystal. It hangs below the line, clear of the letter, arrives in
-    // its own way within five frames, and is gone before the next one is.
+    // Letters light a miniature garland. Whisper keeps just the keepsake.
     internal static partial class Yule
     {
         internal static void Letter(Marks m, PointF at, float w, float h, int seed, bool writing, double u, double amount, bool quiet)
@@ -60,6 +57,13 @@ namespace WispDesktop
             double one = Seed(id), two = Seed(id + 1), size = h * (1.38 + .24 * Seed(id + 2)) * (quiet ? .84 : 1);
             // The cell ends at the caret. The mark hangs below the line on the far side of it.
             double cx = x + .52 * w + h * (.335 + .05 * one), cy = y - .54 * h + h * (1.01 + .09 * two);
+            if (!quiet)
+            {
+                cx = Math.Min(x + .68 * h, cx);
+                size *= 1.28;
+                Sprig(c, cx, cy + h * .11, h, id, u, a);
+                SnowKiss(c, cx, cy - h * .20, h, id, u, a);
+            }
             if (kind == Kept.Red || kind == Kept.Green || kind == Kept.Yellow)
                 Fairylight(c, cx, cy, size, kind, Smooth((u + .04) / .26), (one > .5 ? 1 : -1) * (.24 + .60 * Math.Sin(Tau * Unit((u + .02) / .40)) * (1 - Unit(u / .44))), a);
             else if (kind == Kept.Gold)
@@ -78,6 +82,73 @@ namespace WispDesktop
                 Halo(c, cx, cy, size * .175, 0x5AA8F0, .42 * a * grown);
                 Flakelet(c, cx, cy, size * .130, seed, grown, a);
                 c.Dot(cx, cy, Math.Max(.8, size * .038), Dyed(Glow), a * (1 - .5 * Smooth((u - .3) / .2)));
+            }
+        }
+
+        // A small garland unfurls just below the baseline. The brass thread leads
+        // the eye to the ornament, then the snow rises past the empty side of the
+        // caret. Work in units of cell height so the text itself stays legible.
+        static void Sprig(EdgeCanvas c, double x, double y, double h, int seed, double u, double a)
+        {
+            double open = 1 - Math.Pow(1 - Unit((u + .018) / .37), 3);
+            double dx = h * (.48 + .48 * open), lift = h * (.08 + .06 * open);
+            double step = h * .025, thin = Math.Max(.8, step), lastX = x, lastY = y;
+            int pine = Dyed(Fir), tip = Dyed(FirLight), wire = Dyed(Brass);
+            for (int i = 1; i <= 11; i++)
+            {
+                double t = i / 11.0, bow = t * (1 - t);
+                double px = x - dx * t, py = y + h * .65 * bow - lift * t;
+                double light = a * (.86 - .5 * t * t);
+                c.Line(lastX, lastY, px, py, thin * 1.6, pine, light);
+                c.Line(lastX, lastY - step, px, py - step, thin, wire, light);
+                // Paired sprays of pine with a frosted tip.
+                if (i >= 3)
+                {
+                    double reach = h * open * (.09 + .09 * Seed(seed + 4 * i));
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        double tx = px - reach, ty = py + (side * .84 - .26) * reach;
+                        c.Line(px, py, tx, ty, thin * 1.45, pine, light);
+                        c.Line((px + tx) * .5, (py + ty) * .5, tx, ty, thin, tip, light);
+                        if ((i + side) % 4 == 0)
+                            c.Dot(tx, ty, thin * .67, Snow, light);
+                    }
+                }
+                if (i == 5 || i == 9)
+                {
+                    double r = Math.Max(.95, .058 * h) * open;
+                    c.Dot(px, py, r, Dyed(Berry), a);
+                    c.Dot(px - .22 * r, py - .34 * r, r * .48, Dyed(Dawn), a);
+                }
+                lastX = px;
+                lastY = py;
+            }
+            double sweep = Unit(u / .64);
+            Gleam(c, x - dx * (1 - sweep), y + h * .65 * sweep * (1 - sweep) - lift * (1 - sweep),
+                  h * .14, a * Lobe(u - .32, .31));
+        }
+
+        static void SnowKiss(EdgeCanvas c, double x, double y, double h, int seed, double u, double a)
+        {
+            // The two arcs break into small, falling crystals. Each catches the
+            // light once. Their positions depend on the event seed, never on text.
+            double fly = 1 - (1 - u) * (1 - u), settle = u * u;
+            for (int i = 0; i < 7; i++)
+            {
+                double n = Seed(seed + i * 7), f = Seed(seed + i * 5 + 1);
+                double px = x + h * (.06 + (.17 + .40 * n) * fly);
+                double py = y + h * ((.52 + .78 * f) * settle - (.62 + .94 * f) * fly);
+                double fade = a * (1 - Smooth((u - .36 - .15 * n) / .41));
+                if (i == 0)
+                {
+                    Flakelet(c, px, py, h * .17, seed, Smooth((u + .03) / .27), fade);
+                    continue;
+                }
+                double r = Math.Max(.64, h * (.024 + .018 * n));
+                c.Dot(px, py, r + .44, (i & 1) == 0 ? IceEdge : Dyed(Brass), fade * .76);
+                c.Dot(px, py, r, (i & 1) == 0 ? Snow : Dyed(Glow), fade);
+                if (i == 3 || i == 5)
+                    Gleam(c, px, py, h * .115, fade * Lobe(u - .20 - .22 * f, .18));
             }
         }
 

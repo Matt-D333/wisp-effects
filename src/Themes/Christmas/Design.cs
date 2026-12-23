@@ -29,7 +29,7 @@ namespace WispDesktop
             return new Theme(this, ThemeId.Christmas, "Candle", "Yuletide", "Light the garland.",
                 0xFFC978, 0xFFF8EC, 0x0E1F1B,
                 new[] {
-                    new Caption(Effect.Letters, "Keepsakes", "A lamp, a pinch of gold, holly, a candle or a crystal settles below the line. Erasing takes it back."),
+                    new Caption(Effect.Letters, "Keepsakes", "Each letter lights a sprig of fir with a tiny ornament and a flurry of snow. Erasing takes it back."),
                     new Caption(Effect.Selection, "Gold thread", "A gold thread runs under a selection and ends in a small bow."),
                     new Caption(Effect.Charge, "Light the garland", "Type to hang an evergreen garland and warm its lamps. Enter shakes the snow from every branch."),
                     new Caption(Effect.PointerTrail, "Gold dust", "A pinch of gold dust follows the pointer. The panel here uses example readings."),
