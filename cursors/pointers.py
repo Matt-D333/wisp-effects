@@ -2,12 +2,13 @@
 # Wisp by @Matt-D333
 # SPDX-License-Identifier: GPL-3.0-only
 # Preserve the attribution in NOTICE under GPLv3 section 7(b).
-"""Build the Moonsteel set and five optional, static Normal Select designs."""
+"""Build two complete sets and five optional Normal Select designs."""
 
 import argparse
 from pathlib import Path
 
 import moonsteel
+import wildfire
 from moonsteel import circle, gradient, group, line, path
 
 
@@ -337,6 +338,7 @@ if __name__ == "__main__":
     if output.is_symlink() or (output.exists() and (not output.is_dir() or any(output.iterdir()))):
         parser.error("Choose a new or empty directory.")
     moonsteel.make(output, moonsteel.ROLES)
+    moonsteel.make(output, moonsteel.ROLES, wildfire.art, "Wildfire-")
     for theme in DRAW:
         with (output / f"{theme}.cur").open("xb") as stream:
             stream.write(pointer(theme))

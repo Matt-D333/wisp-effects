@@ -84,10 +84,35 @@ const path = require("node:path");
       if (width === 390) await page.screenshot({ path: "../proof/gallery-phone.png", fullPage: true });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
+    await page.locator("#wildfire").click();
+    assert.equal(await page.locator(".slot").count(), 17);
+    const fire = await x();
+    assert.notEqual(fire, first);
+    assert.equal(await page.locator("#label").innerText(), "Firebrand");
+    assert((await page.locator("#native").textContent()).startsWith("Wildfire/Arrow.ani"));
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1250, height: 865 });
+    await page.locator("#tone").click();
+    await page.screenshot({ path: "../proof/wildfire.png", fullPage: true });
+    const fireLabels = new Set();
+    for (const b of await page.locator(".slot").all()) {
+      await b.click();
+      fireLabels.add(await page.locator("#label").innerText());
+      assert((await page.locator("#native").textContent()).startsWith("Wildfire/"));
+      assert((await x()).length > 3900);
+    }
+    assert.equal(fireLabels.size, 17);
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await x(), fire);
+    await page.locator("#motion").click();
+    await page.waitForTimeout(310);
+    assert.notEqual(await x(), fire);
+    await page.locator("#themes").click();
+    assert.equal(await selected.innerText(), "Magic");
     assert.deepEqual(errors, []);
     assert.deepEqual(outside, []);
     console.log(
-      "All five theme pointers, grid hotspots, 17 roles, animation, reduced motion, keyboard and narrow screens passed.",
+      "All five theme pointers, grid hotspots, two sets of 17 roles, animation, reduced motion, keyboard and narrow screens passed.",
     );
   } finally {
     await browser.close();

@@ -8,7 +8,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
-    <title>Wisp · Theme pointers and Moonsteel</title>
+    <title>Wisp · Pointers · Moonsteel and Wildfire</title>
     <style>
       :root {
         color-scheme: dark;
@@ -37,6 +37,28 @@
         --focus: #492081;
         --aura: rgba(101, 53, 172, 0.11);
         --trim: #9676b3;
+      }
+      :root.wildfire {
+        --halo: #59241d;
+        --base: #160f14;
+        --night: #211519;
+        --sel: #3d1d16;
+        --aura: #f8772538;
+        --trim: #cf6030;
+        --line: #5f3430;
+        --weak: #e2c0b0;
+        --gold: #ffbc76;
+        --focus: #ffca90;
+      }
+      :root.wildfire.day {
+        --halo: #ffd1a1;
+        --base: #fcf7ee;
+        --night: #fffdf7;
+        --sel: #ffe6c3;
+        --line: #ebc29e;
+        --weak: #795343;
+        --gold: #783308;
+        --focus: #942d08;
       }
       * {
         box-sizing: border-box;
@@ -385,8 +407,9 @@
           >Wisp</span
         >
         <div class="choose" role="group" aria-label="Pointer collection">
-          <button id="themes">Theme pointers</button>
-          <button id="roles">Moonsteel set</button>
+          <button id="themes">Singles</button>
+          <button id="roles">Moonsteel</button>
+          <button id="wildfire">Wildfire</button>
         </div>
         <nav aria-label="Preview">
           <button id="tone">Light paper</button><button id="motion" hidden>Pause</button>
@@ -438,7 +461,7 @@
       <footer>
         <p>
           This preview leaves Windows unchanged. For a themed pointer choose <b>Normal Select</b>
-          in Mouse Properties. The full Moonsteel set includes 17 roles.
+          in Mouse Properties. Each full set includes 17 roles.
           <b>READ ME.txt</b> explains how to switch and how to restore a saved scheme.
           <br />Wisp by @Matt-D333 · GPLv3 only · See LICENSE and NOTICE.
         </p>
@@ -480,6 +503,25 @@
         ["Location", "Waystone", "A gold setting around a violet shard marks the spot."],
         ["Person", "Seer", "A pair of silver eyes underneath a hood of midnight blue."],
       ];
+      const wildfire = [
+        ["Firebrand", "A white-hot tip with a tail of live fire. The tip stays fixed as sparks lift away."],
+        ["Kindling", "A question in molten gold hangs just beyond the point."],
+        ["Updraft", "A small fire turns next to the tip while an app starts."],
+        ["Fire whirl", "Follow the bright ember around the central flame."],
+        ["Sight", "The ivory dot in the middle marks the exact target."],
+        ["Filament", "A thin filament slips between letters. Warm gold caps mark the ends."],
+        ["Charcoal", "Write with the sharpened point at the lower left."],
+        ["Firebreak", "A red-hot band closes the path."],
+        ["Flue", "Two points follow the rising heat."],
+        ["Crosswind", "A coal sits between two horizontal points."],
+        ["Descent", "Pull a corner down the falling diagonal."],
+        ["Ascent", "Follow the rising diagonal."],
+        ["Ember compass", "Four tips share one glowing coal."],
+        ["Beacon", "A narrow lance points straight up."],
+        ["Torchbearer", "A small flame dances in the palm. Aim with the raised finger."],
+        ["Hearth", "A steady flame marks a place."],
+        ["Firekeeper", "An ember glows beneath the brass rim."],
+      ];
       const choices = {
         Magic: ["Magic", "Aster", "A still version of the animated Moonsteel wand. Aim with the needle tip."],
         Warlord: ["Wildfire", "Ember blade", "A seam of molten gold runs through dark steel. Aim with the tip."],
@@ -492,6 +534,7 @@
       const buttons = [],
         cache = [];
       let active = 0,
+        collection = "themes",
         variants = true,
         stopped = matchMedia("(prefers-reduced-motion: reduce)").matches,
         elapsed = 0,
@@ -547,7 +590,7 @@
         then = now;
         const tick = Math.floor(elapsed * 0.03);
         for (const [i, t] of cache.entries()) {
-          if (t.variant !== variants) continue;
+          if (t.collection !== collection) continue;
           const k = tick % t.count;
           if (!force && k === t.k) continue;
           t.k = k;
@@ -575,7 +618,8 @@
         const [role, name, caption] = item.labels;
         get("label").textContent = name;
         get("caption").textContent = caption;
-        get("chapter").textContent = variants ? role + "  ·  Normal select" : "Moonsteel  ·  " + role;
+        get("chapter").textContent = variants ? role + "  ·  Normal select"
+          : get(collection).textContent + "  ·  " + role;
         get("native").textContent = item.file + "  ·  " +
           (item.count === 1 ? "Still" : (item.count / 30).toFixed(1) + " s loop");
         get("pad").style.cursor = 'url("' + item.preview + '") ' + item.hot.join(" ") + ", auto";
@@ -585,19 +629,27 @@
           item.detail.push(...images[i].detail.slice(1).map(img));
         start();
       }
-      function chooseSet(usingThemes) {
-        variants = usingThemes;
-        get("themes").setAttribute("aria-pressed", String(variants));
-        get("roles").setAttribute("aria-pressed", String(!variants));
+      const sets = ["themes", "roles", "wildfire"];
+      function chooseSet(name) {
+        collection = name;
+        elapsed = 0;
+        variants = name === "themes";
+        document.documentElement.classList.toggle("wildfire", name === "wildfire");
+        for (const id of sets) get(id).setAttribute("aria-pressed", String(id === name));
         all.classList.toggle("themes", variants);
-        all.replaceChildren(...buttons.filter((_, i) => cache[i].variant === variants));
-        show(cache.findIndex((t) => t.variant === variants));
+        all.replaceChildren(...buttons.filter((_, i) => cache[i].collection === name));
+        show(cache.findIndex((t) => t.collection === name));
+      }
+      function labels(data) {
+        if (data.collection === "themes") return choices[data.role];
+        const role = catalogue[data.slot];
+        return data.collection === "wildfire" ? [role[0], ...wildfire[data.slot]] : role;
       }
       async function openGallery() {
         for (const [i, data] of images.entries()) {
           const t = {
             ...data,
-            labels: data.variant ? choices[data.role] : catalogue[i],
+            labels: labels(data),
             actual: img(data.actual),
             strip: img(data.crop),
             detail: [img(data.detail[0])],
@@ -618,8 +670,7 @@
           await Promise.all([t.actual.decode(), t.strip.decode(), t.detail[0].decode()]);
           t.crop = bounds(t.strip, t.count);
         }));
-        get("themes").onclick = () => chooseSet(true);
-        get("roles").onclick = () => chooseSet(false);
+        for (const name of sets) get(name).onclick = () => chooseSet(name);
         get("tone").onclick = () => {
           get("tone").textContent = document.documentElement.classList.toggle("day")
             ? "Dark velvet"
@@ -644,7 +695,8 @@
             get("motion").click();
           }
         });
-        chooseSet(true);
+        const selected = location.hash.slice(1);
+        chooseSet(sets.includes(selected) ? selected : "themes");
       }
       openGallery().catch(() => {
         get("caption").textContent =

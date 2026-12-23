@@ -46,9 +46,11 @@ In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+
 
 [Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
+The optional cursor ZIP includes two complete Windows sets. Open **Moonsteel.html** to preview both, then choose the pointers you want in Mouse Properties.
+
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
 
-[Preview the pointers](docs/showcase/Pointers.png) · [All 17 Moonsteel cursors](docs/showcase/Moonsteel.png) · [Set up or restore cursors](cursors/READ%20ME.txt)
+[Preview the pointers](docs/showcase/Pointers.png) · [Moonsteel set](docs/showcase/Moonsteel.png) · [Wildfire set](docs/showcase/Wildfire.png) · [Set up or restore cursors](cursors/READ%20ME.txt)
 
 </details>
 

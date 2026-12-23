@@ -506,15 +506,15 @@ def art(role, t):
     )
 
 
-def make(dest, roles):
+def make(dest, roles, artist=art, prefix=""):
     dest.mkdir(parents=True, exist_ok=True)
     for role in roles:
         frames = []
         count = CYCLES.get(role, 1)
         for index in range(count):
-            images = dict(render(art(role, index / count)))
+            images = dict(render(artist(role, index / count)))
             frames.append(cursor(role, images))
-        path = dest / (role + (".ani" if count > 1 else ".cur"))
+        path = dest / (prefix + role + (".ani" if count > 1 else ".cur"))
         path.write_bytes(ani(frames) if count > 1 else frames[0])
         print(role, count, "frames", path.stat().st_size, "bytes")
 

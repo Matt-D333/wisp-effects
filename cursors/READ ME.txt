@@ -1,8 +1,9 @@
 WISP   /   OPTIONAL POINTERS     ·     @Matt-D333
 
 Open Moonsteel.html to try the five themed pointers on a practice grid
-and preview the full Moonsteel set. This works offline and leaves Windows
-unchanged. Wisp and these pointers work independently.
+or preview all 17 roles in Wildfire and Moonsteel. This works offline
+and leaves Windows unchanged. The cursor colours are independent of
+Wisp's animation colours.
 
 Choose a pointer
 
@@ -17,7 +18,8 @@ Theme                                File
 ----------------------------------   ------------------
 Magic · Aster, still                 Magic.cur
 Magic · Aster, animated              Arrow.ani
-Wildfire · Ember blade          Warlord.cur
+Wildfire · Firebrand, animated       Wildfire/Arrow.ani
+Wildfire · Ember blade, still        Warlord.cur
 Matrix Glitch · Phosphor sight       Glitch.cur
 Blossom · Petal quill                Blossom.cur
 Kaleidoscope · Prism nib             Kaleidoscope.cur
@@ -27,7 +29,11 @@ Aim with the centre dot on Glitch and the tip on the other designs.
 To undo, choose your previous scheme and Apply. You can then delete
 the new scheme and the extracted folder.
 
-Moonsteel   /   Full set
+Wildfire and Moonsteel   /   Full sets
+
+Choose files from the Wildfire folder for the flame set, or from the top
+level of the ZIP for Moonsteel. To change the full set, repeat step 4
+for each role before saving. You can also mix individual pointers.
 
 Windows role                         File
 ----------------------------------   ------------------

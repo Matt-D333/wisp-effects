@@ -2,7 +2,7 @@
 # Wisp by @Matt-D333
 # SPDX-License-Identifier: GPL-3.0-only
 # Preserve the attribution in NOTICE under GPLv3 section 7(b).
-"""Decode and test Moonsteel cursor data. Export a gallery from the actual files."""
+"""Decode and test both cursor sets. Export a gallery from the actual files."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import pointers
+import wildfire
 from moonsteel import CYCLES, ROLES, SIZES, art, hotspot, png
 
 
@@ -29,7 +30,7 @@ def parts(b):
 
 def frames(path):
     raw = path.read_bytes()
-    n = CYCLES.get(path.stem, 1)
+    n = CYCLES.get(path.stem.removeprefix("Wildfire-"), 1)
     if n == 1:
         yield raw
         return
@@ -110,14 +111,16 @@ def uri_svg(doc):
     return "data:image/svg+xml;base64," + base64.b64encode(doc.encode()).decode()
 
 
-def inspect(base):
+def inspect(base, fire=False):
+    prefix, artist = ("Wildfire-", wildfire.art) if fire else ("", art)
     out = []
     count = 0
-    for role in (*ROLES, *pointers.DRAW):
+    members = ROLES if fire else (*ROLES, *pointers.DRAW)
+    for role in members:
         variant = role in pointers.DRAW
         shape = pointers.selection_role(role) if variant else role
         n = CYCLES.get(role, 1)
-        p = base / (role + (".ani" if n > 1 else ".cur"))
+        p = base / (prefix + role + (".ani" if n > 1 else ".cur"))
         a = [uncur(shape, f) for f in frames(p)]
         if variant:
             if role == "Magic":
@@ -162,11 +165,12 @@ def inspect(base):
                 "count": n,
                 "hot": hotspot(shape, 32),
                 "preview": uri(32, 32, a[0][32]),
-                "file": p.name,
-                "variant": variant,
+                "file": p.name.replace("Wildfire-", "Wildfire/", 1),
+                "collection": "wildfire" if fire else "themes" if variant else "roles",
+                "slot": None if variant else ROLES.index(role),
                 "crop": uri(64, 64 * n, b"".join(f[64] for f in a)),
                 "detail": [
-                    uri_svg(pointers.vector(role, 64) if variant else art(role, k / n))
+                    uri_svg(pointers.vector(role, 64) if variant else artist(role, k / n))
                     for k in range(n)
                 ]
                 if "--gallery" in sys.argv
@@ -177,7 +181,7 @@ def inspect(base):
     print(
         len(ROLES),
         "roles and",
-        len(pointers.DRAW),
+        len(members) - len(ROLES),
         "themed pointers at",
         len(SIZES),
         "native sizes",
@@ -191,7 +195,7 @@ if __name__ == "__main__":
     if not __debug__:
         sys.exit("Use Python without -O to check the cursor data.")
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
-    checked = inspect(folder)
+    checked = inspect(folder) + inspect(folder, fire=True)
     if "--gallery" in sys.argv:
         source = Path(__file__).with_name("gallery.html.in").read_text(encoding="utf-8")
         (folder / "Moonsteel.html").write_text(

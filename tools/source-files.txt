@@ -27,6 +27,7 @@ cursors/gallery.html.in
 cursors/inspect_set.py
 cursors/moonsteel.py
 cursors/pointers.py
+cursors/wildfire.py
 docs/.nojekyll
 docs/ARCHITECTURE.md
 docs/BUILD.md
@@ -219,6 +220,7 @@ docs/showcase/Studio.png
 docs/showcase/Themes-mobile.jpg
 docs/showcase/Themes.jpg
 docs/showcase/Try.svg
+docs/showcase/Wildfire.png
 docs/showcase/Wisp-card.jpg
 docs/showcase/Wisp-motion.webp
 docs/showcase/Wisp.png

@@ -101,10 +101,12 @@ public static class InspectMoonsteel
         if (args.Length != 2)
             return 64;
         Console.WriteLine(Check(args[0], args[1]));
+        Console.WriteLine(Check(args[0], Path.Combine(Path.GetDirectoryName(args[1]), "Wildfire.png"),
+                                "Wildfire-"));
         return 0;
     }
 
-    public static string Check(string folder, string swatch)
+    public static string Check(string folder, string swatch, string prefix = "")
     {
         string[] names = { "Arrow",   "Help",    "AppStarting", "Wait",   "Crosshair", "IBeam",
                            "NWPen",   "No",      "SizeNS",      "SizeWE", "SizeNWSE",  "SizeNESW",
@@ -119,7 +121,8 @@ public static class InspectMoonsteel
                 g.Clear(Color.FromArgb(16, 13, 31));
                 g.FillRectangle(Brushes.FloralWhite, 425, 0, 425, 860);
             }
-            for (int role = 0; role < names.Length; role++)
+            int roles = prefix.Length == 0 ? names.Length : 17;
+            for (int role = 0; role < roles; role++)
             {
                 string tag = names[role];
                 int frames = tag == "Arrow"         ? 108
@@ -127,7 +130,7 @@ public static class InspectMoonsteel
                              : tag == "Wait"        ? 54
                              : tag == "AppStarting" ? 60
                                                     : 1;
-                var path = Path.Combine(folder, tag + (frames > 1 ? ".ani" : ".cur"));
+                var path = Path.Combine(folder, prefix + tag + (frames > 1 ? ".ani" : ".cur"));
                 string sizes = "";
                 int row = role / 5, col = role % 5;
                 foreach (int size in new int[] { 64, 56, 48, 40, 32 })
@@ -173,7 +176,7 @@ public static class InspectMoonsteel
                             DestroyCursor(cursor);
                     }
                 }
-                text.AppendLine(tag + sizes);
+                text.AppendLine(prefix + tag + sizes);
             }
             if (swatch.Length != 0)
                 sheet.Save(swatch, ImageFormat.Png);
