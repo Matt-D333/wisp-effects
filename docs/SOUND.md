@@ -20,6 +20,10 @@ Try typing in the sample box, holding Backspace and pressing Enter. Use the six 
 
 The controls are independent. For a quiet desk, try just the harmony and Enter. Keep the volume low enough that the release is comfortable.
 
+## Yuletide on Windows
+
+Try the [Yuletide sounds](../src/Themes/Christmas/sound.py) at low volume. A new letter makes a breath of frost. Listen for the bells as the garland lights up, then press Enter to hear the release.
+
 ## From generator to output
 
 [Magic](../art/sound.py) and the [other sound banks](../art/theme_sound.py) are generated offline with Python’s standard library. Windows plays stereo PCM samples on the default output device. The [web exporter](../spellbook/media.py) splits those samples into small Opus files for [Web Audio](play/sound.js). The online demo loads them on demand. The offline Spellbook includes them all. Neither uses a microphone.
@@ -36,7 +40,7 @@ Magic uses these sample positions. The other themes use seconds 0–18 for their
 | 36–54 | Mist, with the same twelve slots and a lighter release |
 | 54–60 | Ten optional spell cues, 600 ms each |
 
-The format is 24 kHz, stereo, signed 16-bit little-endian PCM. The [mixer](../src/Sound/SoundMixer.cs) loads each theme’s samples on demand. The desktop, practice box and gallery share that data until you quit. Magic uses about 5.5 MiB and each other theme about 2.2 MiB. Trying all six Windows themes in the current source build retains about 16.5 MiB of sample data.
+The format is 24 kHz, stereo, signed 16-bit little-endian PCM. The [mixer](../src/Sound/SoundMixer.cs) loads each theme’s samples on demand. The desktop, practice box and gallery share that data until you quit. Magic uses about 5.5 MiB and each other theme about 2.2 MiB. Listening to all seven Windows themes retains about 18.7 MiB of sample data.
 
 Each mixer ramps levels, limits typing and release to nine slots, allows one pointer and one shortcut cue at a time and rounds off loud peaks. The [worker](../src/Sound/SoundTrack.cs) coalesces pending events. It prepares up to three 10 ms buffers off the input thread, closes the output after the tail and waits without mixing. A stalled owner stops sustaining the harmony. Device and driver buffering can add delay. If audio becomes unavailable, toggle sound off and back on after selecting a working device.
 
