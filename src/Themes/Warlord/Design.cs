@@ -8,6 +8,15 @@ namespace WispDesktop
 {
     internal sealed partial class WarlordDesign : VectorDesign
     {
+        static readonly ColourPalette swatches = new ColourPalette(
+            "Embers", 0, "Flame tips", 60,
+            new ColourPalette.Preset("Glacier", 226, 178),
+            new ColourPalette.Preset("Orchid", 257, 316),
+            new ColourPalette.Preset("Aurora", 158, 78, 96),
+            new ColourPalette.Preset("Rose", 334, 15, 90),
+            new ColourPalette.Preset("Ash", 0, 60, 0));
+        internal override ColourPalette Palette { get { return swatches; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Warlord, "Cinder", "Wildfire", "Feed the flame.",

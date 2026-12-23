@@ -501,7 +501,7 @@ namespace WispDesktop
         // Choosing a colour in Studio is a draft. Closing the window without
         // "Use this theme" must restore both the artist and the active theme.
         internal static ThemeId ChooseTheme(Func<Studio, DialogResult> show,
-                                             Action<Theme, ColourRecipe> commit = null)
+                                             EffectSettings live = null)
         {
             var original = Themes.Current.Id;
             var before = Array.ConvertAll(Themes.All, t => t.Design.Colours);
@@ -510,11 +510,17 @@ namespace WispDesktop
             try
             {
                 using (var studio = new Studio(true))
+                {
+                    if (live != null)
+                        studio.draft.Palettes = new SavedPalettes(live.Palettes);
                     if (show(studio) == DialogResult.OK)
                     {
                         chosen = Array.ConvertAll(Themes.All, t => t.Design.Colours);
                         selected = Themes.Current.Id;
+                        if (live != null)
+                            live.KeepPalettes(studio.draft.Palettes);
                     }
+                }
             }
             finally
             {
@@ -522,10 +528,10 @@ namespace WispDesktop
                     theme.SetColours(before[(int)theme.Id]);
                 Themes.Use(original);
             }
-            if (chosen != null && commit != null)
+            if (chosen != null && live != null)
                 foreach (var theme in Themes.All)
                     if (chosen[(int)theme.Id] != null && !chosen[(int)theme.Id].Matches(before[(int)theme.Id]))
-                        commit(theme, chosen[(int)theme.Id]);
+                        live.SetColours(theme, chosen[(int)theme.Id]);
             return selected;
         }
 

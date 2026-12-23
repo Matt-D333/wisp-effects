@@ -163,25 +163,13 @@ namespace WispDesktop
                 int h = w * landscape.Height / landscape.Width;
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 var recipe = profile.Design.Colours;
-                if (recipe == null || recipe.Matches(ColourRecipe.Original))
+                if (recipe == null || recipe.Matches(profile.Design.Original))
                     g.DrawImage(landscape, Width - w, Height - h, w, h);
                 else
                     using (var attributes = new ImageAttributes())
                     {
-                        // Columns preserve white. Map the two basis colours once
-                        // here, before the preview's edge is painted in its own colours.
-                        int red = recipe.Map(0xff0000), yellow = recipe.Map(0xffff00);
-                        var matrix = new ColorMatrix();
-                        for (int i = 0; i < 3; i++)
-                        {
-                            int shift = (2 - i) * 8;
-                            float low = ((red >> shift) & 255) / 255f;
-                            float high = ((yellow >> shift) & 255) / 255f;
-                            matrix[0, i] = low;
-                            matrix[1, i] = high - low;
-                            matrix[2, i] = 1 - high;
-                        }
-                        attributes.SetColorMatrix(matrix);
+                        var map = profile.Design.Tint ?? new ColourMap(profile.Design.Original, recipe);
+                        attributes.SetColorMatrix(map.Matrix());
                         g.DrawImage(landscape, new Rectangle(Width - w, Height - h, w, h),
                                     0, 0, landscape.Width, landscape.Height, GraphicsUnit.Pixel, attributes);
                     }

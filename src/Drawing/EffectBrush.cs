@@ -48,17 +48,19 @@ namespace WispDesktop
         {
             if (op < .015 || r <= 0)
                 return;
-            Color tint = warm ? Honey : Lilac;
-            Color dark = warm ? Color.FromArgb(159, 61, 13) : Color.FromArgb(74, 20, 163);
+            var artist = Themes.Current.Design;
+            Color tint = artist.PaintColour(warm ? Honey : Lilac);
+            Color bright = artist.PaintColour(White);
+            Color dark = artist.PaintColour(warm ? Color.FromArgb(159, 61, 13) : Color.FromArgb(74, 20, 163));
             if (!star)
             {
-                Glow(g, x, y, 3.35f * r, warm ? Honey : Purple, op * .79);
+                Glow(g, x, y, 3.35f * r, artist.PaintColour(warm ? Honey : Purple), op * .79);
                 using (var b = new SolidBrush(A(dark, .76 * op)))
                 {
                     g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
-                    b.Color = A(warm ? Honey : Lilac, op);
+                    b.Color = A(tint, op);
                     g.FillEllipse(b, x - r * .79f, y - r * .79f, 1.58f * r, 1.58f * r);
-                    b.Color = A(White, .86 * op);
+                    b.Color = A(bright, .86 * op);
                     g.FillEllipse(b, x - r * .52f, y - r * .52f, r * 1.04f, r * 1.04f);
                 }
                 return;
@@ -78,13 +80,13 @@ namespace WispDesktop
                     p.Color = A(tint, .69 * op);
                     g.DrawLine(p, center, Rad(x, y, length, phase));
                     p.Width = Math.Max(.72f, r * .105f);
-                    p.Color = A(White, op);
+                    p.Color = A(bright, op);
                     g.DrawLine(p, center, Rad(x, y, length * .81, phase));
                     if (r > 4)
                         g.DrawLine(p, center, Rad(x, y, r * .43, phase + Tau / 8));
                 }
             }
-            using (var b = new SolidBrush(A(White, op)))
+            using (var b = new SolidBrush(A(bright, op)))
                 g.FillEllipse(b, x - r * .235f, y - r * .235f, r * .47f, r * .47f);
         }
 
@@ -92,8 +94,16 @@ namespace WispDesktop
         const int Phases = 24;
         readonly Dictionary<int, Bitmap> sparks = new Dictionary<int, Bitmap>();
 
+        ColourMap lastTint;
+
         internal Bitmap Spark(int kind, float s, float progress)
         {
+            var tint = Themes.Current.Design.Tint;
+            if (lastTint != tint)
+            {
+                ClearSparks();
+                lastTint = tint;
+            }
             int bucket = (int)Math.Round(s * 4);
             int phase = Math.Max(0, Math.Min(Phases - 1, (int)(progress * Phases)));
             int key = (bucket * 16 + kind) * Phases + phase;
@@ -137,7 +147,9 @@ namespace WispDesktop
                         opacity * (subtle ? .62f : 1));
         }
 
-        public void Dispose()
+        public void Dispose() { ClearSparks(); }
+
+        void ClearSparks()
         {
             foreach (Bitmap a in sparks.Values)
                 a.Dispose();

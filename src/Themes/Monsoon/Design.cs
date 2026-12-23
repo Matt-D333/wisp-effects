@@ -12,6 +12,15 @@ namespace WispDesktop
         const int Deep = 0x0B1930, Lake = 0x124B82, Blue = 0x268BDB, Tide = 0x22CFCA;
         const int Foam = 0x96F5F8, Pearl = 0xEDFFFF, Lamp = 0xFFD9A0;
 
+        static readonly ColourPalette swatches = new ColourPalette(
+            "Rain", 227, "Spray", 169,
+            new ColourPalette.Preset("Abyss", 242, 211, 95),
+            new ColourPalette.Preset("Reef", 181, 119),
+            new ColourPalette.Preset("Dusk", 288, 353, 98),
+            new ColourPalette.Preset("Honey", 19, 52, 99),
+            new ColourPalette.Preset("Mist", 227, 169, 0));
+        internal override ColourPalette Palette { get { return swatches; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Monsoon, "Ripple", "Monsoon", "Rain on glass.",

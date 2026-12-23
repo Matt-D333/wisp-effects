@@ -64,11 +64,14 @@ namespace WispDesktop
                 themed.Bind(px, step, jump, basePixel, limit, depth, edge, scale, phase, q, beat, quiet, u);
                 themed.OnDesktop = g == null;
                 themed.Paint(style);
-                DrawPreview(g, rect);
+                Finish(g, rect, style.Tint);
             }
 
-            void DrawPreview(Graphics g, Rectangle rect)
+            void Finish(Graphics g, Rectangle rect, ColourMap tint)
             {
+                // Recolour after the workers join, before preview or upload.
+                if (tint != null)
+                    tint.Paint(px, stride * rows);
                 if (g != null)
                 {
                     g.DrawImageUnscaled(clothImage, rect.Left, rect.Top);

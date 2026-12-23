@@ -80,13 +80,13 @@ namespace WispDesktop
             form.ActionButton(defaults, "Reset preferences…", 0, 0, 199, delegate {
                 if (MessageBox.Show(form,
                     "Restore " + Themes.All[0].Name + " and Arcane, reset colours, mute sound and clear app rules? " +
-                    "Your current pause will stay in place.", "Reset Wisp", MessageBoxButtons.OKCancel,
+                    "Your saved palettes and current pause will stay in place.", "Reset Wisp", MessageBoxButtons.OKCancel,
                     MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK)
                     reset();
             });
             form.ActionButton(defaults, "Keep settings…", 207, 0, 153, delegate {
                 MessageBox.Show(form,
-                    "Wisp saves your settings, colours and app rules beside Wisp.exe.\n\n" +
+                    "Wisp saves your settings, palettes and app rules beside Wisp.exe.\n\n" +
                     "To update, quit Wisp and extract the new ZIP to a new folder. " +
                     "Before starting it, copy your own Wisp.preferences.txt beside the new Wisp.exe. " +
                     "This keeps your pauses and opens Wisp in the tray.\n\n" +

@@ -14,7 +14,8 @@ namespace WispDesktop
     {
         sealed class HiddenEditor : ColourEditor
         {
-            internal HiddenEditor(Theme profile) : base(profile, false, "Colours save with your theme.") {}
+            internal HiddenEditor(Theme profile, SavedPalettes library = null)
+                : base(profile, false, "Original restores this theme.", library) {}
             protected override bool ShowWithoutActivation { get { return true; } }
         }
 
@@ -52,18 +53,30 @@ namespace WispDesktop
             }
         }
 
-        static void ColourFrames(Theme fire, string folder)
+        static void ColourFrames(Theme style, string folder)
         {
-            var blue = ColourEditor.Samples[1];
-            foreach (var entry in EffectPreview.InOrder)
+            Themes.Use(style.Id);
+            var palette = style.Design.Palette;
+            var next = palette.Samples[1];
+            var initial = style.Design.Colours;
+            try
             {
-                int scene = entry.Scene;
-                var natural = ColourFrame(fire, ColourRecipe.Original, scene);
-                var other = ColourFrame(fire, blue, scene);
-                ColourCheck(!natural.SequenceEqual(other), entry.Name + " missed the new palette");
-                var reset = ColourFrame(fire, ColourRecipe.Original, scene);
-                ColourCheck(natural.SequenceEqual(reset), entry.Name + " changed after reset");
-                File.WriteAllBytes(Path.Combine(folder, "Glacier-" + scene + ".png"), other);
+                foreach (var entry in EffectPreview.InOrder)
+                {
+                    int scene = entry.Scene;
+                    var natural = ColourFrame(style, palette.Original, scene);
+                    var other = ColourFrame(style, next, scene);
+                    string label = style.Name + " / " + entry.Name;
+                    ColourCheck(!natural.SequenceEqual(other), label + " missed the new palette");
+                    var reset = ColourFrame(style, palette.Original, scene);
+                    ColourCheck(natural.SequenceEqual(reset), label + " changed after reset");
+                    if (style.Id == ThemeId.Warlord)
+                        File.WriteAllBytes(Path.Combine(folder, "Glacier-" + scene + ".png"), other);
+                }
+            }
+            finally
+            {
+                style.SetColours(initial);
             }
         }
 
@@ -86,7 +99,7 @@ namespace WispDesktop
                 StudioChecks.CheckBounds(panel);
                 CaptureColours(panel, folder, "ColourSettings-wide");
                 app.options.SetTheme(ThemeId.Magic);
-                ColourCheck(!panel.Colours.Visible, "fixed palette has an editor");
+                ColourCheck(panel.Colours.Visible, "Magic lost its colour editor");
                 app.options.SetTheme(ThemeId.Warlord);
                 ColourCheck(panel.Colours.Visible, "editor lost on theme change");
                 panel.Close();
@@ -131,7 +144,7 @@ namespace WispDesktop
                     ColourCheck(ColourRecipe.Parse(bad) == null, "bad recipe accepted");
                 for (int rgb = 0; rgb < 0x1000000; rgb += 1097)
                     ColourCheck(ColourRecipe.Original.Map(rgb) == rgb, "identity colour");
-                foreach (var option in ColourEditor.Samples)
+                foreach (var option in fire.Design.Palette.Samples)
                     ColourCheck(option.Matches(ColourRecipe.Parse(option.ToString())), "preset round trip");
                 Themes.Use(fire.Id);
                 fire.SetColours(ColourRecipe.Original);
@@ -141,7 +154,7 @@ namespace WispDesktop
                     page.Location = new Point(-16000, -16000);
                     page.ShowInTaskbar = false;
                     page.Show();
-                    page.Set(ColourEditor.Samples[1]);
+                    page.Set(fire.Design.Palette.Samples[1]);
                     CaptureColours(page, folder, "ColourPanel");
                     page.Sliders[0].Value = trial.BaseHue;
                     page.Sliders[1].Value = trial.TipHue;
@@ -167,7 +180,7 @@ namespace WispDesktop
                             studio.Options.SetColours(fire, trial);
                             ColourCheck(fire.Design.Colours.Matches(trial), "no studio preview");
                             return result;
-                        }, app.options.SetColours);
+                        }, app.options);
                         ColourCheck(id == fire.Id, "wrong artist after Studio");
                         if (result == DialogResult.Cancel)
                             ColourCheck(old == File.ReadAllText(source) && initial.Matches(fire.Design.Colours),
@@ -199,8 +212,11 @@ namespace WispDesktop
                 using (var app = OfflineTray(copy))
                     ColourCheck(initial.Matches(fire.Design.Colours) && app.focusRules.Rule("other") == 1,
                                 "invalid palette disturbed other settings");
-                ColourFrames(fire, folder);
-                Console.WriteLine("Wildfire: 13 scenes recoloured and reset, slider preview, cancellation, first, old and copied profiles passed");
+                foreach (var theme in Themes.All)
+                    if (theme.Design.Palette != null)
+                        ColourFrames(theme, folder);
+                NamedColours(folder);
+                Console.WriteLine("All editable themes passed 13 colour scenes, reset, slider preview, cancellation, legacy and copied profiles");
             }
             finally
             {

@@ -8,6 +8,15 @@ namespace WispDesktop
 {
     internal sealed partial class KaleidoscopeDesign : VectorDesign
     {
+        static readonly ColourPalette swatches = new ColourPalette(
+            "Prism", 172, "Reflections", 298,
+            new ColourPalette.Preset("Tropic", 30, 157),
+            new ColourPalette.Preset("Lagoon", 219, 167, 95),
+            new ColourPalette.Preset("Flare", 327, 51),
+            new ColourPalette.Preset("Plasma", 275, 154),
+            new ColourPalette.Preset("Chrome", 172, 298, 0));
+        internal override ColourPalette Palette { get { return swatches; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Kaleidoscope, "Prisms", "Kaleidoscope", "Fold the spectrum.",

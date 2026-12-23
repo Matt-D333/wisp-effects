@@ -12,16 +12,18 @@ namespace WispDesktop
     // live theme, and only Settings (or a confirmed Studio) writes preferences.
     internal class ColourEditor : Folio
     {
-        internal static readonly string[] Names = { "Original", "Glacier", "Orchid", "Aurora", "Rose", "Ash" };
-        internal static readonly ColourRecipe[] Samples = {
-            ColourRecipe.Original, new ColourRecipe(226, 178, 100), new ColourRecipe(257, 316, 100),
-            new ColourRecipe(158, 78, 96), new ColourRecipe(334, 15, 90), new ColourRecipe(0, 60, 0)
-        };
+        readonly string[] Names;
+        readonly ColourRecipe[] Samples;
+        readonly SavedPalettes library;
+        readonly ComboBox saved;
+        readonly Button rename, remove;
+        string currentName;
+        bool edited;
 
         readonly Theme style;
         internal readonly TrackBar[] Sliders = new TrackBar[3];
         readonly Label[] numbers = new Label[3];
-        readonly Button[] cards = new Button[Names.Length];
+        readonly Button[] cards = new Button[6];
         readonly Panel[] scales = new Panel[3];
         readonly ColourSample sample;
         readonly Button animate;
@@ -29,20 +31,29 @@ namespace WispDesktop
         bool changing, motion, active;
         internal ColourRecipe Choice { get; private set; }
 
-        internal static void Edit(Form owner, EffectSettings options, string note = "Colours save with your theme.")
+        internal static void Edit(Form owner, EffectSettings options, string note = "Original restores this theme.")
         {
             var theme = Themes.Current;
             if (theme.Design.Colours == null)
                 return;
-            using (var editor = new ColourEditor(theme, !options.Whisper, note))
-                if (editor.ShowDialog(owner) == DialogResult.OK && theme == Themes.Current)
-                    options.SetColours(theme, editor.Choice);
+            using (var editor = new ColourEditor(theme, !options.Whisper, note, options.Palettes))
+                editor.Apply(options, editor.ShowDialog(owner));
         }
 
-        internal ColourEditor(Theme theme, bool moving, string note)
-            : base("Wisp    ·    " + theme.Name + " colours", 556, 502)
+        internal void Apply(EffectSettings options, DialogResult result)
+        {
+            if (result == DialogResult.OK && style == Themes.Current)
+                options.SetColours(style, Choice, edited ? library : null);
+        }
+
+        internal ColourEditor(Theme theme, bool moving, string note, SavedPalettes source = null)
+            : base("Wisp    ·    " + theme.Name + " colours", 556, 548)
         {
             style = theme;
+            library = new SavedPalettes(source);
+            var palette = theme.Design.Palette;
+            Names = palette.Names;
+            Samples = palette.Samples;
             motion = moving;
             StartPosition = FormStartPosition.CenterParent;
             SuspendLayout();
@@ -61,7 +72,7 @@ namespace WispDesktop
                 paint.Paint += (sender, e) => Ramp(paint, e.Graphics, Samples[k]);
             }
 
-            string[] labels = { "Embers", "Flame tips", "Colour strength" };
+            string[] labels = { palette.First, palette.Second, "Colour strength" };
             for (int i = 0; i < Sliders.Length; i++)
             {
                 int y = 251 + i * 55, k = i;
@@ -80,10 +91,41 @@ namespace WispDesktop
                         ShowChoice(new ColourRecipe(Sliders[0].Value, Sliders[1].Value, Sliders[2].Value));
                 };
             }
-            Copy(this, "Original restores the flame colours. Arrow keys fine-tune a slider.", 24, 407, 508, 25);
-            Copy(this, note, 24, 449, 250, 35);
-            CancelButton = ActionButton(this, "Cancel", 280, 449, 105, null);
-            var apply = ActionButton(this, "Use colours", 394, 449, 138, null);
+            saved = Put(new ComboBox {
+                DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "My palettes",
+                MaxDropDownItems = 12, DropDownWidth = Px(325)
+            }, this, 24, 414, 202, 34);
+            if (!SystemInformation.HighContrast)
+            {
+                saved.FlatStyle = FlatStyle.Flat;
+                saved.BackColor = StudioArt.Panel;
+                saved.ForeColor = StudioArt.Text;
+                saved.DrawMode = DrawMode.OwnerDrawFixed;
+                saved.ItemHeight = Px(29);
+                saved.DrawItem += PaletteRow;
+            }
+            saved.SelectionChangeCommitted += delegate
+            {
+                if (saved.SelectedIndex > 0)
+                    SelectSaved((string)saved.SelectedItem);
+                else
+                    saved.SelectedIndex = currentName == null ? 0 : saved.Items.IndexOf(currentName);
+            };
+            ActionButton(this, "Save as…", 234, 413, 98, delegate { NamePalette(false); });
+            rename = ActionButton(this, "Rename…", 339, 413, 96, delegate { NamePalette(true); });
+            remove = ActionButton(this, "Remove", 442, 413, 90, delegate
+            {
+                if (currentName != null && MessageBox.Show(this, "Remove “" + currentName +
+                        "” from this theme? You can still use the current colours.", "Remove palette",
+                        MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2)
+                        == DialogResult.OK)
+                    RemoveSaved();
+            });
+            RefreshNames();
+            Copy(this, "“Use colours” keeps your mix and any changes to My palettes.", 24, 451, 508, 30);
+            Copy(this, note, 24, 490, 250, 41);
+            CancelButton = ActionButton(this, "Cancel", 280, 494, 105, null);
+            var apply = ActionButton(this, "Use colours", 394, 494, 138, null);
             ((StudioButton)apply).Primary = true;
             apply.DialogResult = DialogResult.OK;
             AcceptButton = apply;
@@ -93,6 +135,83 @@ namespace WispDesktop
             Set(theme.Design.Colours);
             Playback();
             ResumeLayout(true);
+        }
+
+        void PaletteRow(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0 || e.Index >= saved.Items.Count)
+                return;
+            var name = (string)saved.Items[e.Index];
+            bool selected = (e.State & DrawItemState.Selected) != 0 &&
+                            (e.State & DrawItemState.ComboBoxEdit) == 0;
+            using (var fill = new SolidBrush(selected ? Color.FromArgb(57, 64, 83) : StudioArt.Panel))
+                e.Graphics.FillRectangle(fill, e.Bounds);
+            Rectangle label = e.Bounds;
+            label.Inflate(-Px(7), 0);
+            var mix = e.Index == 0 ? null : library.Find(style, name);
+            if (mix != null)
+            {
+                var chip = new Rectangle(label.X, label.Y + (label.Height - Px(9)) / 2, Px(21), Px(9));
+                using (var brush = new LinearGradientBrush(chip, Swatch(mix.BaseHue, mix.Strength),
+                                                          Swatch(mix.TipHue, mix.Strength), 0f))
+                    e.Graphics.FillRectangle(brush, chip);
+                label.X += Px(28);
+                label.Width -= Px(28);
+            }
+            TextRenderer.DrawText(e.Graphics, name, e.Font, label, StudioArt.Text,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
+                TextFormatFlags.EndEllipsis);
+            e.DrawFocusRectangle();
+        }
+
+        void RefreshNames()
+        {
+            var names = library.Names(style);
+            saved.BeginUpdate();
+            saved.Items.Clear();
+            saved.Items.Add(names.Length == 0 ? "My palettes" : "My palettes  ·  " + names.Length);
+            saved.Items.AddRange(names);
+            saved.TabStop = names.Length > 0;
+            saved.EndUpdate();
+        }
+
+        void NamePalette(bool change)
+        {
+            using (var prompt = new PaletteName(style, library, change ? currentName : null))
+                if (prompt.ShowDialog(this) == DialogResult.OK)
+                    Store(prompt.Value, change);
+        }
+
+        internal bool Store(string name, bool change)
+        {
+            bool ok = change ? library.Rename(style, currentName, name) : library.Add(style, name, Choice);
+            if (ok)
+            {
+                edited = true;
+                RefreshNames();
+                SelectSaved(name);
+            }
+            return ok;
+        }
+
+        internal void RemoveSaved()
+        {
+            if (currentName == null)
+                return;
+            library.Remove(style, currentName);
+            edited = true;
+            currentName = null;
+            RefreshNames();
+            ShowChoice(Choice);
+        }
+
+        internal void SelectSaved(string name)
+        {
+            var colours = library.Find(style, name);
+            if (colours == null)
+                return;
+            currentName = name;
+            Set(colours);
         }
 
         void Playback()
@@ -124,16 +243,37 @@ namespace WispDesktop
             }
             for (int i = 0; i < Sliders.Length; i++)
                 numbers[i].Text = Sliders[i].Value + (i == 2 ? "%" : "°");
-            sample.ShowArtist(style.Design.WithColours(next), name);
+            if (currentName == null || !next.Matches(library.Find(style, currentName)))
+            {
+                currentName = null;
+                for (int i = 1; i < saved.Items.Count; i++)
+                {
+                    var candidate = (string)saved.Items[i];
+                    if (next.Matches(library.Find(style, candidate)))
+                    {
+                        currentName = candidate;
+                        break;
+                    }
+                }
+            }
+            saved.SelectedIndex = currentName == null ? 0 : saved.Items.IndexOf(currentName);
+            rename.Enabled = remove.Enabled = currentName != null;
+            sample.ShowArtist(style.Design.WithColours(next), currentName ?? name);
             scales[2].Invalidate();
         }
 
-        static Color Rgb(int rgb) { return Color.FromArgb(255, Color.FromArgb(rgb)); }
+        static Color Swatch(int angle, int strength)
+        {
+            int rgb = ColourRecipe.Hue(angle);
+            return Color.FromArgb(150 + ((rgb >> 16) - 150) * strength / 100,
+                                  150 + (((rgb >> 8) & 255) - 150) * strength / 100,
+                                  150 + ((rgb & 255) - 150) * strength / 100);
+        }
 
         static void Ramp(Control box, Graphics g, ColourRecipe choice)
         {
             using (var brush = new LinearGradientBrush(box.ClientRectangle,
-                Rgb(choice.Map(0xf32706)), Rgb(choice.Map(0xffe56f)), 0f))
+                Swatch(choice.BaseHue, choice.Strength), Swatch(choice.TipHue, choice.Strength), 0f))
                 g.FillRectangle(brush, box.ClientRectangle);
         }
 
@@ -144,7 +284,7 @@ namespace WispDesktop
             if (channel == 2)
             {
                 using (var brush = new LinearGradientBrush(box.ClientRectangle, Color.FromArgb(140, 140, 140),
-                    Rgb(new ColourRecipe(Choice.BaseHue, Choice.TipHue, 100).Map(0xff7718)), 0f))
+                    Swatch(Choice.BaseHue, 100), 0f))
                     g.FillRectangle(brush, box.ClientRectangle);
                 return;
             }
@@ -152,7 +292,7 @@ namespace WispDesktop
             {
                 int x = box.Width * i / 6, w = box.Width * (i + 1) / 6 - x;
                 using (var brush = new LinearGradientBrush(new Rectangle(x, 0, w, box.Height),
-                    Rgb(ColourRecipe.Hue(60 * i)), Rgb(ColourRecipe.Hue(60 * ((i + 1) % 6))), 0f))
+                    Swatch(60 * i, 100), Swatch(60 * ((i + 1) % 6), 100), 0f))
                     g.FillRectangle(brush, x, 0, w, box.Height);
             }
         }
@@ -190,7 +330,7 @@ namespace WispDesktop
                 artist = next;
                 artist.Prepare();
                 Text = caption;
-                AccessibleName = caption + " flame preview";
+                AccessibleName = caption + " colour preview";
                 Invalidate();
             }
 
@@ -214,7 +354,8 @@ namespace WispDesktop
                     artist.DrawChargeBand(band, g, ClientRectangle, 2, unit * 1.12f, time, 1, .7, false, 0);
                     var box = new Rectangle(0, 0, Width, (int)(Height * .59));
                     TextRenderer.DrawText(g, Text, display, box, StudioArt.Text,
-                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                        TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
                     g.Restore(state);
                     using (var pen = new Pen(Color.FromArgb(85, 99, 121), unit))
                         g.DrawPath(pen, frame);

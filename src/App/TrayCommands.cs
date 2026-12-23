@@ -167,7 +167,7 @@ namespace WispDesktop
             Inspect(true);
             try
             {
-                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog(), options.SetColours));
+                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog(), options));
             }
             finally
             {

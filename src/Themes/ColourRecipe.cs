@@ -6,8 +6,7 @@ using System.Globalization;
 
 namespace WispDesktop
 {
-    // A two-colour gradient for artists whose source ramp runs red → yellow → white.
-    // Precompute colours when editing, never at the display's pixel rate.
+    // Two hue angles and a strength percentage. Persist only these three values.
     internal sealed class ColourRecipe
     {
         internal static readonly ColourRecipe Original = new ColourRecipe(0, 60, 100);
@@ -45,6 +44,7 @@ namespace WispDesktop
             }
         }
 
+        // Wildfire bakes its palette into its ramp before painting.
         // R,G,B = the red excess, the yellow excess and a neutral white floor.
         // Retain that floor and the luminance contrast of cooler ash. The browser
         // replay filter uses the same coefficients in sRGB.

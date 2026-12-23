@@ -248,7 +248,9 @@ src/App/PracticeEditor.cs
 src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
+src/App/SavedPalettes.cs
 src/App/Settings/ColourEditor.cs
+src/App/Settings/PaletteName.cs
 src/App/Settings/SettingsWindow.cs
 src/App/Settings/WorkspacePage.cs
 src/App/SpellPreview.cs
@@ -296,6 +298,7 @@ src/Themes/Blossom/Design.cs
 src/Themes/Blossom/Flowers.cs
 src/Themes/Blossom/sound.py
 src/Themes/Blossom/theme.json
+src/Themes/ColourPalette.cs
 src/Themes/ColourRecipe.cs
 src/Themes/EdgeCanvas.cs
 src/Themes/Gestures.cs
@@ -361,6 +364,7 @@ tests/LetterTests.cs
 tests/MeterTests.cs
 tests/NavigationChecks.cs
 tests/NavigationGuardChecks.cs
+tests/PaletteChecks.cs
 tests/PerimeterTests.cs
 tests/PointerTests.cs
 tests/PracticeChecks.cs

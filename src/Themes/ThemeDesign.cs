@@ -13,13 +13,25 @@ namespace WispDesktop
         internal abstract Theme Describe();
         internal virtual void Prepare() {}
 
-        // Opt in only if the artist supplies a red–yellow heat ramp.
-        // Preview creates a separate artist. The live style changes on Apply.
-        internal virtual ColourRecipe Colours { get { return null; } }
+        // Stateless designs opt in by declaring two source hues and presets.
+        // Preview and Apply get independent artists, including on the edge workers.
+        internal virtual ColourPalette Palette { get { return null; } }
+        internal ColourRecipe Original { get { return Palette == null ? null : Palette.Original; } }
+        internal ColourMap Tint { get; private set; }
+        internal virtual ColourRecipe Colours { get { return Tint == null ? Original : Tint.Choice; } }
+
         internal virtual ThemeDesign WithColours(ColourRecipe recipe)
         {
-            throw new System.NotSupportedException("This theme has a fixed palette.");
+            if (Palette == null)
+                throw new System.NotSupportedException("This theme has a fixed palette.");
+            var next = (ThemeDesign)MemberwiseClone();
+            next.Tint = recipe.Matches(Original) ? null : new ColourMap(Original, recipe);
+            return next;
         }
+
+        internal int Hue(int rgb) { return Tint == null ? rgb : Tint.Rgb(rgb); }
+        internal Color PaintColour(Color c) { return Tint == null ? c : Color.FromArgb(c.A, Color.FromArgb(Tint.Rgb(c.ToArgb()))); }
+
         internal virtual double InlayInterval { get { return 0; } }
         internal virtual bool HoldLastFrame { get { return true; } }
 
@@ -42,7 +54,7 @@ namespace WispDesktop
         internal virtual bool StraightCaret { get { return false; } }
         internal virtual void DrawCaretLanding(Marks m, CaretLanding pulse)
         {
-            int tint = Themes.Current.Accent.ToArgb() & 0xffffff;
+            int tint = Themes.Current.BaseAccent;
             pulse.Glow(m, CaretShadow, tint, 0xF4FEFF);
             while (pulse.Next())
                 pulse.Spark(m);

@@ -17,6 +17,7 @@ namespace WispDesktop
         readonly Dictionary<string, string> settings = new Dictionary<string, string>();
         readonly Dictionary<string, string> options = new Dictionary<string, string>();
 
+        internal SavedPalettes Palettes = new SavedPalettes();
         internal bool Loaded { get; private set; }
 
         internal Preferences(NotifyIcon trayIcon, string path)
@@ -43,6 +44,8 @@ namespace WispDesktop
                     if (key.StartsWith("app.", StringComparison.Ordinal) && key.Length > 4 &&
                         (value == "allow" || value == "pause"))
                         settings[key] = value;
+                    else if (key.StartsWith("Palette.", StringComparison.Ordinal))
+                        Palettes.Read(key, value);
                     else if (key.StartsWith("Colour.", StringComparison.Ordinal))
                     {
                         foreach (var style in Themes.All)
@@ -95,8 +98,16 @@ namespace WispDesktop
                     continue;
                 string value;
                 settings.TryGetValue(ColourKey(style), out value);
-                style.SetColours(ColourRecipe.Parse(value) ?? ColourRecipe.Original);
+                style.SetColours(ColourRecipe.Parse(value) ?? style.Design.Original);
             }
+        }
+
+        internal void KeepPalettes(SavedPalettes library)
+        {
+            if (Palettes.SameAs(library))
+                return;
+            Palettes = new SavedPalettes(library);
+            Save();
         }
 
         internal void SaveColours(Theme style)
@@ -104,7 +115,7 @@ namespace WispDesktop
             var recipe = style.Design.Colours;
             if (recipe == null)
                 return;
-            if (recipe.Matches(ColourRecipe.Original))
+            if (recipe.Matches(style.Design.Original))
                 settings.Remove(ColourKey(style));
             else
                 settings[ColourKey(style)] = recipe.ToString();
@@ -245,6 +256,8 @@ namespace WispDesktop
         {
             foreach (var pair in settings)
                 yield return pair.Key + "=" + pair.Value;
+            foreach (var line in Palettes.Lines())
+                yield return line;
         }
 
         internal void Create(string path)

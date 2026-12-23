@@ -25,7 +25,7 @@ namespace WispDesktop
         internal sealed override void DrawSelection(Graphics target, Rectangle[] boxes, double age, double amount,
                                              float scale, bool reverse)
         {
-            using (var m = new Marks(target))
+            using (var m = new Marks(target, this))
                 for (int i = 0; i < boxes.Length; i++)
                 {
                     Rectangle b = boxes[i];

@@ -8,6 +8,15 @@ namespace WispDesktop
 {
     internal sealed partial class MagicDesign : ThemeDesign
     {
+        static readonly ColourPalette swatches = new ColourPalette(
+            "Aura", 264, "Sparks", 36,
+            new ColourPalette.Preset("Frost", 218, 175),
+            new ColourPalette.Preset("Jade", 159, 47, 97),
+            new ColourPalette.Preset("Rosé", 343, 286, 95),
+            new ColourPalette.Preset("Solar", 14, 53),
+            new ColourPalette.Preset("Silver", 264, 36, 0));
+        internal override ColourPalette Palette { get { return swatches; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Magic, "Aurora", "Magic", "Gather starlight.",
@@ -63,22 +72,22 @@ namespace WispDesktop
 
         internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
         {
-            EdgeRenderer.MagicSeam(m.Target, half, reach, u, a, quiet);
+            MagicSeam(m.Target, half, reach, u, a, quiet);
         }
 
         internal override bool OrnatePanel { get { return true; } }
-        internal override Color PreviewCaret { get { return Color.FromArgb(145, 192, 150, 255); } }
+        internal override Color PreviewCaret { get { return PaintColour(Color.FromArgb(145, 192, 150, 255)); } }
         internal override string FirstLine { get { return "Between two stars"; } }
         internal override string SecondLine { get { return "a little light is left."; } }
 
         internal override Color PreviewSelection(double fade)
         {
-            return Color.FromArgb((int)(fade * 148), 78, 62, 153);
+            return PaintColour(Color.FromArgb((int)(fade * 148), 78, 62, 153));
         }
 
         internal override void DrawPerformanceIcon(Marks m)
         {
-            EffectBrush.Glow(m.Target, 20, 19, 13, Color.FromArgb(119, 67, 242), .66);
+            EffectBrush.Glow(m.Target, 20, 19, 13, PaintColour(Color.FromArgb(119, 67, 242)), .66);
             EffectBrush.Twinkle(m.Target, 20, 19, 5, 1, true, true, 3);
         }
 

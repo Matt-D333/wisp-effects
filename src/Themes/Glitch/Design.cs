@@ -8,6 +8,15 @@ namespace WispDesktop
 {
     internal sealed partial class GlitchDesign : VectorDesign
     {
+        static readonly ColourPalette swatches = new ColourPalette(
+            "Code", 134, "Signal", 190,
+            new ColourPalette.Preset("Amber", 28, 57),
+            new ColourPalette.Preset("Ice", 212, 182),
+            new ColourPalette.Preset("Synth", 307, 194),
+            new ColourPalette.Preset("Laser", 1, 325, 98),
+            new ColourPalette.Preset("CRT", 134, 190, 0));
+        internal override ColourPalette Palette { get { return swatches; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Glitch, "Signal", "Matrix Glitch", "Bend the signal.",

@@ -53,11 +53,20 @@ namespace WispDesktop
         internal readonly string Name, Motto, Release;
         internal readonly Color Paper, Ink;
         readonly Color accent;
+        internal int BaseAccent { get { return accent.ToArgb() & 0xffffff; } }
         internal Color Accent
         {
             get {
-                var recipe = artist.Colours;
-                return recipe == null ? accent : Rgb(recipe.Map(accent.ToArgb()));
+                var design = artist;
+                var recipe = design.Colours;
+                if (recipe == null || recipe.Matches(design.Original))
+                    return accent;
+                // Keep controls legible even when both chosen hues are deep blue.
+                int rgb = design.Tint == null ? recipe.Map(accent.ToArgb()) : design.Hue(accent.ToArgb());
+                var c = Rgb(rgb);
+                int floor = Math.Max(0, 156 - (c.R * 30 + c.G * 59 + c.B * 11) / 100);
+                return Color.FromArgb(Math.Min(255, c.R + floor), Math.Min(255, c.G + floor),
+                                      Math.Min(255, c.B + floor));
             }
         }
         internal readonly string[] Titles, Notes;

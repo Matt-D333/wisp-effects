@@ -35,7 +35,7 @@ namespace WispDesktop
             double lift = subtle ? 0 : EdgeCanvas.Smooth((level - .62) / .29);
             double peak = subtle ? 0 : EdgeCanvas.Smooth((level - .825) / .175);
             double clock = t + edge * 1.62;
-            flow.Flow(g, band, edge, scale, level, clock, show, bright, half, extent, power, summit, lift,
+            flow.Flow(Tint, g, band, edge, scale, level, clock, show, bright, half, extent, power, summit, lift,
                       peak, beat, subtle, release);
         }
 

@@ -233,10 +233,23 @@ namespace WispDesktop
                 Selected();
         }
 
-        internal void SetColours(Theme style, ColourRecipe choice)
+        internal SavedPalettes Palettes { get { return prefs.Palettes; } }
+
+        internal void KeepPalettes(SavedPalettes library)
         {
-            if (choice == null || style.Design.Colours == null || choice.Matches(style.Design.Colours))
+            prefs.KeepPalettes(library);
+        }
+
+        internal void SetColours(Theme style, ColourRecipe choice, SavedPalettes library = null)
+        {
+            if (choice == null || style.Design.Colours == null)
                 return;
+            if (choice.Matches(style.Design.Colours))
+            {
+                if (library != null)
+                    KeepPalettes(library);
+                return;
+            }
             if (style == Themes.Current)
             {
                 Stop();
@@ -244,6 +257,8 @@ namespace WispDesktop
                     Switching();
             }
             style.SetColours(choice);
+            if (library != null)
+                prefs.Palettes = new SavedPalettes(library);
             prefs.SaveColours(style);
             if (style == Themes.Current && Selected != null)
                 Selected();
@@ -387,7 +402,7 @@ namespace WispDesktop
         {
             SetTheme(Themes.Default);
             foreach (var theme in Themes.All)
-                SetColours(theme, ColourRecipe.Original);
+                SetColours(theme, theme.Design.Original);
             sound.Checked = battery.Checked = pointer.Checked = shortcuts.Checked = false;
             ChooseMix(0);
             keys.Checked = hum.Checked = cast.Checked = deletions.Checked = motion.Checked = true;
