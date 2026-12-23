@@ -120,11 +120,19 @@ namespace WispDesktop
                         Check(x <= box.Width / 4 || x >= 3 * box.Width / 4 || y <= box.Height / 4 ||
                                   y >= 3 * box.Height / 4,
                               "energy entered the protected centre");
+                        if (u >= .13)
+                        {
+                            Check(x > 0 && y > 0 && x + 1 < box.Width && y + 1 < box.Height,
+                                  "release still traces the outside of the screen");
+                            uint pixel = (uint)data[j], alpha = pixel >> 24;
+                            Check((pixel & 255) <= alpha && ((pixel >> 8) & 255) <= alpha &&
+                                  ((pixel >> 16) & 255) <= alpha, "invalid release opacity");
+                        }
                         sum += (uint)data[j] >> 24;
                     }
                     if (u < 0)
                         before = data;
-                    if (u <= 0 && q > .20)
+                    if (u <= .13 && q > .20)
                         Check(sum > 60, "empty edge");
                     if (u == 0 && style.Id != ThemeId.Magic)
                     {
@@ -348,7 +356,7 @@ namespace WispDesktop
                 }
                 sheet.Save(Path.Combine(folder, style.Id + "-gallery.png"), ImageFormat.Png);
             }
-            Console.WriteLine("{0} / {1} native gallery frames and 24 edge checks passed", style.Name,
+            Console.WriteLine("{0} / {1} native gallery frames and edge checks passed", style.Name,
                               frames);
         }
 
@@ -403,6 +411,19 @@ namespace WispDesktop
                     Join(style, new Rectangle(0, 0, 990, 510), 1.25f, .62, true);
                     Join(style, new Rectangle(0, 0, 640, 966), 1.5f, .61, false);
                     Join(style, new Rectangle(0, 0, 1280, 645), 1.25f, 1, false);
+                    if (style.Design.Palette != null)
+                    {
+                        var normal = style.Design.Colours;
+                        try
+                        {
+                            style.SetColours(style.Design.Palette.Samples[1]);
+                            Join(style, new Rectangle(0, 0, 343, 225), 1.375f, 1, false);
+                        }
+                        finally
+                        {
+                            style.SetColours(normal);
+                        }
+                    }
                     if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom)
                     {
                         ReleaseMargins(.61, false);

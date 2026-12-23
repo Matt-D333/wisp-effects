@@ -515,7 +515,7 @@ namespace WispDesktop
                 }
                 if (horizontal && ash > .001)
                     Lace(dpi, clock, show * ash, level, power, summit, lift, peak, beat);
-                Finish(g, rect, tint);
+                Finish(g, rect, tint, edge, dpi, level, born, subtle, release);
             }
         }
     }
