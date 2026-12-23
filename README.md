@@ -27,7 +27,7 @@
 
 ### Get started on Windows
 
-The download is **2.1.0**. The updated Wildfire artwork and matching cursors are in development for 2.2.0.
+The download is **2.1.0**. The new colours, saved palettes, Wildfire artwork and matching cursors are coming in 2.2.0.
 
 1. Right-click the ZIP in **Downloads** and choose **Extract All**.
 2. Open the **Wisp** folder. Double-click **Wisp.exe** to try all six themes, including Monsoon.
