@@ -14,17 +14,29 @@ The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Mon
 | [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
 | [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | `src/Themes/Kaleidoscope/` | [kaleidoscope.js](play/themes/kaleidoscope.js) |
 
-## Wildfire colours
+## Colours and saved palettes
+
+Open **Colours** in any theme. Pick one of six starting looks, then move the two hue sliders. Try changing the **Sparks** in Magic while keeping the **Aura** violet. In Kaleidoscope, change **Reflections** to see the folds catch a different colour. **Colour strength** takes the whole effect from silver to full colour.
 
 <p>
-  <img src="showcase/Colours.png" width="420" alt="Wildfire editor with Glacier selected and three adjustable sliders">
+  <img src="showcase/Colours.png" width="420" alt="Glacier in the Wildfire editor with two hues, strength and the My palettes controls">
 </p>
 
-**On Windows**, choose Wildfire in **Settings** and open **Colours**. Pick a starting mix, then adjust **Embers** for the body of the flame, **Flame tips** for the hottest streaks and **Colour strength** for the amount of colour. **Use colours** saves the result. In **Theme studio**, finish with **Use this theme** or **Start Wisp**. **Original** restores the orange flames.
+### On Windows
 
-**In the browser**, choose Wildfire and open **Colours**. On small screens it’s the coloured dot. To save several mixes, tick **Add colours to the link**, choose **Use colours** and bookmark each result. Try [Glacier](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100) or [Orchid](https://matt-d333.github.io/wisp-effects/#charge/warlord?colours=257-316-100). In the Windows editor, dial in the same three numbers to match the mix.
+1. In **Settings**, choose your theme and open **Colours**.
+2. When you like a mix, choose **Save as…**, give it a name and select **Add**. Try another mix and save that one too.
+3. Pick the one you want under **My palettes** and choose **Use colours**. In **Theme studio**, also confirm with **Use this theme** or **Start Wisp**.
 
-Your Windows mix survives changes of theme. To move your mix to a new release, open **Settings → Workspace → Keep settings** for the copy steps. Old fire settings still work. The optional [Wildfire pointer set](showcase/Wildfire.png) has its own fixed colours.
+Each theme remembers its current colours and up to 128 named palettes. Changing a slider leaves the saved copy intact. Select a saved palette to **Rename** or **Remove** it. **Original** brings back the starting artwork and keeps your collection. **Cancel** discards changes made since opening Colours.
+
+To carry your settings into a new release, follow **Settings → Workspace → Keep settings**. Previous Wildfire mixes still work. The optional [Windows pointers](showcase/Pointers.png) have fixed colours of their own.
+
+### In the playground
+
+Open **Colours** (the coloured dot on small screens). Expand **My palettes** to name a mix for this visit. Choose **Use colours** to apply it. The list lasts until you leave or reload the page.
+
+For later, tick **Add colours to the link**, choose **Use colours** and bookmark the result. The link contains the three colour values. Your name for the mix stays private. Try [Magic in Frost](https://matt-d333.github.io/wisp-effects/#write/magic?colours=218-175-100), [Wildfire in Glacier](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100) or [Kaleidoscope in Flare](https://matt-d333.github.io/wisp-effects/#charge/kaleidoscope?colours=327-51-100). Enter the same three values in the Windows editor to match a mix.
 
 ## Find an effect on Windows
 

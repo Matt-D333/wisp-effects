@@ -46,7 +46,7 @@ Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pa
 
 In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+Right in Notepad. New profiles have it on by default. Turn it off in **Settings → Effects → Typing magic → Caret movement**.
 
-Pick **Wildfire → Colours** for blue, violet or custom flames. In the browser you can add your mix to a bookmark. [See the colour controls](docs/THEMES.md#wildfire-colours).
+Open **Colours** in any theme to change its glow. Try Frost in Magic or Glacier in Wildfire. **Save as…** gives your mix a name. [Keep a palette or share its colours](docs/THEMES.md#colours-and-saved-palettes).
 
 [Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
@@ -78,7 +78,7 @@ On the desktop, Wisp uses input timing across apps, shortcut states, pointer mov
 
 1. Quit Wisp from the tray star. Extract the new ZIP into a fresh folder.
 2. Copy **your own** `Wisp.preferences.txt` from the old Wisp folder beside the new `Wisp.exe`.
-3. Start the new copy. It opens in the tray with your colours, effects, sound, app rules and pause settings.
+3. Start the new copy. It opens in the tray with your colours, named palettes, effects, sound, app rules and pause settings.
 
 Keep the old folder until you’re happy. To try the new version with desktop effects off, skip step 2. Share the original ZIP with friends. Your settings file can include app names.
 
