@@ -86,14 +86,20 @@ namespace WispDesktop
             });
             form.ActionButton(defaults, "Keep settings…", 207, 0, 153, delegate {
                 MessageBox.Show(form,
-                    "Wisp saves your settings, palettes and app rules beside Wisp.exe.\n\n" +
+                    Installation.Current.Packaged
+                        ? "Windows keeps your settings, palettes, pauses and app rules in your own app data. " +
+                          "Microsoft Store updates keep them. Resetting or uninstalling Wisp in Windows " +
+                          "removes them.\n\nThe portable ZIP uses separate settings."
+                        : "Wisp saves your settings, palettes and app rules beside Wisp.exe.\n\n" +
                     "To update, quit Wisp and extract the new ZIP to a new folder. " +
                     "Before starting it, copy your own Wisp.preferences.txt beside the new Wisp.exe. " +
                     "This keeps your pauses and opens Wisp in the tray.\n\n" +
                     "Keep the old folder for rollback. Share the original ZIP only.",
                     "Keep settings when updating", MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
-            form.Copy(defaults, "Changes save in Wisp.preferences.txt.", 0, 40, 352, 42);
+            form.Copy(defaults, Installation.Current.Packaged ? "Your settings stay through Store updates."
+                                                             : "Changes save in Wisp.preferences.txt.",
+                      0, 40, 352, 42);
         }
 
         internal void ArrangeWide(Folio form)

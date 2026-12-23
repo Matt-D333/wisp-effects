@@ -9,12 +9,10 @@ using System.Windows.Forms;
 
 namespace WispDesktop
 {
-    // All portable state stays with this copy. No installer, registry entry or startup task.
+    // One preferences format for both installations. Accept only files with our marker.
     internal static class Welcome
     {
         internal const string Marker = "Welcome.v1=1";
-        internal static readonly string SettingsPath =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Wisp.preferences.txt");
 
         internal static bool Recognised(string path)
         {
@@ -83,8 +81,10 @@ namespace WispDesktop
                     "Copyright © 2026 @Matt-D333\r\n\r\n" +
                     "Left-click the tray icon to pause. Right-click to change effects or quit.\r\n\r\n" +
                     "You can modify and redistribute Wisp under the GNU GPL version 3 only. " +
-                    ("Provided without warranty. See LICENSE and NOTICE beside Wisp.exe for terms and " +
-                     "credit."),
+                    (Installation.Current.Packaged
+                         ? "Provided without warranty. Source, licence and credits are at " +
+                               "github.com/Matt-D333/wisp-effects."
+                         : "Provided without warranty. See LICENSE and NOTICE beside Wisp.exe for terms and credit."),
                 "About Wisp", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

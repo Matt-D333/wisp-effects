@@ -315,8 +315,10 @@ namespace WispDesktop
             catch (Exception)
             {
                 tray.ShowBalloonTip(4000, "Wisp Spellbook",
-                                    "Could not open the guide. Keep Spellbook.html next to Wisp.exe after " +
-                                        "extracting the ZIP.",
+                                    Installation.Current.Packaged
+                                        ? "Could not open the offline guide. Try the Spellbook tab in Studio."
+                                        : "Could not open the guide. Keep Spellbook.html next to Wisp.exe after " +
+                                              "extracting the ZIP.",
                                     ToolTipIcon.Info);
             }
         }
