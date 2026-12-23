@@ -6,10 +6,8 @@ using System.Drawing;
 
 namespace WispDesktop
 {
-    internal static partial class Warlord
+    internal sealed partial class WarlordDesign
     {
-        const int Iron = 0x322930, Black = 0x411B16, Rust = 0x9F3817, Brass = 0xB36735;
-        const int Lava = 0xFF5B0E, Gold = 0xFFB235, Ivory = 0xFFF6D4;
 
         static double Ease(double t)
         {
@@ -18,7 +16,7 @@ namespace WispDesktop
 
         // Torn scale from the forge. Half dark metal, half newly exposed
         // hot edge. A spark in flight has a long fine tail and a white nose.
-        static void Flake(Marks m, double x, double y, double angle, double r, double a, double heat = 1)
+        void Flake(Marks m, double x, double y, double angle, double r, double a, double heat = 1)
         {
             if (a < .01 || r < .09)
                 return;
@@ -38,7 +36,7 @@ namespace WispDesktop
 
         // A tongue of fire has a curling outer sheet and a thinner hot seam.
         // Move folds up the sheet with age. Never reseed a frame or sample the desktop.
-        static void Lick(EdgeCanvas c, double x, double y, double width, double length,
+        void Lick(EdgeCanvas c, double x, double y, double width, double length,
                          double lean, double wave, double a, bool textured = true)
         {
             if (a < .01 || length < .8 || width < .15)
@@ -47,7 +45,7 @@ namespace WispDesktop
             double root = c.Height * .5 + y * scale;
             int first = Math.Max(0, (int)(root - length * scale));
             int last = Math.Min(c.Height, (int)(root + .52 * width * scale + 1));
-            int[] tones = Heat.Palette;
+            int[] tones = ramp;
             byte[] flow = textured ? Preheat().Result : null;
             int shift = (int)(wave * 3900);
             for (int j = first; j < last; j++)
@@ -86,7 +84,7 @@ namespace WispDesktop
 
         // Work in units of a 22 px cell. The baseline lights first, then the
         // flame rolls along its right edge, leaving the middle of the letter clear.
-        internal static void Letter(Marks m, double x, double y, double w, double h, int salt, bool writing,
+        void Letter(Marks m, double x, double y, double w, double h, int salt, bool writing,
                                     double u, double a, double reach)
         {
             if (a < .01 || h <= 0)
@@ -148,7 +146,7 @@ namespace WispDesktop
 
         // Thin sheets separate as they cool. A dark inner fold stays visible on
         // paper while the warm, narrow rim catches the light on dark backgrounds.
-        static void AshCurl(Marks m, double wind, double u, double a, double reach)
+        void AshCurl(Marks m, double wind, double u, double a, double reach)
         {
             double show = Ease(u / .23) * a;
             if (show < .015)
@@ -179,8 +177,8 @@ namespace WispDesktop
                         double gas = Math.Max(0, 1 - d * d);
                         double light = Math.Max(0, 1 - 2.7 * Math.Abs(d - rim));
                         int p = j * smoke.Width + k;
-                        smoke.Blend(p, 0x594042, (int)(113 * density * gas));
-                        smoke.Blend(p, 0xFFEBD5, (int)(128 * density * gas * (.31 + light * light)));
+                        smoke.Blend(p, Smoke, (int)(113 * density * gas));
+                        smoke.Blend(p, Steam, (int)(128 * density * gas * (.31 + light * light)));
                     }
                 }
             }
@@ -191,7 +189,7 @@ namespace WispDesktop
 
         // A knot of flame with folding, separated tips. The smaller mark is
         // drawn in the taskbar and HUD. Save opens the same shape into a blaze.
-        static void Hearth(Marks m, double x, double y, double s, double phase, double a)
+        void Hearth(Marks m, double x, double y, double s, double phase, double a)
         {
             if (a < .01 || s < .04)
                 return;
@@ -225,7 +223,7 @@ namespace WispDesktop
             m.Target.Restore(state);
         }
 
-        internal static void Front(Marks m, double half, double reach, double u, double a)
+        void Front(Marks m, double half, double reach, double u, double a)
         {
             int n = Math.Max(7, Math.Min(70, (int)(half / 15)));
             for (int sign = -1; sign <= 1; sign += 2)
@@ -265,7 +263,7 @@ namespace WispDesktop
             }
         }
 
-        internal static void Select(Marks m, Rectangle b, double k, double a, double s, int sign, bool front)
+        void Select(Marks m, Rectangle b, double k, double a, double s, int sign, bool front)
         {
             double x = b.Left, r = b.Right, y = b.Bottom, h = b.Top;
             double end = sign < 0 ? x : r;
@@ -307,7 +305,7 @@ namespace WispDesktop
             Flake(m, end - 3 * sign * s, y + 1.78 * s, 1.08 * sign, .86 * s, a * .95);
         }
 
-        internal static void Wake(Marks m, double x, double y, double ox, double oy, double s, int kind,
+        void Wake(Marks m, double x, double y, double ox, double oy, double s, int kind,
                                   double u, double a)
         {
             double t = Math.Atan2(y - oy, x - ox) - u * .71;
@@ -328,7 +326,7 @@ namespace WispDesktop
             }
         }
 
-        internal static void Trail(Marks m, PointF p, PointF q, double s, double d, double age, double a,
+        void Trail(Marks m, PointF p, PointF q, double s, double d, double age, double a,
                                    bool accent, bool up)
         {
             double heat = 1 - Ease(age * .92);
@@ -366,7 +364,7 @@ namespace WispDesktop
             }
         }
 
-        internal static void Follow(Marks m, double x, double y, double xx, double yy, double nx, double ny,
+        void Follow(Marks m, double x, double y, double xx, double yy, double nx, double ny,
                                     double s, double a, int k, bool page)
         {
             double f = Marks.Rand(k * 17 + 59);
@@ -381,7 +379,7 @@ namespace WispDesktop
             }
         }
 
-        internal static void Probe(Marks m, double x, double y, double t, double v, double s, double a)
+        void Probe(Marks m, double x, double y, double t, double v, double s, double a)
         {
             double turn = t + .49 * Math.Sin(4.2 * v);
             double dx = Math.Cos(t) * s, dy = Math.Sin(t) * s;
@@ -393,7 +391,7 @@ namespace WispDesktop
         }
 
         // Damascened guard. The edges of each plate sweep into the one above.
-        internal static void Inlay(Marks m, double reach, double time, double a, bool quiet)
+        void Inlay(Marks m, double reach, double time, double a, bool quiet)
         {
             double sweep = quiet ? .37 : .46 + .38 * Math.Cos(.84 * time);
             double span = Math.Min(1, (reach - 7) / 36);
@@ -445,7 +443,7 @@ namespace WispDesktop
             Hearth(m, 0, 2, .78, 1 + 4 * sweep, a);
         }
 
-        internal static void Screen(Marks m)
+        void Screen(Marks m)
         {
             Hearth(m, 20, 20, .65, 4.5, 1);
             for (int sign = -1; sign <= 1; sign += 2)

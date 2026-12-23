@@ -53,6 +53,16 @@ The [starter](../tools/starter/Design.cs.in) implements [VectorDesign](../src/Th
 
 Keep timing, input, permissions and preferences in Wisp. Draw from the supplied values. Edges may be drawn concurrently. Avoid shared mutable state, per-frame asset loading, background tasks and work after an effect ends. Exercise quiet mode and leave text readable on both light and dark backgrounds.
 
+## Optional controls and browser artwork
+
+### Let people change the colours
+
+For fixed artwork, keep the default [ThemeDesign](../src/Themes/ThemeDesign.cs). For editable colours, follow the small `Palette` declaration at the top of [Magic](../src/Themes/Magic/Design.cs). Name two hues that stand out in your theme and supply their original angles plus five presets. Avoid identical and opposite source hues. Wisp adds **Original**, a strength slider and the named palette controls. Keep the folder ID stable so saved mixes carry over.
+
+[ColourPalette](../src/Themes/ColourPalette.cs) handles the edge buffers and the shared drawing tools. For direct drawing, use `PaintColour` with a `Color` or `Hue` with packed RGB. Apply the colour once. If your art already generates its own colour ramp, follow [Wildfire](../src/Themes/Warlord/Colours.cs) and override `WithColours`. Try the original, a different hue pair and zero strength to spot any marks that keep their old colours.
+
+A browser edition also needs its own [brush](play/themes/warlord.js). The [navigation renderer](play/navigation.js) uses the brush’s `caret` colours and `mark` function. The optional `selection` function decorates line rectangles. Check both writing surfaces, reduced motion and the offline copy with `python3 -B tools/build.py galleries`.
+
 ## Check the result
 
 ```sh

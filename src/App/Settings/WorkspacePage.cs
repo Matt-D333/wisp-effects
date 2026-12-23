@@ -79,12 +79,21 @@ namespace WispDesktop
             defaults = form.Put(new Panel(), page, 0, 287, 506, 83);
             form.ActionButton(defaults, "Reset preferences…", 0, 0, 199, delegate {
                 if (MessageBox.Show(form,
-                    "Restore " + Themes.All[0].Name + " and Arcane, mute sound and clear all app rules? " +
-                    "Your current pause will stay in place.", "Reset Wisp", MessageBoxButtons.OKCancel,
+                    "Restore " + Themes.All[0].Name + " and Arcane, reset colours, mute sound and clear app rules? " +
+                    "Your saved palettes and current pause will stay in place.", "Reset Wisp", MessageBoxButtons.OKCancel,
                     MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.OK)
                     reset();
             });
-            form.Copy(defaults, "Restores defaults and clears saved app rules.", 0, 40, 352, 42);
+            form.ActionButton(defaults, "Keep settings…", 207, 0, 153, delegate {
+                MessageBox.Show(form,
+                    "Wisp saves your settings, palettes and app rules beside Wisp.exe.\n\n" +
+                    "To update, quit Wisp and extract the new ZIP to a new folder. " +
+                    "Before starting it, copy your own Wisp.preferences.txt beside the new Wisp.exe. " +
+                    "This keeps your pauses and opens Wisp in the tray.\n\n" +
+                    "Keep the old folder for rollback. Share the original ZIP only.",
+                    "Keep settings when updating", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            });
+            form.Copy(defaults, "Changes save in Wisp.preferences.txt.", 0, 40, 352, 42);
         }
 
         internal void ArrangeWide(Folio form)

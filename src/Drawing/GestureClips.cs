@@ -38,6 +38,24 @@ namespace WispDesktop
             internal int width, height;
             internal Frame[] sequence;
             internal int[] ink;
+            ColourMap lastTint;
+            int[] mixed;
+
+            // Keep one transformed copy per clip, never accumulate edits.
+            internal int[] Palette(ColourMap tint)
+            {
+                if (tint == null)
+                    return ink;
+                if (tint != lastTint)
+                {
+                    if (mixed == null)
+                        mixed = new int[ink.Length];
+                    Array.Copy(ink, mixed, ink.Length);
+                    tint.Paint(mixed, mixed.Length);
+                    lastTint = tint;
+                }
+                return mixed;
+            }
         }
 
         internal readonly Clip[] library = new Clip[(int)GestureKind.Click6 + 1];
@@ -173,7 +191,7 @@ namespace WispDesktop
             }
             Buffer.BlockCopy(input, 0, spans, 0, read);
             Array.Clear(pixels, 0, (f.h + 1 < Side ? f.h + 1 : Side) * Side);
-            int[] palette = clip.ink;
+            int[] palette = clip.Palette(Themes.Current.Design.Tint);
             int pos = 0, length = read / 2;
             for (int y = 0; y < f.h; y++)
             {

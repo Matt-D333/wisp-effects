@@ -406,7 +406,7 @@ namespace WispDesktop
                 }
             }
 
-            internal void Flow(Graphics g, Rectangle rect, int edge, float dpi, double level, double clock,
+            internal void Flow(ColourMap tint, Graphics g, Rectangle rect, int edge, float dpi, double level, double clock,
                                double show, double bright, double half, double extent, double power,
                                double summit, double lift, double peak, double beat, bool subtle,
                                double release)
@@ -515,7 +515,7 @@ namespace WispDesktop
                 }
                 if (horizontal && ash > .001)
                     Lace(dpi, clock, show * ash, level, power, summit, lift, peak, beat);
-                DrawPreview(g, rect);
+                Finish(g, rect, tint);
             }
         }
     }

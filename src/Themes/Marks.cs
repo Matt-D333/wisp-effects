@@ -40,9 +40,9 @@ namespace WispDesktop
             return EdgeCanvas.Seed(salt);
         }
 
-        internal static Color Dye(int rgb, double opacity)
+        internal Color Dye(int rgb, double opacity)
         {
-            return Color.FromArgb(((int)(EdgeCanvas.Unit(opacity) * 255) << 24) | rgb);
+            return Color.FromArgb(((int)(EdgeCanvas.Unit(opacity) * 255) << 24) | Design.Hue(rgb));
         }
 
         internal void Light(double x, double y, double radius, int rgb, double opacity)

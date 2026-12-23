@@ -7,22 +7,27 @@ using System.Drawing.Drawing2D;
 
 namespace WispDesktop
 {
-    internal static partial class EdgeRenderer
+    internal sealed partial class MagicDesign
     {
-        static readonly Color Iris = Color.FromArgb(175, 105, 255), Ice = Color.FromArgb(98, 245, 255),
-                              Pink = Color.FromArgb(255, 121, 213), Deep = Color.FromArgb(55, 16, 124);
+        Color Iris { get { return PaintColour(Color.FromArgb(175, 105, 255)); } }
+        Color Ice { get { return PaintColour(Color.FromArgb(98, 245, 255)); } }
+        Color Pink { get { return PaintColour(Color.FromArgb(255, 121, 213)); } }
+        Color Deep { get { return PaintColour(Color.FromArgb(55, 16, 124)); } }
+        Color Pearl { get { return PaintColour(Color.FromArgb(255, 249, 222)); } }
 
         static Color A(Color c, double a)
         {
-            return Color.FromArgb((int)(255 * Clamp(a)), c);
+            return Color.FromArgb((int)(255 * EdgeCanvas.Unit(a)), c);
         }
+
+        static double Frac(double u) { return u - Math.Floor(u); }
 
         static PointF Pt(double x, double y)
         {
             return new PointF((float)x, (float)y);
         }
 
-        static void Star(Graphics g, double x, double y, double size, double a, Color tint, double angle)
+        void Star(Graphics g, double x, double y, double size, double a, Color tint, double angle)
         {
             if (a < .025 || size < .45)
                 return;
@@ -62,13 +67,13 @@ namespace WispDesktop
                 }
         }
 
-        internal static void MagicSeam(Graphics g, double w, double reach, double u, double fade, bool quiet)
+        void MagicSeam(Graphics g, double w, double reach, double u, double fade, bool quiet)
         {
             if (fade > .005 && reach > 1)
             {
                 int n = Math.Min(160, Math.Max(16, (int)(reach / 12)));
                 var line = new PointF[n + 1];
-                double split = 3.05 * Ease(u / .22) * (1 - Ease((u - .21) / .57));
+                double split = 3.05 * EdgeCanvas.Smooth(u / .22) * (1 - EdgeCanvas.Smooth((u - .21) / .57));
                 using (var p = new Pen(Iris))
                 {
                     p.LineJoin = LineJoin.Round;
@@ -112,7 +117,7 @@ namespace WispDesktop
                                 Star(g, side * x, Math.Sin(17 * rate + u * 8) * (split + 1),
                                      1.1 + 1.45 * rate, strength, j % 3 == 0 ? Pink : Ice, .27);
                             }
-                            double head = reach * (1 - Ease((u - .39) / .42));
+                            double head = reach * (1 - EdgeCanvas.Smooth((u - .39) / .42));
                             Star(g, side * head, .6, 4.4, fade, Ice, .07);
                         }
                     }

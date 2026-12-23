@@ -9,12 +9,12 @@ namespace WispDesktop
 {
     internal sealed partial class MagicDesign
     {
-        static int Shade(int colour, double amount)
+        int Shade(int colour, double amount)
         {
-            return ((int)Math.Min(255, Math.Max(0, amount)) << 24) | colour;
+            return ((int)Math.Min(255, Math.Max(0, amount)) << 24) | Hue(colour);
         }
 
-        static void Stroke(Graphics g, Pen pen, float a, float b, float y, float radius, int rgb,
+        void Stroke(Graphics g, Pen pen, float a, float b, float y, float radius, int rgb,
                            double alpha)
         {
             if (alpha < 1 || Math.Abs(b - a) < .2)
@@ -24,7 +24,7 @@ namespace WispDesktop
             g.DrawLine(pen, a, y, b, y);
         }
 
-        static void Edge(Graphics g, Pen pen, Rectangle r, float side, float s, double age,
+        void Edge(Graphics g, Pen pen, Rectangle r, float side, float s, double age,
                          double opacity, bool corner)
         {
             float x = side < 0 ? r.Left : r.Right;

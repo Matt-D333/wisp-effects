@@ -247,6 +247,237 @@ async function links(browser, kind) {
   pass(kind + " · links follow the scene and exclude text and sound settings");
 }
 
+// Measure composited output, including the SVG filter. The underlying source
+// image and video frames stay intact. Only the synthetic art layer is sampled.
+async function temperature(page, layer) {
+  const png = await page.locator(layer).screenshot();
+  return page.evaluate(async data => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const g = canvas.getContext("2d");
+    g.drawImage(image, 0, 0);
+    const pixels = g.getImageData(0, 0, image.width, image.height).data;
+    let warm = 0, cool = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const delta = pixels[i] - pixels[i + 2];
+      if (delta > 40) warm++;
+      if (delta < -40) cool++;
+    }
+    return {warm, cool};
+  }, png.toString("base64"));
+}
+
+async function colours(browser, kind) {
+  const {p, click, press, choose, mode, finish, ready} = await open(browser, kind);
+  const entry = p.url(), link = "?colours=226-178-100";
+  const hash = () => new URL(p.url()).hash;
+  const mix = () => p.locator("#channels input").evaluateAll(items => items.map(i => i.valueAsNumber));
+  const pick = name => click("#swatches button:text-is('" + name + "')");
+  const filtered = id => p.locator("#" + id).evaluate(el => getComputedStyle(el).filter !== "none");
+  assert(await p.locator("#live .colours").isVisible());
+  await choose("warlord");
+  assert(!await filtered("ink"));
+  await p.locator("#writing").fill("A made-up sample");
+  await click("#live .colours");
+  assert.deepEqual(await mix(), [0, 60, 100]);
+  await click("#colourMotion");
+  const before = await temperature(p, "#paletteArt");
+  assert(before.warm > 400 && before.warm > before.cool);
+  await pick("Glacier");
+  const after = await temperature(p, "#paletteArt");
+  assert(after.cool > 400 && after.cool > after.warm);
+  for (const [name, expected] of Object.entries({
+    Original : [0, 60, 100], Glacier : [226, 178, 100], Orchid : [257, 316, 100],
+    Aurora : [158, 78, 96], Rose : [334, 15, 90], Ash : [0, 60, 0]
+  })) {
+    await pick(name);
+    assert.deepEqual(await mix(), expected);
+  }
+  await p.locator("#baseHue").focus();
+  await press("ArrowRight");
+  assert.deepEqual(await mix(), [1, 60, 0]);
+  assert.equal(await p.textContent("#colourName"), "Your mix");
+  await click("#keepMix");
+  await press("Escape");
+  assert.equal(hash(), "#write/warlord");
+  assert(!await filtered("ink"));
+  await click("#live .colours");
+  assert(!await p.isChecked("#keepMix"));
+  assert.deepEqual(await mix(), [0, 60, 100]);
+  await pick("Glacier");
+  await click("#applyColours");
+  assert.equal(hash(), "#write/warlord");
+  assert(await filtered("ink") && !await filtered("writing"));
+  await click("#live .colours");
+  await click("#keepMix");
+  await click("#applyColours");
+  assert.equal(hash(), "#write/warlord" + link);
+  await mode("charge");
+  assert(await filtered("rim"));
+  await click("#gather");
+  await p.waitForFunction(() => paint("rim"));
+  const charge = await temperature(p, "#rim");
+  assert(charge.cool > charge.warm && charge.cool > 400);
+  await choose("magic");
+  assert.equal(hash(), "#charge/magic");
+  assert(!await filtered("ink") && !await filtered("rim"));
+  await choose("warlord");
+  assert.equal(hash(), "#charge/warlord" + link);
+  assert.equal(await p.inputValue("#writing"), "A made-up sample");
+  await mode("book");
+  const keys = await p.evaluate(() => Wisp.catalog.warlord.scenes.map(scene => scene.key));
+  for (const key of keys) {
+    await click("#scenes [data-key=" + key + "]");
+    await p.locator("#still").evaluate(el => el.decode());
+    assert.equal(hash(), "#book/warlord/" + key + link);
+    assert(await filtered("frame"));
+    const scene = await temperature(p, "#frame");
+    assert(scene.cool > 0 && scene.cool > scene.warm, key + " " + JSON.stringify(scene));
+  }
+  await click("#scenes [data-key=starfall]");
+  await click("#play");
+  await ready();
+  assert(await filtered("frame"));
+  await click("#book .colours");
+  await pick("Original");
+  await click("#dismissColours");
+  assert.equal(hash(), "#book/warlord/starfall" + link);
+  await click("#sound");
+  await p.reload();
+  await p.waitForFunction(() => document.getElementById("frame").dataset.scene === "starfall");
+  assert(await filtered("frame"));
+  assert.equal(await p.inputValue("#writing"), "");
+  assert.equal(await p.getAttribute("#sound", "aria-pressed"), "false");
+  await click("#book .colours");
+  assert.deepEqual(await mix(), [226, 178, 100]);
+  assert(await p.isChecked("#keepMix"));
+  await click("#keepMix");
+  await click("#applyColours");
+  assert.equal(hash(), "#book/warlord/starfall");
+  for (const invalid of ["0-360-100", "360-0-90", "11-20-101", "0--1-99", "1-2-3&other", "junk"]) {
+    await p.goto(entry + "#write/warlord?colours=" + invalid);
+    await p.waitForFunction(() => document.documentElement.dataset.page === "write" &&
+      !document.getElementById("ink").style.filter);
+    assert(!await filtered("ink"));
+  }
+  await p.emulateMedia({reducedMotion:"reduce"});
+  await click("#live .colours");
+  await p.locator("#colourMotion").waitFor({state:"hidden"});
+  for (const [width, height] of [[300, 566], [390, 762], [750, 460], [1140, 740]]) {
+    await p.setViewportSize({width, height});
+    const [spill, heightGap] = await p.locator("#colours").evaluate(d =>
+      [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight]);
+    assert(spill < 2 && (height < 500 || heightGap < 2), [width, spill, heightGap].join(" / "));
+  }
+  await click("#dismissColours");
+  await finish();
+  pass(kind + " · colour preview, reset, optional bookmarks, playback and gallery", {scenes:keys.length});
+}
+
+async function palettes(browser, kind) {
+  const {p, click, choose, press, finish} = await open(browser, kind);
+  const name = p.locator("#paletteName"), saved = p.locator("#myPalettes");
+  const openShelf = async () => {
+    await click("#live .colours");
+    await click("#paletteShelf summary");
+  };
+  const current = () => p.locator("#channels input").evaluateAll(items => items.map(i => i.valueAsNumber));
+  const recipe = n => p.locator("#swatches button").nth(n).click();
+  const apply = () => click("#applyColours");
+  const hash = () => new URL(p.url()).hash;
+  const trial = "Night & Day 🌙";
+  await p.locator("#writing").fill("Fictional practice text");
+  for (const theme of themes) {
+    await choose(theme);
+    await openShelf();
+    const entry = await p.evaluate(id => Wisp.catalog[id], theme), palette = entry.palette;
+    assert.equal(await p.textContent("#colourTitle"), entry.title + " colours");
+    assert.deepEqual(await p.locator("#channels span").allTextContents(), palette.labels);
+    assert.deepEqual(await current(), palette.choices[0].slice(1));
+    assert(await saved.isDisabled());
+    for (let n = 5; n >= 1; n--) {
+      await recipe(n);
+      assert.deepEqual(await current(), palette.choices[n].slice(1));
+      assert.equal(await p.textContent("#colourName"), palette.choices[n][0]);
+    }
+    await click("#addPalette");
+    assert(await p.isDisabled("#applyColours"));
+    for (const bad of [" ", "mix=2", "a\u202eb"]) {
+      await name.fill(bad);
+      assert(await p.isDisabled("#confirmPalette"));
+    }
+    await name.fill(trial);
+    await press("Enter");
+    assert(await p.isEnabled("#applyColours"));
+    await recipe(0);
+    await click("#addPalette");
+    await name.fill(trial.toLowerCase());
+    assert(await p.isDisabled("#confirmPalette"));
+    await press("Escape");
+    assert(await p.isVisible("#colours"));
+    await saved.selectOption({label:trial});
+    assert.deepEqual(await current(), palette.choices[1].slice(1));
+    await click("#keepMix");
+    await apply();
+    assert.equal(hash(), "#write/" + theme + "?colours=" + palette.choices[1].slice(1).join("-"));
+    assert.equal(await p.inputValue("#writing"), "Fictional practice text");
+    assert(!await p.locator("#writing").evaluate(n => n.style.filter));
+    await openShelf();
+    assert.equal(await p.textContent("#colourName"), trial);
+    await click("#renamePalette");
+    await name.fill("Another <mix>");
+    await click("#confirmPalette");
+    await click("#dismissColours");
+    await openShelf();
+    assert.equal(await p.textContent("#colourName"), trial, "cancel must discard rename");
+    await click("#renamePalette");
+    await name.fill("Starlight");
+    await press("Enter");
+    await apply();
+  }
+  assert(await p.locator("#themes img").evaluateAll(cards => cards.every(c => c.style.filter)));
+  for (const theme of themes) {
+    await choose(theme);
+    await openShelf();
+    assert.equal(await p.textContent("#colourName"), "Starlight");
+    await click("#removePalette");
+    await click("#cancelPalette");
+    assert(!await saved.isDisabled());
+    await click("#removePalette");
+    await click("#confirmPalette");
+    assert(await saved.isDisabled());
+    await click(theme === themes[0] ? "#dismissColours" : "#applyColours");
+  }
+  await choose(themes[0]);
+  const link = hash(), choice = link.split("=")[1].split("-").map(Number);
+  await p.reload();
+  await p.waitForFunction(() => !!window.Wisp?.sound);
+  await openShelf();
+  assert.deepEqual(await current(), choice);
+  assert(await saved.isDisabled(), "bookmark restored a private name");
+  assert.equal(await p.inputValue("#writing"), "");
+  await click("#dismissColours");
+  await choose("kaleidoscope");
+  for (const [width,height] of [[300,566],[390,762],[910,518]]) {
+    await p.setViewportSize({width,height});
+    await openShelf();
+    await click("#addPalette");
+    const room = await p.locator("#colours").evaluate(d => d.scrollWidth - d.clientWidth);
+    assert(room <= 1, width + "px palette name prompt overflow");
+    await name.fill("Sunset");
+    await press("Enter");
+    assert.equal(await p.textContent("#colourName"), "Sunset");
+    await click("#dismissColours");
+  }
+  await finish();
+  pass(kind + " · separate named palettes, duplicate checks, cancellation, mobile and numeric-only bookmarks",
+       {themes:themes.length});
+}
+
 async function navigation(browser, kind) {
   const {p, press, choose, mode, finish, traffic} = await open(browser, kind);
   const field = p.locator("#writing");
@@ -1095,7 +1326,7 @@ async function main() {
   });
   try {
     output.browser = engine.name() + " " + browser.version();
-    const suite = {writing, navigation, links, charge, audio, controls, layout, edges, gallery, tabs};
+    const suite = {writing, navigation, colours, palettes, links, charge, audio, controls, layout, edges, gallery, tabs};
     const kinds = process.env.ENTRIES?.split(",") || [ "source", "portable" ];
     assert(groups.every(g => Object.hasOwn(suite, g)), "Unknown check group");
     assert(kinds.length && kinds.every(k => Object.hasOwn(entries, k)), "Unknown entry");

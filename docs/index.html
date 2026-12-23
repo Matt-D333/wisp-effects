@@ -34,9 +34,28 @@
   <script defer src="play/charge.js"></script>
   <script defer src="play/sound.js"></script>
   <script defer src="play/gallery.js"></script>
+  <script defer src="play/palettes.js"></script>
+  <script defer src="play/colours.js"></script>
   <script defer src="play/app.js"></script>
 </head>
 <body>
+  <svg aria-hidden="true" width="0" height="0" class="filters" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="liveArt-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix id="liveArtMatrix" type="matrix"/>
+      </filter>
+      <!-- Leave the dark player matte alone, whichever artist painted the effect. -->
+      <filter id="film-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 2.8 1.6 0 -.51" result="light"/>
+        <feColorMatrix in="SourceGraphic" id="filmMatrix" type="matrix" result="tinted"/>
+        <feComposite in="tinted" in2="light" operator="in" result="artwork"/>
+        <feComposite in="artwork" in2="SourceGraphic" operator="over"/>
+      </filter>
+      <filter id="preview-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix id="previewMatrix" type="matrix"/>
+      </filter>
+    </defs>
+  </svg>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-brand" viewBox="0 0 48 48">
       <circle cx="24" cy="24" r="17.3" stroke-width=".7"/>
@@ -92,6 +111,7 @@
       <div class="line title">
         <h2 id="title">Type and erase</h2>
         <span class="eyebrow" id="liveLabel">Live typing</span>
+        <button class="colours" type="button" aria-label="Magic colours" aria-haspopup="dialog" title="Magic colours"><i aria-hidden="true"></i><span>Colours</span></button>
         <button id="clear" disabled><svg><use href="#i-clear"/></svg>Clear</button>
       </div>
       <div id="stage" class="empty">
@@ -119,6 +139,7 @@
       <div class="line title">
         <h2 id="booktitle">Spellbook</h2>
         <span class="eyebrow">Prerecorded</span>
+        <button class="colours" type="button" aria-label="Magic colours" aria-haspopup="dialog" title="Magic colours"><i aria-hidden="true"></i><span>Colours</span></button>
         <span id="number"></span>
       </div>
       <div class="library">
@@ -155,6 +176,44 @@
     <a id="windows" href="https://github.com/Matt-D333/wisp-effects/releases" target="_blank" rel="noopener noreferrer">Wisp for Windows <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
   </footer>
 
+  <dialog id="colours" aria-labelledby="colourTitle">
+    <div class="line title">
+      <h2 id="colourTitle">Magic colours</h2>
+      <button id="colourMotion" type="button">Pause</button>
+    </div>
+    <div class="panorama" aria-hidden="true">
+      <canvas id="paletteArt" width="520" height="116"></canvas>
+      <span id="colourName">Original</span>
+    </div>
+    <div id="swatches" role="group" aria-label="Built-in palettes"></div>
+    <div id="channels">
+      <label><span>Aura</span><input id="baseHue" type="range" min="0" max="359" step="1" value="0" autocomplete="off"><output for="baseHue">0°</output></label>
+      <label><span>Sparks</span><input id="accentHue" type="range" min="0" max="359" step="1" value="60" autocomplete="off"><output for="accentHue">60°</output></label>
+      <label>Colour strength <input id="vibrance" type="range" min="0" max="100" step="1" value="100" autocomplete="off"><output for="vibrance">100%</output></label>
+    </div>
+    <details id="paletteShelf">
+      <summary><span id="paletteLabel">My palettes</span> <small>This tab only</small></summary>
+      <div id="paletteActions">
+        <select id="myPalettes" aria-label="Saved palettes" autocomplete="off"></select>
+        <button type="button" id="addPalette">Save as…</button>
+        <button type="button" id="renamePalette">Rename…</button>
+        <button type="button" id="removePalette">Remove</button>
+      </div>
+      <div id="paletteEdit" hidden>
+        <input id="paletteName" type="text" aria-label="Palette name" placeholder="Palette name" maxlength="32"
+               aria-describedby="paletteHint" spellcheck="false" autocomplete="off">
+        <button type="button" id="confirmPalette">Add</button>
+        <button type="button" id="cancelPalette">Cancel</button>
+      </div>
+      <p id="paletteHint" aria-live="polite"></p>
+    </details>
+    <label class="option"><input type="checkbox" id="keepMix" autocomplete="off"> Add colours to the link</label>
+    <p id="mixHint">Try the same numbers in Wisp for Windows.</p>
+    <div class="end line">
+      <button id="dismissColours" type="button">Cancel</button>
+      <button id="applyColours" class="cta" type="button">Use colours</button>
+    </div>
+  </dialog>
   <dialog id="settings" aria-labelledby="settingsTitle">
     <div class="line title"><h2 id="settingsTitle">Effects &amp; sound</h2><button class="close" aria-label="Close settings"><svg><use href="#i-close"/></svg></button></div>
     <fieldset><legend>Intensity</legend>
@@ -188,6 +247,7 @@
     <div class="line title"><h2 id="aboutTitle">How it works</h2><button class="close" aria-label="Close guide"><svg><use href="#i-close"/></svg></button></div>
     <h3>Write · interactive</h3>
     <p>Type in the box, then try Backspace or Delete. Move with arrows, jump a word with Ctrl + arrows or select a few words. Movement stays silent and adds no charge. Enter starts a new line.</p>
+    <p>For a blue flame, choose <strong>Wildfire → Colours → Glacier</strong>. Every theme has its own colours. <strong>My palettes</strong> keeps named mixes while this page stays open. For later, tick <strong>Add colours to the link</strong>, apply and name a bookmark.</p>
     <h3>Charge &amp; release · interactive</h3>
     <p>Build energy with a short burst of typing. Press Enter to release it, or Shift + Enter for a line break. Full charge lets you skip the build-up.</p>
     <h3>Spellbook · prerecorded</h3>

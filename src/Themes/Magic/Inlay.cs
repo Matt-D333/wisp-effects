@@ -9,9 +9,11 @@ namespace WispDesktop
 {
     internal sealed partial class MagicDesign
     {
-        static readonly Color ink = Color.FromArgb(33, 14, 63), brass = Color.FromArgb(230, 168, 89),
-                              ivory = Color.FromArgb(255, 237, 178), iris = Color.FromArgb(175, 129, 255),
-                              mint = Color.FromArgb(115, 237, 249);
+        Color ink { get { return PaintColour(Color.FromArgb(33, 14, 63)); } }
+        Color brass { get { return PaintColour(Color.FromArgb(230, 168, 89)); } }
+        Color ivory { get { return PaintColour(Color.FromArgb(255, 237, 178)); } }
+        Color iris { get { return PaintColour(Color.FromArgb(175, 129, 255)); } }
+        Color mint { get { return PaintColour(Color.FromArgb(115, 237, 249)); } }
 
         static Color A(Color c, int alpha)
         {
@@ -34,7 +36,7 @@ namespace WispDesktop
             }
         }
 
-        static void Pin(Graphics g, float x, float y, float size, Color hue, bool rays)
+        void Pin(Graphics g, float x, float y, float size, Color hue, bool rays)
         {
             Wash(g, x, y, size * 3.2f, size * 2.65f, hue, rays ? 105 : 69);
             if (rays)
@@ -58,7 +60,7 @@ namespace WispDesktop
                 g.FillEllipse(gem, x - r, y - r, 2 * r, 2 * r);
         }
 
-        static void Wing(Graphics g, float radius, bool compact)
+        void Wing(Graphics g, float radius, bool compact)
         {
             float root = compact ? 6 : 9, x = radius - root - 2;
             if (x < 6)
@@ -126,12 +128,12 @@ namespace WispDesktop
             g.Restore(save);
         }
 
-        static void Badge(Graphics g, float width, bool moon)
+        void Badge(Graphics g, float width, bool moon)
         {
             float radius = width * .5f;
             bool compact = width < 85;
             Wash(g, 0, 0, radius, 15, ink, 96);
-            Wash(g, 0, 0, Math.Min(48, radius), 18, Color.FromArgb(100, 55, 216), 107);
+            Wash(g, 0, 0, Math.Min(48, radius), 18, PaintColour(Color.FromArgb(100, 55, 216)), 107);
             for (int i = 0; i < 2; i++)
             {
                 var saved = g.Save();

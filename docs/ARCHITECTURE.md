@@ -27,6 +27,14 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 
 [Create a theme](CREATE-A-THEME.md) maps the controls to drawing methods. [The catalogue builder](../tools/theme_catalog.py) uses the source manifest to generate the list of compiled themes in `.build/Themes.g.cs`. Existing themes and new designs follow the same path. Windows loads embedded resources. The browser has a separate set of brushes.
 
+## How colours carry over
+
+[Preferences](../src/App/Preferences.cs) uses the theme folder ID, so a display name can change. For example, Wildfire uses `Colour.Warlord` for the active mix and `Palette.Warlord.<name>` for a saved one. The [recipe](../src/Themes/ColourRecipe.cs) contains two hue angles from 0 to 359 and strength from 0 to 100. Missing or invalid colours fall back to the original design.
+
+[Colours](../src/App/Settings/ColourEditor.cs) previews a separate artist and a copy of [the saved collection](../src/App/SavedPalettes.cs). Only confirmation applies the edits. Studio keeps its own draft until the user confirms the theme. Names come from Wisp’s own [palette dialog](../src/App/Settings/PaletteName.cs).
+
+[ColourPalette](../src/Themes/ColourPalette.cs) maps two source hues onto the chosen pair while preserving neutral light and opacity. Original colours skip this step. Wildfire uses its [precomputed ramp](../src/Themes/Warlord/Colours.cs) instead. The exporter takes names, values and labels for the built-in presets from the Windows source. The [browser editor](play/colours.js) applies a matching filter to the artwork and the recorded clips. Its [named palettes](play/palettes.js) live in memory. A bookmark can include the three validated numbers.
+
 ## Where a sample goes
 
 - **Practice in Windows** uses a [local text box](../src/App/PracticeEditor.cs) shared by [Studio](../src/App/Studio.cs) and [Settings](../src/App/Settings/SettingsWindow.cs). The editor draws its own text. Only actions and local rectangles go to [Practice](../src/App/Practice.cs). The [replay](../src/App/Rehearsal.cs) has its own synthetic sequence. Leaving the page clears the text and its undo history.
@@ -42,6 +50,7 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 | App exceptions | [Workspace](../src/App/Settings/WorkspacePage.cs), [foreground rules](../src/Desktop/FocusRules.cs) | [Rule changes](../tests/TrayChecks.cs), [exclusions](../tests/FocusRulesChecks.cs) |
 | Add a theme | [Creator guide](CREATE-A-THEME.md), [starter](../tools/starter/Design.cs.in), [file registration](../tools/themes.py) | [Catalogue tests](../tests/theme_catalog_check.py), [per-theme sound](../tests/ThemeSoundChecks.cs) |
 | First launch and desktop controls | [Studio](../src/App/Studio.cs), [Settings](../src/App/Settings/SettingsWindow.cs), [tray commands](../src/App/TrayCommands.cs) | [Tray tests](../tests/TrayChecks.cs) |
+| Theme colours, saved palettes and upgrades | [Colour editor](../src/App/Settings/ColourEditor.cs), [browser controls](play/colours.js) | [Settings and rendering](../tests/ColourChecks.cs), [saved palettes](../tests/PaletteChecks.cs), [browser checks](../tests/checkbook.cjs) |
 | Theme artwork | [Shared edges](../src/Themes/EdgeCanvas.cs), [theme profiles](../src/Themes/Themes.cs) | [Frame checks](../tests/ThemeFrames.cs) |
 | Optional navigation | [Desktop navigation](../src/Effects/DesktopNavigation.cs), [Terminal](../src/Effects/TerminalNavigation.cs) | [Editor checks](../tests/NavigationGuardChecks.cs), [Terminal checks](../tests/TerminalNavigationChecks.cs) |
 | Sound and charge | [Mixer](../src/Sound/SoundMixer.cs), [Magic](../art/sound.py), [other themes](../art/theme_sound.py) | [Mixer tests](../tests/SoundTests.cs) |
@@ -58,6 +67,6 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 
 The [Windows previews](../src/App/SpellPreview.cs) paint [synthetic scenes](../src/Drawing/SpellScenes.cs). [WebRender](../spellbook/WebRender.cs) uses the same framing and timing to export each movie and its poster. The [browser gallery](play/gallery.js) loads a clip on Play.
 
-In the [playground](index.html), the [editor](play/app.js) locates letters in the page's own writing box. [Ink](play/ink.js) and [charge](play/charge.js) hand coordinates and timing to the selected [brush](play/themes/magic.js). The [comparison test](../tests/parity.cjs) runs desktop-paced charge through both implementations. The [packager](../spellbook/standalone.py) embeds the same editor and media in one offline file.
+In the [playground](index.html), the [editor](play/app.js) locates letters in the page's own writing box. [Ink](play/ink.js), [caret movement](play/navigation.js) and [charge](play/charge.js) hand coordinates and timing to the selected [brush](play/themes/magic.js). The [comparison test](../tests/parity.cjs) runs desktop-paced charge through both implementations. The [packager](../spellbook/standalone.py) embeds the same editor and media in one offline file.
 
 See [themes](THEMES.md) for the brush files, [building](BUILD.md) for commands and [privacy](../PRIVACY.md) for the input boundaries.

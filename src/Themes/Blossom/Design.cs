@@ -8,6 +8,15 @@ namespace WispDesktop
 {
     internal sealed partial class BlossomDesign : VectorDesign
     {
+        static readonly ColourPalette swatches = new ColourPalette(
+            "Petals", 338, "Pollen", 44,
+            new ColourPalette.Preset("Peach", 4, 48, 94),
+            new ColourPalette.Preset("Lilac", 267, 337, 99),
+            new ColourPalette.Preset("Spring", 151, 73, 94),
+            new ColourPalette.Preset("Iris", 212, 274, 94),
+            new ColourPalette.Preset("Pearl", 338, 44, 0));
+        internal override ColourPalette Palette { get { return swatches; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Blossom, "Petals", "Blossom", "Wake the garden.",

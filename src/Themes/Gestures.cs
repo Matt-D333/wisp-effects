@@ -39,6 +39,8 @@ namespace WispDesktop
                 x = (float)Math.Round(x * magnification) / magnification;
                 y = (float)Math.Round(y * magnification) / magnification;
             }
+            if (Design.Tint != null)
+                Design.Tint.Paint(c.Pixels, w * h);
             var pin = GCHandle.Alloc(c.Pixels, GCHandleType.Pinned);
             try
             {

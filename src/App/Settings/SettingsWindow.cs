@@ -41,6 +41,8 @@ namespace WispDesktop
         string shownIntensity;
         readonly TrackBar dial;
         readonly Button pauseNow;
+        internal readonly Button Colours;
+        internal bool EditingColours { get; private set; }
         readonly Timer poll = new Timer();
         readonly ComboBox themes;
         bool syncing, wideLayout;
@@ -73,6 +75,20 @@ namespace WispDesktop
             {
                 options.SetTheme((ThemeId)themes.SelectedIndex);
             };
+            Colours = ActionButton(this, "Colours…", 306, 17, 101, delegate {
+                if (pause.Checked || EditingColours)
+                    return;
+                Hush();
+                EditingColours = true;
+                try
+                {
+                    ColourEditor.Edit(this, options);
+                }
+                finally
+                {
+                    EditingColours = false;
+                }
+            });
             options.Selected += ApplyTheme;
             pauseNow = ActionButton(this, "Pause", 416, 17, 116, delegate {
                 pause.Checked = !pause.Checked;
@@ -248,6 +264,7 @@ namespace WispDesktop
             var close = ActionButton(this, "Done", 401, 521, 130, Close);
             ((StudioButton)close).Primary = true;
             CancelButton = close;
+            PlaceColourButton();
             if (Available.Height < Px(580) && Available.Width >= Px(800))
                 ArrangeWide();
             ResumeLayout(false);
@@ -291,7 +308,7 @@ namespace WispDesktop
             wideLayout = true;
             Fit(800, 400);
             Box(heading, 14, 5, 156, 40);
-            themes.Location = new Point(Px(278), Px(9));
+            PlaceColourButton();
             Box(pauseNow, 668, 7, 116, 36);
             Box(status, 16, 49, 248, 42);
             int x = Px(278);
@@ -319,9 +336,27 @@ namespace WispDesktop
             ResumeLayout(true);
         }
 
+        void PlaceColourButton()
+        {
+            bool show = Themes.Current.Design.Colours != null;
+            Colours.Visible = show;
+            if (wideLayout)
+            {
+                Box(themes, 278, 9, 212, 32);
+                Box(Colours, 502, 7, 132, 36);
+            }
+            else
+            {
+                Box(heading, 22, 13, show ? 118 : 158, 40);
+                Box(themes, show ? 143 : 187, 19, show ? 153 : 212, 32);
+                Box(Colours, 306, 17, 101, 36);
+            }
+        }
+
         void ApplyTheme()
         {
             Hush();
+            PlaceColourButton();
             themes.SelectedIndex = (int)Themes.Current.Id;
             if (!SystemInformation.HighContrast)
                 trigger.ForeColor = Themes.Current.Accent;
@@ -512,6 +547,7 @@ namespace WispDesktop
         void Adjust()
         {
             bool paused = pause.Checked;
+            Colours.Enabled = !paused;
             pauseNow.Text = paused ? "Resume" : "Pause";
             Stage.Paused = paused;
             clear.Enabled = surface.Enabled = !paused;

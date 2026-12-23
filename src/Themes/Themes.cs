@@ -37,19 +37,45 @@ namespace WispDesktop
     internal sealed class Theme
     {
         internal readonly ThemeId Id;
-        internal readonly ThemeDesign Design;
+        volatile ThemeDesign artist;
+        internal ThemeDesign Design { get { return artist; } }
+
+        internal void SetColours(ColourRecipe choice)
+        {
+            var before = artist;
+            if (before.Colours == null || choice == null || before.Colours.Matches(choice))
+                return;
+            artist = before.WithColours(choice);
+        }
         internal readonly string Sample;
         internal readonly VoiceBalance Mix;
         internal readonly int ReleaseReach;
         internal readonly string Name, Motto, Release;
-        internal readonly Color Accent, Paper, Ink;
+        internal readonly Color Paper, Ink;
+        readonly Color accent;
+        internal int BaseAccent { get { return accent.ToArgb() & 0xffffff; } }
+        internal Color Accent
+        {
+            get {
+                var design = artist;
+                var recipe = design.Colours;
+                if (recipe == null || recipe.Matches(design.Original))
+                    return accent;
+                // Keep controls legible even when both chosen hues are deep blue.
+                int rgb = design.Tint == null ? recipe.Map(accent.ToArgb()) : design.Hue(accent.ToArgb());
+                var c = Rgb(rgb);
+                int floor = Math.Max(0, 156 - (c.R * 30 + c.G * 59 + c.B * 11) / 100);
+                return Color.FromArgb(Math.Min(255, c.R + floor), Math.Min(255, c.G + floor),
+                                      Math.Min(255, c.B + floor));
+            }
+        }
         internal readonly string[] Titles, Notes;
 
         internal Theme(ThemeDesign design, ThemeId id, string sample, string name, string motto,
                        int accent, int paper, int ink, Caption[] captions, VoiceBalance mix = null,
                        int releaseReach = 194)
         {
-            Design = design;
+            artist = design;
             Id = id;
             Sample = sample;
             if (sample.Length != 6)
@@ -58,7 +84,7 @@ namespace WispDesktop
             ReleaseReach = Math.Max(62, Math.Min(194, releaseReach));
             Name = name;
             Motto = motto;
-            Accent = Rgb(accent);
+            this.accent = Rgb(accent);
             Paper = Rgb(paper);
             Ink = Rgb(ink);
             int count = EffectPreview.ById.Length;

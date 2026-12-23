@@ -25,6 +25,15 @@ namespace WispDesktop
                 Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4},{5},{6},{7},{8},{9}",
                                   theme.Id, theme.Name, theme.Motto, theme.Release,
                                   m.Tap, m.Erase, m.Bed, m.Rush, m.Body, m.Accents);
+                var palette = theme.Design.Palette;
+                if (palette == null)
+                    Console.WriteLine("-");
+                else
+                {
+                    Console.WriteLine("{0}\t{1}\t{2}", palette.First, palette.Second, palette.Samples.Length);
+                    for (int i = 0; i < palette.Samples.Length; i++)
+                        Console.WriteLine("{0}\t{1}", palette.Names[i], palette.Samples[i]);
+                }
                 foreach (var action in EffectPreview.InOrder)
                 {
                     int j = (int)action.Id, scene = action.Scene;

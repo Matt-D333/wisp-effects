@@ -62,6 +62,7 @@ namespace WispDesktop
         static int Synthetic(string folder)
         {
             TrayApp.VerifyUpgrade(folder);
+            TrayApp.VerifyColours(folder);
             StudioChecks.Run(folder);
             NavigationChecks.Run(folder);
             ThemeSoundChecks.Run(folder);

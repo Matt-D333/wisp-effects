@@ -6,12 +6,11 @@ using System.Threading.Tasks;
 
 namespace WispDesktop
 {
-    internal static partial class Warlord
+    internal sealed partial class WarlordDesign
     {
         // Heat is the projection of two advected sheets through the same
         // table of eddies. Fixed spatial anchors split tall flames, while the
         // smaller layer climbs faster and tears the tips away.
-        const int Ash = 0xAC7762, Copper = 0xD14713, Amber = 0xFF8A23, Core = 0xFFF4B6;
         const double FlameHeight = 42, Updraft = 25;
         const int Size = 512, Mask = Size - 1;
 
@@ -23,7 +22,6 @@ namespace WispDesktop
         static class Heat
         {
             internal static readonly Task<byte[]> Flow = Task.Run(() => MakeFlow());
-            internal static readonly int[] Palette = Temper();
             internal static readonly float[] Refraction = Lens();
             internal static readonly float[] Filaments = Contour();
 
@@ -107,7 +105,7 @@ namespace WispDesktop
             return (u * (256 - b) + v * b) >> 16;
         }
 
-        internal static void Paint(EdgeCanvas c)
+        void Paint(EdgeCanvas c)
         {
             double u = c.Release, q = c.Energy, charge = EdgeCanvas.Smooth((q - .09) / .9);
             double up = EdgeCanvas.Smooth(u / .145), blow = up * (1 - EdgeCanvas.Smooth((u - .15) / .46));
@@ -137,7 +135,7 @@ namespace WispDesktop
             double flare = blow * (.28 + .61 * q);
             double coil = .46 + .54 * EdgeCanvas.Smooth((q - .01) / .28);
             double edgeFade = 1 / Math.Max(.5, 8 * c.Scale);
-            int[] palette = Heat.Palette;
+            int[] palette = ramp;
             float[] lens = Heat.Refraction, fringe = Heat.Filaments;
             int strideX = c.Scale >= 1.30 && c.Width > 650 ? 2 : 1;
             int strideY = (strideX == 2 || blow > .23) ? 2 : 1;
@@ -204,7 +202,7 @@ namespace WispDesktop
                                 ember *= .24 + .67 * coal;
                             int heat = (int)(ember * 415);
                             int alpha = (int)(fade * (112 + 84 * hot + 63 * crack) * mask * (1 - .19 * cooling));
-                            c.Blend(p, heat < 40 ? 0x231821 : palette[Math.Min(511, heat)], alpha);
+                            c.Blend(p, heat < 40 ? Cinder : palette[Math.Min(511, heat)], alpha);
                         }
                         if (opacity < .004)
                             continue;
@@ -222,7 +220,7 @@ namespace WispDesktop
                             {
                                 int haze = (int)(opacity * mask * (1 + thickness * 2.77) * 13);
                                 if (haze > 0)
-                                    c.Blend(p, 0x805453, haze);
+                                    c.Blend(p, Haze, haze);
                             }
                             continue;
                         }
@@ -259,7 +257,7 @@ namespace WispDesktop
             return (a & b) + (int)(((uint)(a ^ b) & 0xFEFEFEFEu) >> 1);
         }
 
-        static void FillSheet(EdgeCanvas c, int limit, int row, int step)
+        void FillSheet(EdgeCanvas c, int limit, int row, int step)
         {
             int[] pixels = c.Pixels;
             for (int j = row; j < limit; j++)
@@ -281,7 +279,7 @@ namespace WispDesktop
             }
         }
 
-        static void Corners(EdgeCanvas c, double t, double show, double q, double blow)
+        void Corners(EdgeCanvas c, double t, double show, double q, double blow)
         {
             // A spray bends around each corner into the neighbouring strip.
             // Keep its anchor inside the fixed 62-unit rim even in a large cast.
@@ -311,7 +309,7 @@ namespace WispDesktop
             }
         }
 
-        static void Breakup(EdgeCanvas c, double show, double reach, double q, bool side, bool bottom)
+        void Breakup(EdgeCanvas c, double show, double reach, double q, bool side, bool bottom)
         {
             // Emit lifted droplets from coherent hot patches rather than
             // unrelated radial explosions. Each particle keeps its own origin.
@@ -354,7 +352,7 @@ namespace WispDesktop
             }
         }
 
-        static void Cinders(EdgeCanvas c, double t, double reach, double show, double q, double blow,
+        void Cinders(EdgeCanvas c, double t, double reach, double show, double q, double blow,
                             bool side, bool bottom)
         {
             double u = c.Release;

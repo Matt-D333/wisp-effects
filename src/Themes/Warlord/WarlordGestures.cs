@@ -5,11 +5,11 @@ using System;
 
 namespace WispDesktop
 {
-    internal static partial class Warlord
+    internal sealed partial class WarlordDesign
     {
         // A tapered streak. The dark lip is visible on paper, while the
         // narrow incandescent edge survives against a dark window.
-        static void Spray(Marks m, double x, double y, double tx, double ty, double bow, double width,
+        void Spray(Marks m, double x, double y, double tx, double ty, double bow, double width,
                           double a)
         {
             if (a < .012)
@@ -30,7 +30,7 @@ namespace WispDesktop
 
         // Advect the perimeter's heat field along the same path as the sparks.
         // The hot end is tied to the moving head. Detached tips cool first.
-        static void Tongue(EdgeCanvas plate, double x, double y, double width, double length, double lean,
+        void Tongue(EdgeCanvas plate, double x, double y, double width, double length, double lean,
                            double phase, double a)
         {
             if (a < .012 || length < 1)
@@ -39,7 +39,7 @@ namespace WispDesktop
             int start = Math.Max(0, (int)(plate.Height * .5 + (y - length) * scale));
             int end = Math.Min(plate.Height, (int)(plate.Height * .5 + (y + width * .41) * scale) + 1);
             byte[] noise = Preheat().Result;
-            int[] tones = Heat.Palette;
+            int[] tones = ramp;
             int shift = (int)(phase * 8200);
             double px = x + plate.Width * .5 * stride;
             double py = y + plate.Height * .5 * stride;
@@ -71,7 +71,7 @@ namespace WispDesktop
             }
         }
 
-        static void Flame(Marks m, double x, double y, double width, double length, double phase, double a)
+        void Flame(Marks m, double x, double y, double width, double length, double phase, double a)
         {
             if (a < .02)
                 return;
@@ -81,7 +81,7 @@ namespace WispDesktop
             m.Project(fire);
         }
 
-        internal static void Ember(Marks m, double t)
+        void Ember(Marks m, double t)
         {
             m.Light(0, 0, 10, Lava, .57);
             Flame(m, 0, 4, 4.3, 10 + 11 * t, 1 + 7 * t, 1);
@@ -89,7 +89,7 @@ namespace WispDesktop
             m.Point(4 - 11 * t, -5 - 3 * t, .97, Lava, .93);
         }
 
-        static void Fissure(Marks m, double u, double a)
+        void Fissure(Marks m, double u, double a)
         {
             double opening = Ease(u / .46);
             for (int i = 0; i < 5; i++)
@@ -121,7 +121,7 @@ namespace WispDesktop
         // A burning front travels into fresh fuel, then the tips break away.
         // All six clicks start at the same contact point. Their silhouettes
         // separate as the fuel spreads sideways or lifts in a column.
-        static void Strike(Marks m, int kind, double u, double a)
+        void Strike(Marks m, int kind, double u, double a)
         {
             double grow = Ease((u + .02) / .26);
             double lift = Ease((u - .16) / .8);
@@ -182,7 +182,7 @@ namespace WispDesktop
             Sparks(m, kind, u, kind == 3 ? a : a * .86);
         }
 
-        static void Sparks(Marks m, int kind, double u, double a)
+        void Sparks(Marks m, int kind, double u, double a)
         {
             // Impact fans out just above the click. Individual fragments
             // peel away at staggered velocities, then fall back under gravity.
@@ -213,7 +213,7 @@ namespace WispDesktop
             m.Line(-3.1, -1, 1.2, -4.5, .94, Ivory, hit);
         }
 
-        static void Draft(Marks m, double u, double a)
+        void Draft(Marks m, double u, double a)
         {
             var plume = Marks.Plate(31, 98);
             for (int i = 0; i < 3; i++)
@@ -254,7 +254,7 @@ namespace WispDesktop
             }
         }
 
-        static void Breach(Marks m, double u, double a)
+        void Breach(Marks m, double u, double a)
         {
             double heat = Math.Sin(u * Math.PI);
             double open = Ease((u - .036) / .36) * (1 - Ease((u - .54) / .44));
@@ -289,7 +289,7 @@ namespace WispDesktop
                         double burn = 1 - Math.Abs(d) * (d < 0 ? 2.51 : 1.33) + rough * .76;
                         double glow = EdgeCanvas.Unit(.86 * burn - .21 + .56 * Math.Max(0, ridge));
                         int k = row * fire.Width + fire.Width / 2 + (side < 0 ? -1 - j : j);
-                        fire.Blend(k, Heat.Palette[(int)(511 * glow)], (int)(237 * edge * EdgeCanvas.Unit(1.7 * burn)));
+                        fire.Blend(k, ramp[(int)(511 * glow)], (int)(237 * edge * EdgeCanvas.Unit(1.7 * burn)));
                     }
                 }
             }
@@ -304,7 +304,7 @@ namespace WispDesktop
             m.Project(fire);
         }
 
-        static void Cross(Marks m, double u, double a)
+        void Cross(Marks m, double u, double a)
         {
             Breach(m, u, a);
             double t = Ease(u), x = 95 * t - 47.5, apex = Math.Sin(t * Math.PI), y = -8 * apex;
@@ -336,7 +336,7 @@ namespace WispDesktop
             Hearth(m, x, y, .63 + .29 * apex, 7 * u, a);
         }
 
-        static void Carry(Marks m, double u, double a)
+        void Carry(Marks m, double u, double a)
         {
             double x = 7 + .82 * Math.Sin(4 * u), y = -7 - 1.27 * Math.Sin(3 * u);
             Flame(m, x, y, 3.4, 12.5, u * 3.18, a);
@@ -352,7 +352,7 @@ namespace WispDesktop
 
         // On Save, two low waves race out under a standing flame. Hot
         // flecks follow ballistic arcs above the tips as they fall back.
-        static void Crown(Marks m, double u, double a)
+        void Crown(Marks m, double u, double a)
         {
             var fire = Marks.Plate(50, 45, 3);
             double light = a * Ease((u + .015) / .27);
@@ -373,7 +373,7 @@ namespace WispDesktop
             Hearth(m, 0, 1 - 3 * u, 1.06 + .46 * Math.Sin(4 * u), phase, light);
         }
 
-        static void Stamp(Marks m, double u, double a)
+        void Stamp(Marks m, double u, double a)
         {
             double down = Ease((u + .015) / .295);
             double fall = u - .28;
@@ -403,7 +403,7 @@ namespace WispDesktop
             Crown(m, u, a);
         }
 
-        static void Transfer(Marks m, double u, double a, bool scatter)
+        void Transfer(Marks m, double u, double a, bool scatter)
         {
             double t = EdgeCanvas.Unit(u / .91);
             double flow = scatter ? 1 - Math.Pow(1 - t, 2.1) : 1 - Ease(t / .78);
@@ -445,7 +445,7 @@ namespace WispDesktop
 
         // Undo draws the embers back into their source. The upward trails
         // play in reverse and a single live flame survives the collapse.
-        static void Rekindle(Marks m, double u, double a)
+        void Rekindle(Marks m, double u, double a)
         {
             double flight = 1 - Ease(u / .74);
             double hot = a * Ease(u / .31);
@@ -466,7 +466,7 @@ namespace WispDesktop
             m.Light(0, 0, 17, Gold, .79 * a * Ease(1 - Math.Abs(u - .706) / .145));
         }
 
-        internal static void Gesture(Marks m, GestureKind kind, double u, double a)
+        void Gesture(Marks m, GestureKind kind, double u, double a)
         {
             if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
             {

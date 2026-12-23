@@ -167,7 +167,7 @@ namespace WispDesktop
             Inspect(true);
             try
             {
-                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog()));
+                options.SetTheme(Studio.ChooseTheme(studio => studio.ShowDialog(), options));
             }
             finally
             {
@@ -183,27 +183,39 @@ namespace WispDesktop
                                       RestoreDefaults);
         }
 
+        void BindControls(SettingsWindow window, Action<bool> inspect)
+        {
+            controls = window;
+            // WinForms can send Deactivate after FormClosed, even after Settings reopens.
+            // Only the window that still owns Settings may change desktop input.
+            window.Activated += delegate
+            {
+                if (!cleaned && controls == window)
+                    inspect(true);
+            };
+            window.Deactivate += delegate
+            {
+                // Keep input suspended while the modal colour editor owns focus.
+                if (!cleaned && controls == window && !window.EditingColours)
+                    inspect(false);
+            };
+            window.FormClosed += delegate
+            {
+                if (controls != window)
+                    return;
+                controls = null;
+                if (!cleaned)
+                    inspect(false);
+            };
+        }
+
         void ShowControls(bool spells = false)
         {
             if (controls == null)
             {
-                controls = MakeControls();
-                controls.Activated += delegate
-                {
-                    Inspect(true);
-                };
-                controls.Deactivate += delegate
-                {
-                    if (!cleaned)
-                        Inspect(false);
-                };
-                controls.FormClosed += delegate
-                {
-                    if (!cleaned)
-                        Inspect(false);
-                    controls = null;
-                };
-                controls.Show();
+                var window = MakeControls();
+                BindControls(window, Inspect);
+                window.Show();
             }
             else
             {

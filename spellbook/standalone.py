@@ -97,7 +97,7 @@ def inline(page):
     catalog = (SITE / "catalog.js").read_text(encoding="utf-8")
     themes = json.loads(catalog.split("catalog: ", 1)[1].rsplit(" };", 1)[0])
     brushes = [f"themes/{name}.js" for name in themes]
-    if sources != ["catalog.js", "ink.js", "surface.js", *brushes, "navigation.js", "charge.js", "sound.js", "gallery.js", "app.js"]:
+    if sources != ["catalog.js", "ink.js", "surface.js", *brushes, "navigation.js", "charge.js", "sound.js", "gallery.js", "palettes.js", "colours.js", "app.js"]:
         raise ValueError("Unexpected script list")
     page = page.replace("script-src 'self';", "script-src " + " ".join(hashes) + ";")
     page = page.replace("style-src 'self' 'unsafe-inline'", "style-src 'unsafe-inline'")

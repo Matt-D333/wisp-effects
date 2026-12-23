@@ -20,6 +20,10 @@ namespace WispDesktop
             {
             }
 
+            internal void ActivatePanel() { OnActivated(EventArgs.Empty); }
+            internal void DeactivatePanel() { OnDeactivate(EventArgs.Empty); }
+            internal void ClosePanel() { OnFormClosed(new FormClosedEventArgs(CloseReason.UserClosing)); }
+
             internal void PageKey(Keys keys)
             {
                 var msg = Message.Create(Handle, 0x100, (IntPtr)(keys & Keys.KeyCode), (IntPtr)1);
@@ -149,6 +153,37 @@ namespace WispDesktop
                 if (File.Exists(path))
                     File.Delete(path);
                 Themes.Use(ThemeId.Magic);
+            }
+        }
+
+        static void SettingsLifetime(TrayApp app)
+        {
+            // Drive the real tray subscriptions without consulting the foreground desktop.
+            var changes = new System.Collections.Generic.List<bool>();
+            using (var first = new SilentPanel(app))
+            using (var next = new SilentPanel(app))
+            {
+                app.BindControls(first, changes.Add);
+                first.ActivatePanel();
+                first.DeactivatePanel();
+                first.ActivatePanel();
+                first.ClosePanel();
+                if (app.controls != null || !changes.SequenceEqual(new[] { true, false, true, false }))
+                    throw new InvalidOperationException("Settings did not release inspection on close");
+
+                first.DeactivatePanel();
+                app.BindControls(next, changes.Add);
+                next.ActivatePanel();
+                first.DeactivatePanel();
+                first.ActivatePanel();
+                first.ClosePanel();
+                if (app.controls != next || changes.Count != 5 || !changes[4])
+                    throw new InvalidOperationException("A closed Settings window changed the reopened one");
+
+                next.ClosePanel();
+                next.DeactivatePanel();
+                if (app.controls != null || changes.Count != 6 || changes[5])
+                    throw new InvalidOperationException("Late deactivation resumed desktop input twice");
             }
         }
 

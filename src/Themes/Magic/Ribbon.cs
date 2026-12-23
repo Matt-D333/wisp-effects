@@ -9,12 +9,12 @@ namespace WispDesktop
 {
     internal sealed partial class MagicDesign
     {
-        static Color C(int rgb, double a)
+        Color C(int rgb, double a)
         {
-            return Color.FromArgb((int)(Math.Max(0, Math.Min(1, a)) * 255), Color.FromArgb(rgb));
+            return Color.FromArgb((int)(Math.Max(0, Math.Min(1, a)) * 255), Color.FromArgb(Hue(rgb)));
         }
 
-        static void Stroke(Graphics g, Pen pen, PointF a, PointF b, float width, int color, double alpha)
+        void Stroke(Graphics g, Pen pen, PointF a, PointF b, float width, int color, double alpha)
         {
             pen.Color = C(color, alpha);
             pen.Width = width;

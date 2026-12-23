@@ -26,12 +26,12 @@ namespace WispDesktop
             return t * t * (3 - 2 * t);
         }
 
-        static Color Ink(int rgb, double k)
+        Color Ink(int rgb, double k)
         {
-            return Color.FromArgb((int)(255 * Math.Max(0, Math.Min(1, k))), Color.FromArgb(rgb));
+            return Color.FromArgb((int)(255 * Math.Max(0, Math.Min(1, k))), Color.FromArgb(Hue(rgb)));
         }
 
-        static void Inscribe(Graphics g, Pen nib, SolidBrush speck, PointF at, float w, float h,
+        void Inscribe(Graphics g, Pen nib, SolidBrush speck, PointF at, float w, float h,
                              int salt, double t, double power,
                              bool quiet)
         {
@@ -53,7 +53,7 @@ namespace WispDesktop
                 nib.Width = .67f * s;
                 g.DrawLine(nib, left, y, end, y);
             }
-            EffectBrush.Glow(g, end, y, .49f * h, Color.FromArgb(137, 92, 252), .44 * k);
+            EffectBrush.Glow(g, end, y, .49f * h, PaintColour(Color.FromArgb(137, 92, 252)), .44 * k);
             EffectBrush.Twinkle(g, end, y, s * (float)(2.15 + 1.5 * Math.Sin(3.14 * t)), k, true, true,
                           (int)(6 + 54 * t));
             int count = quiet ? 4 : 10;
@@ -93,8 +93,8 @@ namespace WispDesktop
             double flash = brightness * Ramp((t + .045) / .105) * (1 - Ramp((t - .04) / .30));
             if (flash > .012)
             {
-                EffectBrush.Glow(g, at.X, at.Y, h * .68f, Color.FromArgb(122, 55, 236), .46 * flash);
-                EffectBrush.Glow(g, at.X, at.Y, h * .29f, Color.FromArgb(255, 198, 104), .57 * flash);
+                EffectBrush.Glow(g, at.X, at.Y, h * .68f, PaintColour(Color.FromArgb(122, 55, 236)), .46 * flash);
+                EffectBrush.Glow(g, at.X, at.Y, h * .29f, PaintColour(Color.FromArgb(255, 198, 104)), .57 * flash);
             }
             int count = quiet ? 20 : 44;
             for (int j = 0; j < count; j++)

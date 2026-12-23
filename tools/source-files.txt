@@ -41,6 +41,7 @@ docs/index.html
 docs/play/app.js
 docs/play/catalog.js
 docs/play/charge.js
+docs/play/colours.js
 docs/play/gallery.js
 docs/play/images/blossom-card.jpg
 docs/play/images/blossom-valley.webp
@@ -203,6 +204,7 @@ docs/play/media/warlord/taskbar.webp
 docs/play/media/warlord/transfer.webm
 docs/play/media/warlord/transfer.webp
 docs/play/navigation.js
+docs/play/palettes.js
 docs/play/sound.js
 docs/play/style.css
 docs/play/surface.js
@@ -211,6 +213,7 @@ docs/play/themes/glitch.js
 docs/play/themes/kaleidoscope.js
 docs/play/themes/magic.js
 docs/play/themes/warlord.js
+docs/showcase/Colours.png
 docs/showcase/Download.svg
 docs/showcase/Effects.png
 docs/showcase/Moonsteel-strip.webp
@@ -246,6 +249,9 @@ src/App/PracticeEditor.cs
 src/App/Preferences.cs
 src/App/Program.cs
 src/App/Rehearsal.cs
+src/App/SavedPalettes.cs
+src/App/Settings/ColourEditor.cs
+src/App/Settings/PaletteName.cs
 src/App/Settings/SettingsWindow.cs
 src/App/Settings/WorkspacePage.cs
 src/App/SpellPreview.cs
@@ -293,6 +299,8 @@ src/Themes/Blossom/Design.cs
 src/Themes/Blossom/Flowers.cs
 src/Themes/Blossom/sound.py
 src/Themes/Blossom/theme.json
+src/Themes/ColourPalette.cs
+src/Themes/ColourRecipe.cs
 src/Themes/EdgeCanvas.cs
 src/Themes/Gestures.cs
 src/Themes/Glitch/Design.cs
@@ -333,6 +341,7 @@ src/Themes/ThemeDesign.cs
 src/Themes/Themes.cs
 src/Themes/Trails.cs
 src/Themes/VectorDesign.cs
+src/Themes/Warlord/Colours.cs
 src/Themes/Warlord/Design.cs
 src/Themes/Warlord/Warlord.cs
 src/Themes/Warlord/WarlordGestures.cs
@@ -343,6 +352,7 @@ src/Wisp.manifest
 tests/AutomationTests.cs
 tests/ChargeDisplayChecks.cs
 tests/ChargeTests.cs
+tests/ColourChecks.cs
 tests/DesktopTests.cs
 tests/DragTests.cs
 tests/FocusRulesChecks.cs
@@ -355,6 +365,7 @@ tests/LetterTests.cs
 tests/MeterTests.cs
 tests/NavigationChecks.cs
 tests/NavigationGuardChecks.cs
+tests/PaletteChecks.cs
 tests/PerimeterTests.cs
 tests/PointerTests.cs
 tests/PracticeChecks.cs

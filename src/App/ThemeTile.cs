@@ -4,6 +4,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Windows.Forms;
 
 namespace WispDesktop
@@ -18,6 +19,7 @@ namespace WispDesktop
         bool hover;
         Bitmap strip;
         readonly Bitmap landscape;
+        ThemeDesign drawnWith;
 
         internal ThemeTile(Theme profile)
         {
@@ -111,8 +113,11 @@ namespace WispDesktop
                 {
                     g.FillPath(paper, shape);
                     g.FillPath(wash, shape);
-                    if (strip == null)
+                    if (strip == null || drawnWith != theme.Design)
                     {
+                        if (strip != null)
+                            strip.Dispose();
+                        drawnWith = theme.Design;
                         strip = new Bitmap(Width, Height);
                         using (var art = Graphics.FromImage(strip)) DrawStrip(art, theme, dpi);
                     }
@@ -157,7 +162,17 @@ namespace WispDesktop
                 int w = Math.Min((int)(Width * 1.08f), (int)(Height * 2.86f));
                 int h = w * landscape.Height / landscape.Width;
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.DrawImage(landscape, Width - w, Height - h, w, h);
+                var recipe = profile.Design.Colours;
+                if (recipe == null || recipe.Matches(profile.Design.Original))
+                    g.DrawImage(landscape, Width - w, Height - h, w, h);
+                else
+                    using (var attributes = new ImageAttributes())
+                    {
+                        var map = profile.Design.Tint ?? new ColourMap(profile.Design.Original, recipe);
+                        attributes.SetColorMatrix(map.Matrix());
+                        g.DrawImage(landscape, new Rectangle(Width - w, Height - h, w, h),
+                                    0, 0, landscape.Width, landscape.Height, GraphicsUnit.Pixel, attributes);
+                    }
             }
             else if (profile.Design.Vectors != null)
             {

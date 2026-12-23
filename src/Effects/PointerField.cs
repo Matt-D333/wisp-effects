@@ -277,13 +277,13 @@ namespace WispDesktop
                 {
                     double heat = strength * (1 - (i - .5) / n);
                     p.Width = unit * (float)(3 + 4 * heat);
-                    p.Color = Color.FromArgb((int)(42 * heat), 116, 48, 255);
+                    p.Color = Themes.Current.Design.PaintColour(Color.FromArgb((int)(42 * heat), 116, 48, 255));
                     g.DrawLine(p, spine[i], spine[i - 1]);
                     p.Width = unit * (float)(.57 + .85 * heat);
-                    p.Color = Color.FromArgb((int)(176 * heat), 201, 160, 255);
+                    p.Color = Themes.Current.Design.PaintColour(Color.FromArgb((int)(176 * heat), 201, 160, 255));
                     g.DrawLine(p, veil[i], veil[i - 1]);
                     p.Width = unit * .68f;
-                    p.Color = Color.FromArgb((int)(151 * heat), 120, 229, 255);
+                    p.Color = Themes.Current.Design.PaintColour(Color.FromArgb((int)(151 * heat), 120, 229, 255));
                     g.DrawLine(p, lace[i], lace[i - 1]);
                 }
             }

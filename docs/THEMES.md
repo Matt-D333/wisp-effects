@@ -14,6 +14,30 @@ The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Mon
 | [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
 | [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | `src/Themes/Kaleidoscope/` | [kaleidoscope.js](play/themes/kaleidoscope.js) |
 
+## Colours and saved palettes
+
+Open **Colours** in any theme. Pick one of six starting looks, then move the two hue sliders. Try changing the **Sparks** in Magic while keeping the **Aura** violet. In Kaleidoscope, change **Reflections** to see the folds catch a different colour. **Colour strength** takes the whole effect from silver to full colour.
+
+<p>
+  <img src="showcase/Colours.png" width="420" alt="Glacier in the Wildfire editor with two hues, strength and the My palettes controls">
+</p>
+
+### On Windows
+
+1. In **Settings**, choose your theme and open **Colours**.
+2. When you like a mix, choose **Save as…**, give it a name and select **Add**. Try another mix and save that one too.
+3. Pick the one you want under **My palettes** and choose **Use colours**. In **Theme studio**, also confirm with **Use this theme** or **Start Wisp**.
+
+Each theme remembers its current colours and up to 128 named palettes. Changing a slider leaves the saved copy intact. Select a saved palette to **Rename** or **Remove** it. **Original** brings back the starting artwork and keeps your collection. **Cancel** discards changes made since opening Colours.
+
+To carry your settings into a new release, follow **Settings → Workspace → Keep settings**. Previous Wildfire mixes still work. The optional [Windows pointers](showcase/Pointers.png) have fixed colours of their own.
+
+### In the playground
+
+Open **Colours** (the coloured dot on small screens). Expand **My palettes** to name a mix for this visit. Choose **Use colours** to apply it. The list lasts until you leave or reload the page.
+
+For later, tick **Add colours to the link**, choose **Use colours** and bookmark the result. The link contains the three colour values. Your name for the mix stays private. Try [Magic in Frost](https://matt-d333.github.io/wisp-effects/#write/magic?colours=218-175-100), [Wildfire in Glacier](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100) or [Kaleidoscope in Flare](https://matt-d333.github.io/wisp-effects/#charge/kaleidoscope?colours=327-51-100). Enter the same three values in the Windows editor to match a mix.
+
 ## Find an effect on Windows
 
 From the tray star, open **Settings → Effects**. Choose what reacts, then open **Practice** to try a line of text. The controls stay in the same place across themes.
@@ -65,6 +89,8 @@ The [practice editor](../src/App/PracticeEditor.cs) sends [Practice](../src/App/
 [The edge renderer](../src/Drawing/EdgeRenderer.cs) carries the shape and rhythm of the last charged frame into the release. New light can gather while the last release fades.
 
 ## Caret movement (arrows)
+
+**Try it in your browser.** Type two lines in Write or Charge & release. Move with the arrows, jump a word with Ctrl+Right or extend a selection with Shift+Left. Home and End follow the actual caret. Page Up and Page Down give a short sweep when the page moves. The effects stay in the writing box, add no charge and make no sound.
 
 | Action | Practice | Desktop |
 | --- | --- | --- |
