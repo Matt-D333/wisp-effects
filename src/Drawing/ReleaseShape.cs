@@ -22,12 +22,12 @@ namespace WispDesktop
                 double power = Ease((level - .12) / .69), drift = Ease((u - .115) / .47);
                 double strength = (.29 + .71 * power) * (quiet ? .54 : 1);
                 double reach = Math.Min(depth * .265, scale * 45) * strength * (lift * .64 + drift * .36);
-                double width = Math.Min(limit * .31, scale * ((edge & 1) == 0 ? 155 : 95) *
+                double width = Math.Min(limit * .135, scale * ((edge & 1) == 0 ? 155 : 95) *
                     (.43 + .57 * power) * (.57 + .60 * lift + .41 * drift));
                 double sweep = phase * .54 + edge * 2.28;
-                double parting = strength * Ease((u - .024) / .191);
-                double veil = Math.Min(depth * .20, scale * (3 + strength * (8 + 14 * drift)));
-                double soft = Math.Min(depth * .18, scale * (7 + 8 * strength));
+                double parting = strength * Ease((u - .054) / .199);
+                double veil = Math.Min(depth * .14, scale * (2 + strength * (7 + 17 * drift)));
+                double soft = Math.Min(depth * .12, scale * (7 + 8 * strength));
 
                 // Removing the bright root early avoids outlining the cut
                 // surface of a flame as it leaves the monitor bezel.
