@@ -2,6 +2,8 @@
 
 The portable app targets Windows 11 x64 using C# and the .NET Framework 4.8 Windows Forms libraries. There is no installer, runtime package feed or persistent background service. Development produces three independent ZIPs and a checksum file under `.build/dist`.
 
+For the optional Microsoft Store package, see [Build the Wisp Effects Store package](STORE.md).
+
 ## Quick source checks
 
 With Python 3.10 or newer, check the source manifest, local documentation links and packaging fixtures from the repository root. These checks use disposable files and can run without a Windows desktop.

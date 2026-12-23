@@ -8,10 +8,12 @@ import re
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "tools"))
+import msix  # noqa: E402
 from package import (  # noqa: E402
     CURSORS, THEME_BANKS, art_groups, pack, receipt_paths, record, require, source_files, version_of,
 )
@@ -110,6 +112,66 @@ def check_studio(root, output):
     print("Studio isolated per-theme edits, shared sources and damaged outputs.")
 
 
+def check_store(root, source, version):
+    """Exercise the submission contract on any OS, without installing the app or SDK."""
+    layout = root / ".build/store-fixture"
+    layout.mkdir(parents=True)
+    xml = msix.manifest(source, version + ".0")
+    package = ET.fromstring(xml)
+    assert package.find("{*}Identity").attrib == {
+        "Name": "matt-d333.WispEffects",
+        "Publisher": "CN=86919C66-42EB-43CC-B8C6-5A283E5FC900",
+        "ProcessorArchitecture": "x64",
+        "Version": version + ".0",
+    }
+    assert package.findtext("{*}Properties/{*}PublisherDisplayName") == "matt-d333"
+    assert package.findtext("{*}Properties/{*}DisplayName") == "Wisp Effects"
+    targets = package.findall("{*}Dependencies/{*}TargetDeviceFamily")
+    assert len(targets) == 1 and targets[0].get("Name") == "Windows.Desktop"
+    assert targets[0].get("MinVersion") == "10.0.22000.0"
+    apps = package.findall("{*}Applications/{*}Application")
+    assert len(apps) == 1 and apps[0].get("Executable") == "Wisp.exe"
+    uap = "{http://schemas.microsoft.com/appx/manifest/uap/windows10/10}"
+    assert apps[0].get(uap + "RuntimeBehavior") == "packagedClassicApp"
+    assert apps[0].get(uap + "TrustLevel") == "mediumIL"
+    assert not package.findall(".//{*}Extension")
+    capabilities = package.findall("{*}Capabilities/*")
+    assert len(capabilities) == 1 and capabilities[0].get("Name") == "runFullTrust"
+    native = ET.parse(source["src/Wisp.manifest"]).find(".//{*}requestedExecutionLevel")
+    assert native.get("level") == "asInvoker" and native.get("uiAccess") == "false"
+    icons = dict(msix.assets())
+    visual = apps[0].find("{*}VisualElements")
+    assert visual.get("DisplayName") == "Wisp Effects"
+    assert icons[visual.get("Square44x44Logo").replace("\\", "/")] == 44
+    assert icons[visual.get("Square150x150Logo").replace("\\", "/")] == 150
+    assert icons[package.findtext("{*}Properties/{*}Logo").replace("\\", "/")] == 50
+
+    fixture = layout / "test.msix"
+    with ZipFile(fixture, "w") as z:
+        for name in ("Wisp.exe", "Spellbook.html", "PRIVACY.md", "LICENSE", "NOTICE",
+                     "AppxManifest.xml", "resources.pri", *icons):
+            file = layout / name
+            file.parent.mkdir(exist_ok=True)
+            file.write_text(xml if name == "AppxManifest.xml" else name, encoding="utf-8")
+            z.write(file, name)
+        z.writestr("AppxBlockMap.xml", "fixture")
+        z.writestr("[Content_Types].xml", "fixture")
+    msix.verify(fixture, layout)
+    for change in ("Wisp.exe", "Wisp.preferences.txt"):
+        if change == "Wisp.exe":
+            (layout / change).write_bytes(b"stale")
+        else:
+            (layout / "Wisp.exe").write_bytes(b"Wisp.exe")
+            with ZipFile(fixture, "a") as z:
+                z.writestr(change, "user data")
+        try:
+            msix.verify(fixture, layout)
+        except ValueError:
+            continue
+        raise AssertionError(f"Accepted changed MSIX fixture: {change}")
+    print("Store identity, permissions, icon references and payload checks passed.")
+
+
 def check_version_labels(source, version):
     """The same preview version must appear in Windows and both portable guides."""
     labels = {
@@ -140,6 +202,7 @@ def check(root):
     source = source_files(root)
     version = version_of(source)
     check_version_labels(source, version)
+    check_store(root, source, version)
     for name in [
         "app/Wisp.exe",
         "app/Spellbook.html",

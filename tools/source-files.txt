@@ -36,6 +36,7 @@ docs/RELEASING.md
 docs/ROADMAP.md
 docs/SOUND.md
 docs/START HERE.txt
+docs/STORE.md
 docs/THEMES.md
 docs/index.html
 docs/play/app.js
@@ -374,6 +375,7 @@ src/Themes/Warlord/WarlordMarks.cs
 src/Themes/Warlord/sound.py
 src/Themes/Warlord/theme.json
 src/Wisp.manifest
+store/AppxManifest.xml.in
 tests/AutomationTests.cs
 tests/ChargeDisplayChecks.cs
 tests/ChargeTests.cs
@@ -415,6 +417,7 @@ tools/audit.py
 tools/build.py
 tools/cover.html
 tools/icon.py
+tools/msix.py
 tools/package.py
 tools/preview.html
 tools/source-files.txt
