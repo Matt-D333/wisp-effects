@@ -22,7 +22,7 @@ namespace WispDesktop
         static void ColourCheck(bool ok, string part)
         {
             if (!ok)
-                throw new InvalidOperationException("Wildfire colours / " + part);
+                throw new InvalidOperationException("Theme colours / " + part);
         }
 
         static void CaptureColours(Form page, string folder, string name)

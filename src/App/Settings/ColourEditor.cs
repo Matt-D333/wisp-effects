@@ -57,25 +57,33 @@ namespace WispDesktop
             motion = moving;
             StartPosition = FormStartPosition.CenterParent;
             SuspendLayout();
+            // Short work areas need room for the actions as well as the
+            // preview. Folio still allows scrolling on very small displays.
+            bool compact = Available.Height < Px(548);
+            int trim = compact ? 40 : 0;
+            int spacing = compact ? 47 : 55;
+            int shift = trim + 3 * (55 - spacing);
+            if (compact)
+                Fit(556, 548 - shift);
             Title(this, theme.Name + " colours", 22, 12, 334);
             animate = ActionButton(this, "", 384, 15, 148, delegate {
                 motion = !motion;
                 Playback();
             });
-            sample = Put(new ColourSample(), this, 24, 64, 508, 117);
+            sample = Put(new ColourSample(), this, 24, 64, 508, 117 - trim);
             for (int i = 0; i < cards.Length; i++)
             {
                 int k = i;
-                cards[i] = ActionButton(this, Names[i], 24 + i * 86, 193, 78, delegate { Set(Samples[k]); });
+                cards[i] = ActionButton(this, Names[i], 24 + i * 86, 193 - trim, 78, delegate { Set(Samples[k]); });
                 cards[i].AccessibleName = Names[i] + " colours";
-                var paint = Put(new Panel { TabStop = false }, this, 32 + i * 86, 231, 62, 4);
+                var paint = Put(new Panel { TabStop = false }, this, 32 + i * 86, 231 - trim, 62, 4);
                 paint.Paint += (sender, e) => Ramp(paint, e.Graphics, Samples[k]);
             }
 
             string[] labels = { palette.First, palette.Second, "Colour strength" };
             for (int i = 0; i < Sliders.Length; i++)
             {
-                int y = 251 + i * 55, k = i;
+                int y = 251 - trim + i * spacing, k = i;
                 Copy(this, labels[i], 24, y, 125, 30);
                 var slider = Sliders[i] = Put(new TrackBar {
                     Minimum = 0, Maximum = i == 2 ? 100 : 359, TickStyle = TickStyle.None,
@@ -94,7 +102,7 @@ namespace WispDesktop
             saved = Put(new ComboBox {
                 DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "My palettes",
                 MaxDropDownItems = 12, DropDownWidth = Px(325)
-            }, this, 24, 414, 202, 34);
+            }, this, 24, 414 - shift, 202, 34);
             if (!SystemInformation.HighContrast)
             {
                 saved.FlatStyle = FlatStyle.Flat;
@@ -111,9 +119,9 @@ namespace WispDesktop
                 else
                     saved.SelectedIndex = currentName == null ? 0 : saved.Items.IndexOf(currentName);
             };
-            ActionButton(this, "Save as…", 234, 413, 98, delegate { NamePalette(false); });
-            rename = ActionButton(this, "Rename…", 339, 413, 96, delegate { NamePalette(true); });
-            remove = ActionButton(this, "Remove", 442, 413, 90, delegate
+            ActionButton(this, "Save as…", 234, 413 - shift, 98, delegate { NamePalette(false); });
+            rename = ActionButton(this, "Rename…", 339, 413 - shift, 96, delegate { NamePalette(true); });
+            remove = ActionButton(this, "Remove", 442, 413 - shift, 90, delegate
             {
                 if (currentName != null && MessageBox.Show(this, "Remove “" + currentName +
                         "” from this theme? You can still use the current colours.", "Remove palette",
@@ -122,10 +130,10 @@ namespace WispDesktop
                     RemoveSaved();
             });
             RefreshNames();
-            Copy(this, "“Use colours” keeps your mix and any changes to My palettes.", 24, 451, 508, 30);
-            Copy(this, note, 24, 490, 250, 41);
-            CancelButton = ActionButton(this, "Cancel", 280, 494, 105, null);
-            var apply = ActionButton(this, "Use colours", 394, 494, 138, null);
+            Copy(this, "“Use colours” keeps your mix and any changes to My palettes.", 24, 451 - shift, 508, 30);
+            Copy(this, note, 24, 490 - shift, 250, 41);
+            CancelButton = ActionButton(this, "Cancel", 280, 494 - shift, 105, null);
+            var apply = ActionButton(this, "Use colours", 394, 494 - shift, 138, null);
             ((StudioButton)apply).Primary = true;
             apply.DialogResult = DialogResult.OK;
             AcceptButton = apply;
