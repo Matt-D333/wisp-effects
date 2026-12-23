@@ -14,9 +14,11 @@ namespace WispDesktop
     internal sealed partial class TaskInlay
     {
         // Stand in for an existing layout without creating a window or contacting Explorer.
-        internal Func<bool> SeedLayout()
+        internal Func<bool> SeedLayout(double validUntil = double.PositiveInfinity)
         {
             active = true;
+            expires = validUntil;
+            holdUntil = 0;
             var layout = bars = new List<Target>();
             return () => active && ReferenceEquals(bars, layout);
         }
@@ -25,6 +27,20 @@ namespace WispDesktop
         {
             using (var inlay = new TaskInlay())
             {
+                var kept = inlay.SeedLayout(1.2);
+                inlay.Hold(.1);
+                inlay.Hold(.4);
+                if (!kept() || inlay.pending != null)
+                    throw new InvalidOperationException("Brief gap cleared or remeasured the taskbar");
+                inlay.Hold(.46);
+                if (kept())
+                    throw new InvalidOperationException("Repeated gaps extended the hold");
+                kept = inlay.SeedLayout(.7);
+                inlay.Hold(.6);
+                inlay.Hold(.71);
+                if (kept())
+                    throw new InvalidOperationException("Held an expired taskbar layout");
+
                 inlay.SeedLayout();
                 var old = inlay.pending = new Survey { expires = 6 };
                 inlay.Step(1.05, false, false);

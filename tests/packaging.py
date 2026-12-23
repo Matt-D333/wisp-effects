@@ -14,6 +14,7 @@ from zipfile import ZipFile
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "tools"))
 import msix  # noqa: E402
+from audit import native_problems  # noqa: E402
 from package import (  # noqa: E402
     CURSORS, THEME_BANKS, art_groups, pack, receipt_paths, record, require, source_files, version_of,
 )
@@ -110,6 +111,30 @@ def check_studio(root, output):
             path.write_bytes(original)
     require(root, output, "art")
     print("Studio isolated per-theme edits, shared sources and damaged outputs.")
+
+
+def check_native_imports():
+    """Use fictional declarations. No native library is loaded."""
+    path = "src/App/Example.cs"
+    approved = f"{path} example.dll Sample"
+    declaration = '[DllImport("example.dll")]\ninternal static extern int Sample();'
+    qualified = declaration.replace("DllImport", "System.Runtime.InteropServices.DllImport")
+    assert not native_problems(approved, {path: declaration})
+    assert not native_problems(approved, {path: qualified})
+    assert not native_problems(approved, {path: declaration.replace("example.dll", "EXAMPLE.DLL")})
+    for changed in (
+        declaration.replace("Sample", "Other"),
+        declaration.replace("example.dll", "other.dll"),
+        declaration.replace('")', '", EntryPoint = "Other")'),
+        declaration.replace("DllImport", "DllImportAttribute"),
+        declaration + "\n" + declaration,
+        declaration + '\n[LibraryImport("example.dll")] static partial int Other();',
+        declaration + '\n[DllImport(Unknown)] static extern int Other();',
+        "",
+    ):
+        assert native_problems(approved, {path: changed}), changed
+    assert native_problems(approved, {"src/App/Moved.cs": declaration})
+    print("Native declarations matched by file, library and function. Changes require review.")
 
 
 def check_store(root, source, version):
@@ -219,6 +244,7 @@ def check(root):
     source = source_files(root)
     version = version_of(source)
     check_version_labels(source, version)
+    check_native_imports()
     check_store(root, source, version)
     for name in [
         "app/Wisp.exe",

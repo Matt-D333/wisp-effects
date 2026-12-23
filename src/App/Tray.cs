@@ -384,7 +384,9 @@ namespace WispDesktop
                 options.Stop();
             else
                 options.Mute();
-            if (!keepInlay || !taskbarArtwork.Checked)
+            if (keepInlay && taskbarArtwork.Checked)
+                inlay.Hold(tick);
+            else
                 inlay.Step(tick, false, false);
             vitals.Hide();
             interactions.Stop(sampled: !discard && approvedWindow != IntPtr.Zero);
@@ -402,13 +404,13 @@ namespace WispDesktop
             Clear();
         }
 
-        void LeaveWindow(double tick, bool hard, bool keepInlay = false)
+        void LeaveWindow(double tick, bool hard)
         {
             privacy.Clear();
             approvedWindow = IntPtr.Zero;
             approvedProcess = 0;
             rhythm.Transfer();
-            Conceal(tick, hard, keepInlay);
+            Conceal(tick, hard, keepInlay: !hard);
         }
 
         // Discard pending input and reactive drawings on departure. The one
@@ -444,7 +446,7 @@ namespace WispDesktop
                 }
                 if (switching && departure != IntPtr.Zero)
                     showArrivalUntil = t + .58;
-                LeaveWindow(t, reused, keepInlay: top != IntPtr.Zero && !switching);
+                LeaveWindow(t, reused);
                 if (top == IntPtr.Zero || switching)
                 {
                     timer.Interval = 24;
