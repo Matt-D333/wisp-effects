@@ -2,7 +2,10 @@ WISP   ·   2.1.0 preview   ·   Windows 11 x64   ·   @Matt-D333
 
 Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
+  Try the arrows, Ctrl+Right and Shift+Left. Select a few words.
   Pick a different theme to see the same words in a new light.
+  In Wildfire, open Colours. Tick Add colours to the link, apply
+  and bookmark that page to save the mix.
   Try Charge & release, or explore all 65 replays in Spellbook.
   It works offline. Sound starts off. Some effects flash.
   Press Escape to stop an effect, or Clear to erase the text.
@@ -46,14 +49,20 @@ Inside Settings
                    under Typing magic to hide the silent trail.
   Practice         Try a line of text and adjust the intensity.
   Sound            Starts off. Choose a mix and listen at low volume.
-  Workspace        View or remove saved app rules.
+  Workspace        See saved app rules and how to keep your settings.
+
+Wildfire colours
+  Choose Wildfire, then Colours. Pick Glacier for a blue flame or
+  adjust the sliders. Select Use colours to save the mix in Settings.
+  In Studio, also choose Use this theme or Start Wisp. Original
+  restores the orange flames. The numbers match the browser sliders.
 
 Keep your setup
-  After setup this copy opens in the tray. Preferences live beside
-  Wisp.exe in Wisp.preferences.txt. To carry them over to an update,
-  quit first and copy your own preferences into the new folder before
-  opening it. This skips the welcome screen and restores desktop mode
-  with any saved pauses and app rules. Share only the original ZIP.
+  Quit Wisp. Extract the update into a new folder. Before opening
+  it, copy your own Wisp.preferences.txt from the old folder beside
+  the new Wisp.exe. The app opens in the tray with your colours,
+  effects, sound, pauses and app rules. For a fresh start in Studio,
+  leave the file behind. Share only the original ZIP.
 
 Remove Wisp
   Quit from the tray and delete the extracted folder. Remove any

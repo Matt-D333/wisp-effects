@@ -27,7 +27,7 @@ personal paths and real desktop captures out of reports and commits.
 | Limited input and optional navigation | `tools/audit.py`, `tests/NavigationGuardChecks.cs`, `tests/TerminalNavigationChecks.cs` |
 | Protected fields, focus and app exceptions | `tests/AutomationTests.cs`, `tests/FocusRulesChecks.cs`, `tests/SafetyTests.cs` |
 | Windows sample and replay | `tests/PracticeChecks.cs`, `tests/StudioChecks.cs` |
-| Local data and sound | `tests/Runner.cs` (settings), `tests/SoundTests.cs`, `tools/audit.py` |
+| Local data and sound | `tests/Runner.cs` (settings), `tests/ColourChecks.cs` (palettes and upgrades), `tests/SoundTests.cs`, `tools/audit.py` |
 | Browser input and media | `tests/checkbook.cjs`, `tools/audit.py` |
 
 The audit flags selected APIs and file changes. Review actual data flow as well.

@@ -27,6 +27,12 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 
 [Create a theme](CREATE-A-THEME.md) maps the controls to drawing methods. [The catalogue builder](../tools/theme_catalog.py) uses the source manifest to generate the list of compiled themes in `.build/Themes.g.cs`. Existing themes and new designs follow the same path. Windows loads embedded resources. The browser has a separate set of brushes.
 
+## How colours carry over
+
+The theme folder ID is stable. Wildfire uses `Warlord` in old preferences and `warlord` in playground links. The display name can change independently. [Preferences](../src/App/Preferences.cs) stores a validated `Colour.Warlord` entry in the existing portable file. The two hue angles run from 0 to 359, followed by strength from 0 to 100. Missing or invalid entries use the original artist.
+
+[Colours](../src/App/Settings/ColourEditor.cs) previews a separate artist. Studio restores the originals on cancellation. On confirmation, [the theme](../src/Themes/Themes.cs) swaps to a new artist with a [precomputed ramp](../src/Themes/Warlord/Colours.cs). The [recipe](../src/Themes/ColourRecipe.cs) and [browser editor](play/colours.js) share the same red, yellow and white anchors. The browser tints recorded scenes after compression. The optional link stores only the validated numbers alongside the view, theme and scene.
+
 ## Where a sample goes
 
 - **Practice in Windows** uses a [local text box](../src/App/PracticeEditor.cs) shared by [Studio](../src/App/Studio.cs) and [Settings](../src/App/Settings/SettingsWindow.cs). The editor draws its own text. Only actions and local rectangles go to [Practice](../src/App/Practice.cs). The [replay](../src/App/Rehearsal.cs) has its own synthetic sequence. Leaving the page clears the text and its undo history.
@@ -42,6 +48,7 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 | App exceptions | [Workspace](../src/App/Settings/WorkspacePage.cs), [foreground rules](../src/Desktop/FocusRules.cs) | [Rule changes](../tests/TrayChecks.cs), [exclusions](../tests/FocusRulesChecks.cs) |
 | Add a theme | [Creator guide](CREATE-A-THEME.md), [starter](../tools/starter/Design.cs.in), [file registration](../tools/themes.py) | [Catalogue tests](../tests/theme_catalog_check.py), [per-theme sound](../tests/ThemeSoundChecks.cs) |
 | First launch and desktop controls | [Studio](../src/App/Studio.cs), [Settings](../src/App/Settings/SettingsWindow.cs), [tray commands](../src/App/TrayCommands.cs) | [Tray tests](../tests/TrayChecks.cs) |
+| Wildfire colours and upgrades | [Colour editor](../src/App/Settings/ColourEditor.cs), [browser controls](play/colours.js) | [Settings and rendering](../tests/ColourChecks.cs), [browser checks](../tests/checkbook.cjs) |
 | Theme artwork | [Shared edges](../src/Themes/EdgeCanvas.cs), [theme profiles](../src/Themes/Themes.cs) | [Frame checks](../tests/ThemeFrames.cs) |
 | Optional navigation | [Desktop navigation](../src/Effects/DesktopNavigation.cs), [Terminal](../src/Effects/TerminalNavigation.cs) | [Editor checks](../tests/NavigationGuardChecks.cs), [Terminal checks](../tests/TerminalNavigationChecks.cs) |
 | Sound and charge | [Mixer](../src/Sound/SoundMixer.cs), [Magic](../art/sound.py), [other themes](../art/theme_sound.py) | [Mixer tests](../tests/SoundTests.cs) |
@@ -58,6 +65,6 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 
 The [Windows previews](../src/App/SpellPreview.cs) paint [synthetic scenes](../src/Drawing/SpellScenes.cs). [WebRender](../spellbook/WebRender.cs) uses the same framing and timing to export each movie and its poster. The [browser gallery](play/gallery.js) loads a clip on Play.
 
-In the [playground](index.html), the [editor](play/app.js) locates letters in the page's own writing box. [Ink](play/ink.js) and [charge](play/charge.js) hand coordinates and timing to the selected [brush](play/themes/magic.js). The [comparison test](../tests/parity.cjs) runs desktop-paced charge through both implementations. The [packager](../spellbook/standalone.py) embeds the same editor and media in one offline file.
+In the [playground](index.html), the [editor](play/app.js) locates letters in the page's own writing box. [Ink](play/ink.js), [caret movement](play/navigation.js) and [charge](play/charge.js) hand coordinates and timing to the selected [brush](play/themes/magic.js). The [comparison test](../tests/parity.cjs) runs desktop-paced charge through both implementations. The [packager](../spellbook/standalone.py) embeds the same editor and media in one offline file.
 
 See [themes](THEMES.md) for the brush files, [building](BUILD.md) for commands and [privacy](../PRIVACY.md) for the input boundaries.

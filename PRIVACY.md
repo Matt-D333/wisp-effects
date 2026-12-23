@@ -20,7 +20,7 @@ The app has no account, network client, analytics, crash uploader or automatic u
 
 ## Practice and replays
 
-The browser demo displays what you type in its text box. The hosted page loads artwork, replay clips and optional sounds from the site. The part of the address after the `#` identifies the view, theme and replay. Wisp leaves your words and sound settings out of it. For a fully offline session, open the included Spellbook.html. It briefly lays out the text to locate edits, the caret and selected lines. The effects use positions and sizes. Wisp doesn’t store or transmit the text. **Clear** empties the box. **Escape** stops the effects and leaves your words in place. Use made-up examples. Your browser and keyboard may have their own history or suggestion features.
+The browser demo displays what you type in its text box. The hosted page loads artwork, replay clips and optional sounds from the site. The part of the address after the `#` identifies the view, theme and replay. In Wildfire, **Add colours to the link** also puts three numbers there. Anyone with that link can see the mix. Your writing and sound choices stay out of the address. For a fully offline session, open the included Spellbook.html. It briefly lays out the text to locate edits, the caret and selected lines. The effects use positions and sizes. Wisp doesn’t store or transmit the text. **Clear** empties the box. **Escape** stops the effects and leaves your words in place. Use made-up examples. Your browser and keyboard may have their own history or suggestion features.
 
 The Windows **Practice** box displays what you type there. Its editor sends the effects engine actions and positions, including where the caret moved within that box. Wisp never saves the practice text or includes it in a replay. **Clear** or **Esc** in the editor erases the text. Changing pages, pausing or leaving the window clears it too. The separate **Arrow keys** exercise and replays use fictional examples.
 
@@ -28,7 +28,7 @@ Desktop effects pause while you compare themes in **Theme studio** or work in th
 
 ## What stays on disk
 
-`Wisp.preferences.txt` sits beside the program. It contains the first-run marker, theme, visual and sound choices, the full-screen policy, pause state or expiry, and any app exceptions you choose. An exception stores the executable's base name and an allow or pause rule. A temporary sibling file is used during a save. **Keep the preferences file private** if your app choices could identify work you do. Share the original ZIP, never a folder you have used.
+`Wisp.preferences.txt` sits beside the program. It contains the first-run marker, theme, visual and sound choices, optional Wildfire colours, the full-screen policy, pause state or expiry, and any app exceptions you choose. An exception stores the executable's base name and an allow or pause rule. A temporary sibling file is used during a save. **Keep the preferences file private** if your app choices could identify work you do. Share the original ZIP, never a folder you have used.
 
 **Settings → Workspace** lists your saved app rules. Select one and choose **Remove rule** to return that app to its usual settings. This can resume effects. The list comes from your preferences, without a scan of installed or running apps.
 

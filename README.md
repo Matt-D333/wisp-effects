@@ -46,9 +46,11 @@ Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pa
 
 In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+Right in Notepad. New profiles have it on by default. Turn it off in **Settings → Effects → Typing magic → Caret movement**.
 
+Pick **Wildfire → Colours** for blue, violet or custom flames. In the browser you can add your mix to a bookmark. [See the colour controls](docs/THEMES.md#wildfire-colours).
+
 [Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
-The optional cursor ZIP includes two complete Windows sets. Open **Moonsteel.html** to preview both, then choose the pointers you want in Mouse Properties.
+The optional cursor ZIP includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to try both sets. Windows keeps your current pointers until you change them in Mouse Properties.
 
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
 
@@ -72,7 +74,13 @@ On the desktop, Wisp uses input timing across apps, shortcut states, pointer mov
 <details>
 <summary>Update or remove Wisp</summary>
 
-To **update**, quit Wisp and extract the new ZIP to a separate folder. To keep your settings, pauses and app exclusions, copy your own `Wisp.preferences.txt` next to the new `Wisp.exe` before opening it. This skips the welcome screen and restores desktop mode.
+**Keep your setup when updating**
+
+1. Quit Wisp from the tray star. Extract the new ZIP into a fresh folder.
+2. Copy **your own** `Wisp.preferences.txt` from the old Wisp folder beside the new `Wisp.exe`.
+3. Start the new copy. It opens in the tray with your colours, effects, sound, app rules and pause settings.
+
+Keep the old folder until you’re happy. To try the new version with desktop effects off, skip step 2. Share the original ZIP with friends. Your settings file can include app names.
 
 To **remove Wisp**, quit the app, restore your previous cursors if you changed them, remove any startup shortcut you created and delete the extracted folder.
 

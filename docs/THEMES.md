@@ -14,6 +14,18 @@ The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Mon
 | [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
 | [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | `src/Themes/Kaleidoscope/` | [kaleidoscope.js](play/themes/kaleidoscope.js) |
 
+## Wildfire colours
+
+<p>
+  <img src="showcase/Colours.png" width="420" alt="Wildfire editor with Glacier selected and three adjustable sliders">
+</p>
+
+**On Windows**, choose Wildfire in **Settings** and open **Colours**. Pick a starting mix, then adjust **Embers** for the body of the flame, **Flame tips** for the hottest streaks and **Colour strength** for the amount of colour. **Use colours** saves the result. In **Theme studio**, finish with **Use this theme** or **Start Wisp**. **Original** restores the orange flames.
+
+**In the browser**, choose Wildfire and open **Colours**. On small screens it’s the coloured dot. To save several mixes, tick **Add colours to the link**, choose **Use colours** and bookmark each result. Try [Glacier](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100) or [Orchid](https://matt-d333.github.io/wisp-effects/#charge/warlord?colours=257-316-100). In the Windows editor, dial in the same three numbers to match the mix.
+
+Your Windows mix survives changes of theme. To move your mix to a new release, open **Settings → Workspace → Keep settings** for the copy steps. Old fire settings still work. The optional [Wildfire pointer set](showcase/Wildfire.png) has its own fixed colours.
+
 ## Find an effect on Windows
 
 From the tray star, open **Settings → Effects**. Choose what reacts, then open **Practice** to try a line of text. The controls stay in the same place across themes.
@@ -65,6 +77,8 @@ The [practice editor](../src/App/PracticeEditor.cs) sends [Practice](../src/App/
 [The edge renderer](../src/Drawing/EdgeRenderer.cs) carries the shape and rhythm of the last charged frame into the release. New light can gather while the last release fades.
 
 ## Caret movement (arrows)
+
+**Try it in your browser.** Type two lines in Write or Charge & release. Move with the arrows, jump a word with Ctrl+Right or extend a selection with Shift+Left. Home and End follow the actual caret. Page Up and Page Down give a short sweep when the page moves. The effects stay in the writing box, add no charge and make no sound.
 
 | Action | Practice | Desktop |
 | --- | --- | --- |

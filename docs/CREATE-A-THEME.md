@@ -53,6 +53,12 @@ The [starter](../tools/starter/Design.cs.in) implements [VectorDesign](../src/Th
 
 Keep timing, input, permissions and preferences in Wisp. Draw from the supplied values. Edges may be drawn concurrently. Avoid shared mutable state, per-frame asset loading, background tasks and work after an effect ends. Exercise quiet mode and leave text readable on both light and dark backgrounds.
 
+## Optional controls and browser artwork
+
+A theme with fixed colours can keep the default [ThemeDesign](../src/Themes/ThemeDesign.cs) behaviour. Wildfire opts into the two-hue editor through `Colours` and `WithColours`. Follow its [precomputed palette](../src/Themes/Warlord/Colours.cs) only if that model fits the artwork. Keep the folder ID stable so saved settings survive a rename.
+
+A browser edition also needs its own [brush](play/themes/warlord.js). The [navigation renderer](play/navigation.js) uses the brush’s `caret` colours and `mark` function. The optional `selection` function decorates line rectangles. Check both writing surfaces, reduced motion and the offline copy with `python3 -B tools/build.py galleries`.
+
 ## Check the result
 
 ```sh

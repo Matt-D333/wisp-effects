@@ -212,6 +212,7 @@ docs/play/themes/glitch.js
 docs/play/themes/kaleidoscope.js
 docs/play/themes/magic.js
 docs/play/themes/warlord.js
+docs/showcase/Colours.png
 docs/showcase/Download.svg
 docs/showcase/Effects.png
 docs/showcase/Moonsteel-strip.webp
