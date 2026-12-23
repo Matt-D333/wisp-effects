@@ -160,8 +160,8 @@ namespace WispDesktop
             if (mix != null)
             {
                 var chip = new Rectangle(label.X, label.Y + (label.Height - Px(9)) / 2, Px(21), Px(9));
-                using (var brush = new LinearGradientBrush(chip, Swatch(mix.BaseHue, mix.Strength),
-                                                          Swatch(mix.TipHue, mix.Strength), 0f))
+                using (var brush = new LinearGradientBrush(chip,
+                    StudioArt.Swatch(mix.BaseHue, mix.Strength), StudioArt.Swatch(mix.TipHue, mix.Strength), 0f))
                     e.Graphics.FillRectangle(brush, chip);
                 label.X += Px(28);
                 label.Width -= Px(28);
@@ -270,18 +270,10 @@ namespace WispDesktop
             scales[2].Invalidate();
         }
 
-        static Color Swatch(int angle, int strength)
-        {
-            int rgb = ColourRecipe.Hue(angle);
-            return Color.FromArgb(150 + ((rgb >> 16) - 150) * strength / 100,
-                                  150 + (((rgb >> 8) & 255) - 150) * strength / 100,
-                                  150 + ((rgb & 255) - 150) * strength / 100);
-        }
-
         static void Ramp(Control box, Graphics g, ColourRecipe choice)
         {
             using (var brush = new LinearGradientBrush(box.ClientRectangle,
-                Swatch(choice.BaseHue, choice.Strength), Swatch(choice.TipHue, choice.Strength), 0f))
+                StudioArt.Swatch(choice.BaseHue, choice.Strength), StudioArt.Swatch(choice.TipHue, choice.Strength), 0f))
                 g.FillRectangle(brush, box.ClientRectangle);
         }
 
@@ -292,7 +284,7 @@ namespace WispDesktop
             if (channel == 2)
             {
                 using (var brush = new LinearGradientBrush(box.ClientRectangle, Color.FromArgb(140, 140, 140),
-                    Swatch(Choice.BaseHue, 100), 0f))
+                    StudioArt.Swatch(Choice.BaseHue, 100), 0f))
                     g.FillRectangle(brush, box.ClientRectangle);
                 return;
             }
@@ -300,7 +292,7 @@ namespace WispDesktop
             {
                 int x = box.Width * i / 6, w = box.Width * (i + 1) / 6 - x;
                 using (var brush = new LinearGradientBrush(new Rectangle(x, 0, w, box.Height),
-                    Swatch(60 * i, 100), Swatch(60 * ((i + 1) % 6), 100), 0f))
+                    StudioArt.Swatch(60 * i, 100), StudioArt.Swatch(60 * ((i + 1) % 6), 100), 0f))
                     g.FillRectangle(brush, x, 0, w, box.Height);
             }
         }

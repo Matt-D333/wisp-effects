@@ -181,6 +181,7 @@ namespace WispDesktop
                 RefreshChoices();
                 FocusPage();
             });
+            ((StudioButton)Colours).ShowSwatch = true;
             volume = Key(this, "Sound off", delegate {
                 Stop();
                 Options.sound.Checked = !Options.sound.Checked;
@@ -471,6 +472,7 @@ namespace WispDesktop
             PaintKey(practice, !viewing && !navigating);
             PaintKey(gallery, viewing);
             Colours.Visible = Themes.Current.Design.Colours != null;
+            Colours.Invalidate();
             PaintKey(volume, Options.sound.Checked);
             PaintKey(play, true);
             volume.Text = Options.SoundLabel(Stage.Failed);

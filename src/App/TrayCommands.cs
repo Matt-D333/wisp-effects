@@ -53,6 +53,9 @@ namespace WispDesktop
             var studio = new ToolStripMenuItem("Theme studio…", null, delegate { ShowStudio(); });
             var controlsLink =
                 new ToolStripMenuItem("Settings…", null, delegate { ShowControls(); });
+            var colours = new ToolStripMenuItem("Colours…", null, delegate { ShowColours(); }) {
+                ToolTipText = "Try presets, mix two colours or save a palette for this theme."
+            };
             timed = new ToolStripMenuItem("Pause for");
             timed.DropDownItems.Add("15 minutes", null, delegate { PauseFor(15, DateTime.UtcNow); });
             timed.DropDownItems.Add("1 hour", null, delegate { PauseFor(60, DateTime.UtcNow); });
@@ -60,7 +63,7 @@ namespace WispDesktop
             exclude = new ToolStripMenuItem();
             menu.Items.Clear();
             menu.Items.AddRange(new ToolStripItem[] {
-                controlsLink, studio, replay, new ToolStripSeparator(),
+                controlsLink, studio, colours, replay, new ToolStripSeparator(),
                 pause, timed, exclude, new ToolStripSeparator(),
                 Palette(), options.intensity, options.sounds
             });
@@ -80,12 +83,14 @@ namespace WispDesktop
             };
             menu.Opening += delegate(object sender, System.ComponentModel.CancelEventArgs e)
             {
-                if (comparing)
+                if (comparing || (controls != null && controls.EditingColours))
                 {
                     e.Cancel = true;
                     return;
                 }
                 bool live = !pause.Checked && !quiet && !inspecting && !protectedField;
+                colours.Visible = Themes.Current.Design.Colours != null;
+                colours.Enabled = !pause.Checked;
                 shelf.Enabled = live;
                 options.audition.Enabled = live && options.Mask != 0 && options.Volume > 0;
                 lastApp = focusRules.Target;
@@ -207,6 +212,21 @@ namespace WispDesktop
                 if (!cleaned)
                     inspect(false);
             };
+        }
+
+        void ShowColours()
+        {
+            if (cleaned || comparing || pause.Checked || Themes.Current.Design.Colours == null ||
+                (controls != null && controls.EditingColours))
+                return;
+            // Use the same modal owner and input suspension as the Settings button.
+            ShowControls();
+            var window = controls;
+            if (window != null && !window.IsDisposed)
+            {
+                window.UpdateView();
+                window.Colours.PerformClick();
+            }
         }
 
         void ShowControls(bool spells = false)

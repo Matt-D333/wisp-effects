@@ -89,6 +89,8 @@ namespace WispDesktop
                     EditingColours = false;
                 }
             });
+            ((StudioButton)Colours).ShowSwatch = true;
+            details.SetToolTip(Colours, "Mix colours and save palettes for this theme.");
             options.Selected += ApplyTheme;
             pauseNow = ActionButton(this, "Pause", 416, 17, 116, delegate {
                 pause.Checked = !pause.Checked;
