@@ -122,6 +122,7 @@ nav button:focus-visible { outline-offset:-3px }
 .controls button { min-width:40px; padding-inline:.54rem }
 .controls svg, .close svg { width:20px; height:20px }
 #sound { font-size:.835rem }
+.controls { border-radius:.8rem; box-shadow:inset 0 0 0 1px var(--line); background:var(--surface) }
 #sound[aria-pressed=true] svg { color:var(--accent) }
 #themes {
   display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(.65rem,1.25vw,1rem);
@@ -158,6 +159,7 @@ h2 { font:normal clamp(1.62rem,2.55vw,2.16rem)/1.16 var(--serif); letter-spacing
 #book .eyebrow::before { border-radius:1px; box-shadow:none; transform:rotate(45deg) }
 #number, #clear, .title .close { margin-inline-start:auto }
 #clear { padding-right:.14rem }
+#clear:disabled { opacity:.64 }
 #number { letter-spacing:.1em; color:var(--quiet); font-variant-numeric:tabular-nums }
 #stage {
   width:100%; height:clamp(288px,calc(100svh - 435px),570px);
@@ -265,27 +267,68 @@ h3 { font:normal 1.4rem/1.35 var(--serif) }
 .description p,dialog p { margin-top:.26rem; color:var(--copy); font-size:.91rem }
 #tryLive { margin-bottom:.55rem }
 dialog {
-  width:min(450px,92vw); max-height:90svh; overflow:auto; padding:1.3rem 1.6rem; border-radius:1.1rem; border:1px solid var(--line);
-  background:var(--surface); color:var(--text); box-shadow:0 22px 75px #07031165;
+  width:min(466px,94vw); max-height:92svh; overflow:auto; overscroll-behavior:contain;
+  padding:1.25rem 1.5rem; border-radius:1.25rem; border:1px solid var(--line);
+  background:linear-gradient(132deg,rgba(var(--wash),.11),transparent 12rem),var(--surface);
+  color:var(--text); box-shadow:0 22px 75px #07031165;
 }
 dialog::backdrop { background:#080817a8; backdrop-filter:blur(4px) }
 dialog h2 { font-size:1.7rem }
-dialog h3 { margin-top:1.15rem; font-size:1.24rem; color:var(--tone) }
-dialog .close:not(.cta) { margin-right:-.6rem }
-dialog .end { justify-content:flex-end; margin-top:1.1rem }
-.credit { font-size:.78rem; color:var(--quiet); margin-top:1.3rem }
-fieldset { padding:0; border:0; margin:1rem 0 .43rem; min-width:0 }
-legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
-.switches { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.32rem; border:1px solid var(--line); border-radius:.74rem; padding:.22rem }
-.switches button { font-size:.845rem; padding:0 }
-.switches [aria-pressed=true],#listen[aria-pressed=true] { background:rgba(var(--wash),.18); color:var(--tone) }
-.option { display:flex; font-size:.91rem; gap:.7rem; align-items:center; min-height:38px; color:var(--copy); cursor:pointer }
-.option input { width:17px; height:17px }
-.volume { padding-top:1rem; margin-top:1.1rem; border-top:1px solid var(--line); gap:.8rem }
-.volume button { min-width:6.4rem; border-color:var(--line) }
-#gain { flex:1; min-width:0; height:30px; width:100%; cursor:pointer }
-#percent { font-size:.91rem; min-width:2.4rem; text-align:right; color:var(--quiet); font-variant-numeric:tabular-nums }
-#mixNote { font-size:.82rem; min-height:2.6em }
+dialog .close:not(.cta) { margin-right:-.4rem }
+dialog .end {
+  display:flex; align-items:center; gap:.8rem;
+  border-top:1px solid var(--line); margin-top:.85rem; padding-top:.9rem;
+}
+dialog .end span { margin-right:auto; font-size:.78rem; color:var(--quiet) }
+dialog .end .cta { flex:none; color:var(--sheet); background:var(--tone); border-color:transparent }
+#about { width:min(510px,94vw) }
+#about h3 { margin-top:.9rem; font:600 .94rem/1.35 var(--sans); color:var(--tone) }
+#about p { font-size:.88rem; overflow-wrap:anywhere }
+#about .title, #settings .title { margin-bottom:.7rem }
+fieldset { padding:0; border:0; margin:.7rem 0 .4rem; min-width:0 }
+legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; color:var(--copy) }
+.switches {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.2rem;
+  border:1px solid var(--line); border-radius:.82rem; padding:.2rem; background:var(--key);
+}
+.switches button { font-size:.845rem; padding:0; min-height:37px }
+.switches [aria-pressed=true],#listen[aria-pressed=true] {
+  background:rgba(var(--wash),.16); color:var(--tone);
+  border-color:color-mix(in srgb,var(--line),var(--accent) 56%); font-weight:620;
+}
+.option { display:flex; font-size:.9rem; gap:.65rem; align-items:center; min-height:39px; color:var(--copy); justify-content:space-between; cursor:pointer }
+.option input { order:1; width:17px; height:17px; cursor:inherit; flex:none }
+#settings .option small { display:none; font-size:.75rem; color:var(--quiet); margin-left:auto; text-align:right }
+#settings .option:has(:disabled) { cursor:default }
+#reduce:disabled + small { display:block }
+/* Retain native focus, keyboard controls and the system checkbox in high contrast. */
+@media (forced-colors:none) {
+  .option input {
+    appearance:none; display:grid; align-items:center; width:36px; height:21px;
+    border:1px solid var(--quiet); border-radius:1rem; padding:2px; background:var(--knob);
+  }
+  .option input::before {
+    content:""; width:15px; height:15px; border-radius:50%; background:var(--quiet);
+  }
+  .option input:checked { border-color:var(--accent); background:var(--accent) }
+  .option input:checked::before { transform:translateX(15px); background:var(--page) }
+  .option input:disabled { opacity:.62 }
+}
+.volume { padding-top:.95rem; margin-top:.55rem; border-top:1px solid var(--line); gap:.75rem }
+.volume button { min-width:6rem; border-color:var(--line); background:var(--key) }
+#gain { flex:1; min-width:0; height:32px; width:100%; cursor:pointer }
+#percent { font-size:.88rem; min-width:2.45rem; text-align:right; color:var(--copy); font-variant-numeric:tabular-nums }
+#mixNote { font-size:.82rem; color:var(--quiet); margin:.42rem 0 .85rem }
+#settings .extras { margin-bottom:0 }
+#settings .extras legend { margin-bottom:.05rem }
+@media (max-height:660px) {
+  #settings { padding: .75rem 1rem; max-height:96svh }
+  #settings .title, #settings legend { margin-bottom:.18rem }
+  #settings fieldset { margin:.24rem 0 }
+  #settings .option { min-height:34px }
+  #settings .end, #settings .volume { margin-top:.42rem; padding-top:.58rem }
+  #mixNote { margin:.3rem 0 .4rem }
+}
 @media (hover:hover) {
   button:not(:disabled):hover { color:var(--text); background-color:rgba(var(--wash),.08) }
   nav button:not(:disabled):hover { background:none }
@@ -293,10 +336,16 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #themes button:hover img { transform:scale(1.045) }
   #themes button:hover::after { box-shadow:inset 0 0 0 1px #fff4dfa1 }
   .cta:not(:disabled):hover { background:rgba(var(--wash),.19); border-color:var(--accent) }
+  dialog .end .cta:not(:disabled):hover { background:var(--accent); color:var(--sheet) }
+  .switches button[aria-pressed=true]:hover { background:rgba(var(--wash),.22); color:var(--tone) }
   #clear:not(:disabled):hover { background:none; color:var(--accent) }
 }
 @media (prefers-reduced-motion:no-preference) {
   :root:not(.quiet) #themes img { transition:transform .26s ease-out }
+  :root:not(.quiet) :is(.cta,.switches button,.controls button,.option input,.colours,#stage) {
+    transition:background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  :root:not(.quiet) .option input::before { transition:transform .14s ease-out }
   :root:not(.quiet) #land { transition:opacity .4s ease }
   :root:not(.quiet) #discover svg:last-child { transition:transform .18s }
   :root:not(.quiet) #discover:hover svg:last-child { transform:translateX(.17rem) }
@@ -355,7 +404,8 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #land { width:100%; height:23%; max-height:100px }
   #practice, #practice.busy { flex-wrap:wrap; gap:.48rem; padding:.95rem 0 .65rem; font-size:.84rem; min-height:0 }
   #practice:not(.busy) #hint { flex:1 0 100% }
-  #discover { min-height:42px; margin-top:.2rem }
+  .keyHint { display:none }
+  #discover { min-height:42px; margin-top:.2rem; width:100% }
   #clear { font-size:.82rem; padding:.28rem }
   #practice.busy #casting { display:grid; width:100%; grid-template-columns:1fr auto; gap:.5rem .8rem }
   #meter { width:100% }
@@ -468,6 +518,7 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
 @media (max-width:640px) {
   .online .project-bar { min-height:56px }
   .online #sound span { display:none }
+  .controls { background:none; box-shadow:none }
   .project-links { font-size:.8rem; gap:.9rem }
   #windows { min-height:38px; padding-inline:.72rem }
   .online .brand { font-size:1.64rem; gap:.28rem }
@@ -580,13 +631,13 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   background:var(--thumb); box-shadow:0 0 0 1.5px #09091bbd,0 0 5px #07031959;
 }
 #colours .option { margin-top:.44rem }
-#colours p { font-size:.825rem; color:var(--quiet); margin-left:1.75rem; min-height:2.8em }
+#colours p { font-size:.825rem; color:var(--quiet); min-height:1.4em }
 #paletteShelf {
   margin:.28rem 0 .55rem; padding-block:.38rem; font-size:.88rem;
   border-block:1px solid var(--line); color:var(--copy);
 }
-#paletteShelf summary { cursor:pointer; padding-block:.23rem; color:var(--tone) }
-#paletteShelf small { margin-inline-start:.35rem; font-size:.78rem; color:var(--quiet) }
+#paletteShelf summary { cursor:pointer; padding-block:.38rem; color:var(--tone); font-weight:600 }
+#paletteShelf small { margin-inline-start:.35rem; font-size:.78rem; font-weight:400; color:var(--quiet) }
 #paletteActions, #paletteEdit { display:flex; flex-wrap:wrap; gap:.35rem; margin:.48rem 0 }
 #paletteShelf button { border:1px solid var(--line); padding:.3rem .54rem; min-height:35px; font-size:.82rem }
 #myPalettes, #paletteName {
@@ -594,7 +645,7 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   font:inherit; border:1px solid var(--line); padding:.32rem .55rem; border-radius:.62rem;
 }
 #colours #paletteHint { margin:0 0 .28rem; min-height:1.35em; overflow-wrap:anywhere }
-#colours .end { gap:.54rem; margin-top:.68rem; border-top:1px solid var(--line); padding-top:1rem }
+#colours .end { gap:.54rem; justify-content:flex-end; margin-top:.68rem }
 @media (max-width:690px) {
   .title .eyebrow { display:none }
   .colours { gap:.3rem; font-size:.77rem; padding-inline:.46rem }
@@ -613,6 +664,8 @@ legend { font-weight:550; font-size:.94rem; margin-bottom:.4rem }
   #channels label { font-size:.78rem; grid-template-columns:5.4rem minmax(0,1fr) 2.5rem; gap:.4rem; min-height:44px }
   #colours .option { font-size:.825rem }
   #colours p { font-size:.78rem }
+  #colours .end button { flex:1 }
+  #settings .end span { max-width:65% }
 }
 @media (max-width:350px) {
   .colours { padding-inline:.34rem }

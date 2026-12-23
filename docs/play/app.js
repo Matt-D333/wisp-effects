@@ -430,20 +430,21 @@
     $("casting").hidden = !charging();
     $("practice").classList.toggle("busy", charging());
     $("rim").hidden = !charging();
-    $("liveLabel").textContent = charging() ? "Live charge" : "Live typing";
     field.placeholder = charging() ? "Type to charge…" : "Type a few words here…";
     const hint = $("hint");
     const kbd = document.createElement("kbd");
     if (charging()) {
       kbd.textContent = "Enter";
-      hint.replaceChildren(
-          $("quick").checked ? "Type ten letters for full power. " : "Type at desktop pace. ", kbd,
-          " releases it.");
+      hint.replaceChildren($("quick").checked ? "Type 10 letters, then press " : "Build up light, then press ",
+                           kbd, " to release.");
     } else {
       kbd.textContent = "Backspace";
       const arrows = document.createElement("kbd");
       arrows.textContent = "← →";
-      hint.replaceChildren(kbd, " " + erasures[theme] + " Try ", arrows, " or Ctrl + arrows.");
+      const extra = document.createElement("span");
+      extra.className = "keyHint";
+      extra.append(" Try ", arrows, " or Ctrl + arrows.");
+      hint.replaceChildren(kbd, " " + erasures[theme], extra);
     }
   }
 

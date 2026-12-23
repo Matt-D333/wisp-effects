@@ -6,16 +6,16 @@
 </p>
 
 <p align="center">
-  Free visual effects and optional sounds for typing, clicking and scrolling on Windows.
+  Free effects for typing, clicking and scrolling on Windows.
 </p>
 
 <p align="center">
   <a href="https://matt-d333.github.io/wisp-effects/"><img src="docs/showcase/Try.svg" alt="Try Wisp in your browser. No download needed."></a>
-  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.1.0/Wisp-2.1.0-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.1.0 for Windows 11 x64. Unsigned preview ZIP."></a>
+  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.2.0/Wisp-2.2.0-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.2.0 for Windows 11 x64. Unsigned preview ZIP."></a>
 </p>
 
 <p align="center">
-  Type a line in the demo, then hold <kbd>Backspace</kbd> to turn it into stardust.
+  Type a line, then hold <kbd>Backspace</kbd> to turn it into stardust.
 </p>
 
 <p align="center">
@@ -25,44 +25,51 @@
   </picture>
 </p>
 
-### Choose your colours
-
 <p align="center">
-  <a href="https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100"><img src="docs/showcase/Wildfire-colours.jpg" width="100%" alt="Try blue flames in the browser. Wildfire in three palettes, from orange Original to blue Glacier and pink Orchid."></a>
+  <picture>
+    <img src="docs/showcase/Wildfire-colours.jpg" width="100%" alt="Wildfire in three palettes. Original burns orange, Glacier burns blue and Orchid burns pink.">
+  </picture>
 </p>
 
-Click the flames to type in blue fire. Every theme has six presets. Open **Colours** to mix your own.
+<p align="center">
+  <strong>Five themes in your browser · Seven on Windows</strong><br>
+  Try <strong>Wildfire → Colours → Glacier</strong> for blue flames.
+</p>
 
-### Get started on Windows
+## Get started on Windows
 
-The download is **2.1.0**. Try colours in the browser now. Saved palettes, Wildfire cursors and Yuletide are coming to Windows in **2.2.0**.
+1. Right-click the ZIP and choose **Extract All**.
+2. Open the **Wisp** folder and double-click **Wisp.exe**. Try typing in Yuletide.
+3. Choose **Start Wisp** to use effects in other apps. Sound starts off.
 
-1. Right-click the ZIP in **Downloads** and choose **Extract All**.
-2. Open the **Wisp** folder. Double-click **Wisp.exe** to try all six themes, including Monsoon.
-3. Choose **Start Wisp** and confirm to turn on desktop effects.
+Click the **star by the clock** to pause or resume. Right-click for Colours, Settings or Quit.
 
-Click the **star by the clock** to pause or resume. Right-click for settings or to quit.
-
-This preview is unsigned. If Windows warns you, keep protections on and use the browser demo.
+Wisp 2.2.0 is an unsigned preview for Windows 11 x64. If Windows blocks it, keep protections on and try the browser demo.
 
 <details>
-<summary>Themes, sound and cursors</summary>
+<summary>Change themes, colours and sound</summary>
 
-Right-click the star and choose **Theme studio**. Pick a theme and choose **Use this theme**. If the star is hidden, click the arrow by the clock.
+Right-click the star and choose **Theme studio**. Pick a theme, then **Use this theme**. If the star is hidden, click the arrow by the clock.
 
-Sound starts off. Open **Settings** to turn it on, adjust effect intensity or pause Wisp in specific apps. Try **Spellbook** to replay an effect.
+- **Colours** offers six presets per theme and sliders to mix your own. Choose **Save as…** to name a mix, then **Use colours** to keep it.
+- **Settings → Sound** lets you choose which actions you hear and how loud they are.
+- **Settings → Effects → Typing magic** lets you turn off **Caret movement**. Try the silent arrow trails in Notepad with Left or Ctrl+Right.
+- **Spellbook** replays each effect. In a browser, tick **Add colours to the link** before applying a mix, then bookmark the page.
 
-In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+Right in Notepad. New profiles have it on by default. Turn it off in **Settings → Effects → Typing magic → Caret movement**.
+[Explore the themes](docs/THEMES.md) · [Keep or share a palette](docs/THEMES.md#colours-and-saved-palettes) · [See the Windows studio](docs/showcase/Studio.png)
 
-In **2.2.0**, right-click the star and choose **Colours**. Try Frost in Magic or Glacier in Wildfire. **Save as…** gives your mix a name. [Keep a palette or share its colours](docs/THEMES.md#colours-and-saved-palettes).
+</details>
 
-[Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
+<details>
+<summary>Try the optional cursors</summary>
 
-The optional 2.2.0 cursor ZIP includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to try both sets. Windows keeps your current pointers until you change them in Mouse Properties.
+The [cursor ZIP](https://github.com/Matt-D333/wisp-effects/releases/download/v2.2.0/Moonsteel-2.2.0-cursors.zip) includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to preview both. Your pointers stay the same until you change them in Windows Mouse Properties.
 
-![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
+<picture>
+  <img src="docs/showcase/Moonsteel-strip.webp" alt="Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack">
+</picture>
 
-[Preview the pointers](docs/showcase/Pointers.png) · [Moonsteel set](docs/showcase/Moonsteel.png) · [Wildfire set](docs/showcase/Wildfire.png) · [Set up or restore cursors](cursors/READ%20ME.txt)
+[Preview the pointers](docs/showcase/Pointers.png) · [Set up or restore cursors](cursors/READ%20ME.txt)
 
 </details>
 
@@ -101,11 +108,11 @@ To **remove Wisp**, quit the app, restore your previous cursors if you changed t
 
 I built Wisp with OpenAI Codex. I designed the interactions and tested how they felt on Windows. Codex wrote the implementation and automated tests.
 
-**Making a theme?** [Build your own design](docs/CREATE-A-THEME.md) and test it in the practice-only Studio. [Find an effect in Settings](docs/THEMES.md#find-an-effect-on-windows) or [suggest a theme](https://github.com/Matt-D333/wisp-effects/issues/new?template=theme.yml).
+[Build a theme](docs/CREATE-A-THEME.md) and test it in the practice-only Studio, [find an effect in Settings](docs/THEMES.md#find-an-effect-on-windows) or [suggest a theme](https://github.com/Matt-D333/wisp-effects/issues/new?template=theme.yml).
 
 The desktop overlay uses C# and Win32. A C++ renderer creates animation clips at build time. [Follow a keystroke](docs/ARCHITECTURE.md) from a timing pulse to a spark and a sound.
 
-[Build and test](docs/BUILD.md) · [Create a theme](docs/CREATE-A-THEME.md) · [Design sounds](docs/SOUND.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md)
+[Build and test](docs/BUILD.md) · [Design sounds](docs/SOUND.md) · [Contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md)
 
 </details>
 

@@ -978,6 +978,7 @@ async function controls(browser, kind) {
   await press("ArrowRight");
   assert.equal(await p.getAttribute("[data-level='1']", "aria-pressed"), "true");
   assert(await p.locator("#reduce").isDisabled());
+  assert(await p.locator("#reduce + small").isVisible(), "Explain when the device controls motion");
   await press("Escape");
   assert(!await p.locator("#settings").isVisible());
   await focus("#guide");
@@ -1115,6 +1116,14 @@ async function layout(browser, kind) {
   await p.locator("#clear").tap();
   await p.locator("#tune").tap();
   assert(await p.locator("#settings").evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert(!await p.locator("#reduce + small").isVisible());
+  await p.setViewportSize({width : 375, height : 700});
+  assert(await p.locator("#settings").evaluate(el => el.scrollHeight <= el.clientHeight),
+         "The Done button should fit on a phone without scrolling");
+  await p.locator("#settings .option").first().tap();
+  assert(await p.locator("#reduce").isChecked());
+  await p.locator("#reduce").tap();
+  assert(!await p.locator("#reduce").isChecked());
   await p.locator("#settings .end .close").tap();
   await p.locator("nav [data-page=write]").tap();
   await p.locator("[data-theme=warlord]").tap();

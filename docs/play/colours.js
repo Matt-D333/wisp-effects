@@ -156,8 +156,8 @@
     }
     function hint() {
       $("mixHint").textContent = keep.checked
-        ? "Apply, then name a bookmark to keep this mix."
-        : "Use the same numbers in Wisp for Windows.";
+        ? "Bookmark the page after “Use colours”."
+        : "Text and names stay in this tab.";
     }
     for (const input of inputs) input.oninput = adjust;
     keep.onchange = hint;
