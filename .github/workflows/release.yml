@@ -39,7 +39,7 @@ jobs:
           oid=$(git rev-parse "$GITHUB_REF")
           echo "oid=$oid" >> "$GITHUB_OUTPUT"
 
-  # Keep the two build stages in step with verify.yml through pack.
+  # Keep the two build stages in step with verify.yml through the MSIX comparison.
   artwork:
     needs: tag
     permissions:
@@ -90,6 +90,7 @@ jobs:
       contents: read
     outputs:
       packages: ${{ steps.packages.outputs.artifact-id }}
+      msix_sha256: ${{ steps.store.outputs.digest }}
     name: Windows build and checks
     needs: artwork
     runs-on: windows-2025
@@ -112,6 +113,20 @@ jobs:
         run: python -B tools/build.py test --ci
       - name: Check the package contents without publishing
         run: python -B tools/build.py pack
+      - name: Build the unsigned Store package and compare it with the portable ZIP
+        shell: pwsh
+        run: |
+          $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin\10.0.26100.0\x64'
+          python -B tools/msix.py --sdk "$sdk"
+      - name: Stage the Partner Center upload alongside the draft files
+        id: store
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $file = ".build/msix/WispEffects-$($version).0-x64.msix"
+          $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          Copy-Item -LiteralPath $file -Destination .build/dist/ -ErrorAction Stop
+          "digest=$hash" >> $env:GITHUB_OUTPUT
       - name: Transfer the checked files from this run
         id: packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,7 +139,7 @@ jobs:
           retention-days: 7
 
   attest:
-    name: Attest the ZIPs and checksum list
+    name: Attest the ZIPs, checksum list and Store upload
     needs: windows
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -139,25 +154,31 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
           path: dist
-      - name: Check the exact set and recompute the three hashes
+      - name: Check the exact set and recompute the ZIP and MSIX hashes
         working-directory: dist
+        env:
+          MSIX_SHA256: ${{ needs.windows.outputs.msix_sha256 }}
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
           shopt -s dotglob nullglob
           files=(*)
-          [[ ${#files[@]} == 4 ]]
+          [[ ${#files[@]} == 5 ]]
           for file in "${files[@]}"; do
             [[ -f "$file" && ! -L "$file" ]]
           done
           sha256sum "Moonsteel-$version-cursors.zip" "Wisp-$version-source.zip" \
             "Wisp-$version-win-x64.zip" | cmp - SHA256SUMS.txt
-      - name: Sign build provenance for all four files
+          msix="WispEffects-$version.0-x64.msix"
+          [[ "$MSIX_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(sha256sum "$msix")" == "$MSIX_SHA256  $msix" ]]
+      - name: Sign build provenance for all five files
         id: provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
             dist/*.zip
+            dist/*.msix
             dist/SHA256SUMS.txt
           create-storage-record: false
       - name: Verify each subject against this run's tag, commit and workflow
@@ -166,11 +187,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
-          for file in dist/*.zip dist/SHA256SUMS.txt; do
+          for file in dist/*.zip dist/*.msix dist/SHA256SUMS.txt; do
             gh attestation verify "$file" -R "$GITHUB_REPOSITORY" --bundle "$BUNDLE" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
               --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
           done
+          echo "### Verified Partner Center upload" >> "$GITHUB_STEP_SUMMARY"
+          (cd dist && sha256sum *.msix) >> "$GITHUB_STEP_SUMMARY"
 
   draft:
     name: Prepare a draft prerelease for manual review
@@ -202,6 +225,7 @@ jobs:
           current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)
           [[ -n "$TAG_OID" && "$current" == "$TAG_OID" ]]
           version="${GITHUB_REF_NAME#v}"
+          # Only the three ZIPs and their checksums belong on the release page.
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --draft --prerelease --verify-tag --title "Wisp $version" \
             --notes "Unsigned Windows 11 x64 preview built from $GITHUB_SHA. Maintainer review and device checks pending." \

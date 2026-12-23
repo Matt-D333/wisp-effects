@@ -1,6 +1,6 @@
 # Security and downloads
 
-The Wisp Windows preview is unsigned. The [interactive demo](https://matt-d333.github.io/wisp-effects/) works without running a desktop app.
+The portable Windows preview is unsigned. The [interactive demo](https://matt-d333.github.io/wisp-effects/) works without running a desktop app.
 
 ## Check a Windows download
 
@@ -27,6 +27,10 @@ gh attestation verify <zip> -R Matt-D333/wisp-effects
 ```
 
 Repeat for the source ZIP, optional cursors and `SHA256SUMS.txt`. Check that the reported workflow is `.github/workflows/release.yml` and the tag and commit match the version you chose. The [maintainer checks](docs/RELEASING.md#verify-the-draft-before-publishing) enforce those details. If a check fails, stop and report the mismatch. Build provenance links files to a GitHub workflow. Windows code signing and reviewing application behaviour are separate checks.
+
+## Microsoft Store packages
+
+For Store submissions, the [build attestation](docs/STORE.md#verify-the-github-build) covers the exact MSIX that goes to Partner Center. [Microsoft signs the package](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) before distribution. The Store download has a different hash. Use the ZIP checks above for portable downloads only.
 
 ## Reporting a concern
 

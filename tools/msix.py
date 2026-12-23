@@ -79,17 +79,22 @@ def index_icons(tool, work, layout):
     index.replace(layout / index.name)
 
 
-def verify(package, layout):
-    payload = {"Wisp.exe", "Spellbook.html", "PRIVACY.md", "LICENSE", "NOTICE",
-               "AppxManifest.xml", "resources.pri", *dict(assets())}
+def verify(package, layout, portable):
+    common = {"Wisp.exe", "Spellbook.html", "PRIVACY.md", "LICENSE", "NOTICE"}
+    payload = common | {"AppxManifest.xml", "resources.pri", *dict(assets())}
     expected = payload | {"AppxBlockMap.xml", "[Content_Types].xml"}
-    with ZipFile(package) as archive:
+    with ZipFile(package) as archive, ZipFile(portable) as app:
         names = archive.namelist()
         if len(names) != len(expected) or set(names) != expected:
             raise ValueError("Unexpected MSIX contents.")
         for name in sorted(payload):
-            if archive.read(name) != (layout / name).read_bytes():
+            data = archive.read(name)
+            if data != (layout / name).read_bytes():
                 raise ValueError(f"Changed MSIX file: {name}")
+            if name in common:
+                entry = "Wisp/" + name
+                if app.namelist().count(entry) != 1 or app.read(entry) != data:
+                    raise ValueError(f"Portable ZIP and MSIX disagree on {name}")
 
 
 def manifest(source, version):
@@ -101,7 +106,11 @@ def manifest(source, version):
 def pack(sdk):
     require(ROOT, BUILD, "art", "book", "build")
     source = source_files(ROOT)
-    version = version_of(source) + ".0"
+    release = version_of(source)
+    portable = BUILD / "dist" / f"Wisp-{release}-win-x64.zip"
+    if not portable.is_file():
+        raise ValueError("Run tools/build.py pack before building the MSIX.")
+    version = release + ".0"
     output = BUILD / "msix" / f"WispEffects-{version}-x64.msix"
     with TemporaryDirectory(dir=BUILD) as temp:
         work = Path(temp)
@@ -121,7 +130,7 @@ def pack(sdk):
             shutil.copyfile(BUILD / "app" / name, layout / name)
         package = work / output.name
         run(sdk / "makeappx.exe", work, "pack", "/d", layout, "/p", package)
-        verify(package, layout)
+        verify(package, layout, portable)
         require(ROOT, BUILD, "art", "book", "build")
         output.parent.mkdir(exist_ok=True)
         package.replace(output)
