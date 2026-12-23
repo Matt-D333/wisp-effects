@@ -5,7 +5,7 @@ The [verification workflow](../.github/workflows/verify.yml) checks branches and
 ## Before tagging
 
 1. Review the source list, artwork and sound origins. Update the three assembly versions in [Program.cs](../src/App/Program.cs) and the matching version in the [Windows manifest](../src/Wisp.manifest), [playground](index.html), [offline guide](START%20HERE.txt) and [preview](../tools/preview.html). Use a fresh three-part version. Never reuse a published name or replace an asset.
-2. Run the [build and gallery checks](BUILD.md). Review the permissions and pinned actions in the workflow. The Linux and Windows steps through `pack` must match `verify.yml`. Merge the change through a PR and wait for both checks on the intended main commit.
+2. Run the [build and gallery checks](BUILD.md). Review the permissions and pinned actions in the workflow. Keep both build jobs in step with `verify.yml` through the MSIX comparison. Merge the change through a PR and wait for both checks on the intended main commit.
 3. Restrict creation of `v*` tags to the maintainer and protect them against updates and deletion in the repository's tag rules. Tagging runs the workflow **from that commit**, so a check inside the workflow alone cannot enforce who can tag.
 4. Tag the reviewed commit on main and push **only that new tag**. Use `vMAJOR.MINOR.PATCH` matching the app and playground. A branch push, a manual run of Verify Wisp or an edit to an old tag cannot prepare a release.
 
@@ -14,9 +14,9 @@ The [verification workflow](../.github/workflows/verify.yml) checks branches and
 | Job | Responsibility | Token permissions |
 | --- | --- | --- |
 | Tag | Match the version and main ancestry. | Read contents |
-| Artwork and Windows | Rebuild from the tag, test and pack. Transfer the four files together. | Read contents |
-| Attest | Recompute the ZIP hashes, attest all four files and verify each against the workflow, tag and commit. | Read contents, write attestations and request an identity token |
-| Draft | Retrieve the same artifact by ID, reject any existing draft or release, recheck the tag and create the draft. | Write contents |
+| Artwork and Windows | Build and test once. Compare the portable and Store payloads and transfer five files together. | Read contents |
+| Attest | Recheck ZIP and MSIX hashes. Attest all five files and verify each against the workflow, tag and commit. | Read contents, write attestations and request an identity token |
+| Draft | Retrieve the same artifact by ID, reject any existing draft or release, recheck the tag and attach only the three ZIPs and their checksum list. | Write contents |
 
 GitHub [limits draft visibility](https://docs.github.com/en/rest/releases/releases#list-releases) to callers with push access. The draft job checks for duplicates immediately before creating a release. A failed lookup stops the job.
 
@@ -39,6 +39,10 @@ sha256sum "${files[@]}" | cmp - SHA256SUMS.txt
 ```
 
 Stop on any failure or missing file. Keep a failed or partial draft unpublished. Investigate the run and any existing draft before retrying. The Windows compiler changes its timestamp and generated identifiers between builds. Keep the exact app ZIP and its matching source together.
+
+## Save the Store upload
+
+Follow the [Store verification steps](STORE.md#verify-the-github-build) before the workflow artifact expires in seven days. Keep the unsigned MSIX off the GitHub release page. Its hash appears in the run summary, separate from the three public ZIP hashes. The release workflow never contacts Partner Center.
 
 ## Test and publish by hand
 

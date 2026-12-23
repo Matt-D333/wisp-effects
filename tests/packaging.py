@@ -156,7 +156,24 @@ def check_store(root, source, version):
             z.write(file, name)
         z.writestr("AppxBlockMap.xml", "fixture")
         z.writestr("[Content_Types].xml", "fixture")
-    msix.verify(fixture, layout)
+    portable = layout / "portable.zip"
+    shared = ("Wisp.exe", "Spellbook.html", "PRIVACY.md", "LICENSE", "NOTICE")
+
+    def write_portable(change=None):
+        with ZipFile(portable, "w") as z:
+            for name in shared:
+                z.writestr("Wisp/" + name, "stale" if name == change else name)
+
+    for change in shared:
+        write_portable(change)
+        try:
+            msix.verify(fixture, layout, portable)
+        except ValueError as error:
+            assert str(error) == f"Portable ZIP and MSIX disagree on {change}"
+            continue
+        raise AssertionError(f"Accepted a stale portable file: {change}")
+    write_portable()
+    msix.verify(fixture, layout, portable)
     for change in ("Wisp.exe", "Wisp.preferences.txt"):
         if change == "Wisp.exe":
             (layout / change).write_bytes(b"stale")
@@ -165,11 +182,11 @@ def check_store(root, source, version):
             with ZipFile(fixture, "a") as z:
                 z.writestr(change, "user data")
         try:
-            msix.verify(fixture, layout)
+            msix.verify(fixture, layout, portable)
         except ValueError:
             continue
         raise AssertionError(f"Accepted changed MSIX fixture: {change}")
-    print("Store identity, permissions, icon references and payload checks passed.")
+    print("Store identity, permissions, icons, payload and portable ZIP parity passed.")
 
 
 def check_version_labels(source, version):
