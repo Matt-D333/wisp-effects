@@ -70,7 +70,7 @@ namespace WispDesktop
                 Divide(from, to - from, parts, run);
         }
 
-        static void Divide(int start, int count, int parts, Action<int, int> run)
+        internal static void Divide(int start, int count, int parts, Action<int, int> run)
         {
             System.Threading.Tasks.Parallel.For(0, parts, i =>
                 run(start + i * count / parts, start + (i + 1) * count / parts));

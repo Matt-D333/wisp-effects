@@ -64,13 +64,15 @@ namespace WispDesktop
                 themed.Bind(px, step, jump, basePixel, limit, depth, edge, scale, phase, q, beat, quiet, u);
                 themed.OnDesktop = g == null;
                 themed.Paint(style);
-                Finish(g, rect, style.Tint);
+                Finish(g, rect, style.Tint, edge, scale, q, phase, quiet, u);
             }
 
-            void Finish(Graphics g, Rectangle rect, ColourMap tint)
+            void Finish(Graphics g, Rectangle rect, ColourMap tint, int edge, double scale, double level,
+                        double phase, bool quiet, double release)
             {
-                // Recolour after the workers join, before preview or upload.
-                if (tint != null)
+                if (release > 0)
+                    Peel(edge, scale, level, phase, quiet, release, g == null, tint);
+                else if (tint != null)
                     tint.Paint(px, stride * rows);
                 if (g != null)
                 {

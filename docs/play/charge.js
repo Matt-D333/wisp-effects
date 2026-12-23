@@ -92,7 +92,9 @@
       c.lineWidth = 3;
       c.globalAlpha = unit((.2 + q * .7) * (1 - ease(u)));
       c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent");
-      c.strokeRect(3, 3, w - 6, h - 6);
+      c.beginPath();
+      c.roundRect(3, 3, max(0, w - 6), max(0, h - 6), 14);
+      c.stroke();
       c.restore();
       return;
     }

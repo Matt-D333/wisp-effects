@@ -271,6 +271,7 @@ src/Drawing/EdgeRenderer.cs
 src/Drawing/EffectBrush.cs
 src/Drawing/GestureClips.cs
 src/Drawing/PerformanceHud.cs
+src/Drawing/ReleaseShape.cs
 src/Drawing/SpellScenes.cs
 src/Drawing/TaskbarArt.cs
 src/Effects/Charge.cs

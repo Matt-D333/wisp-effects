@@ -366,7 +366,10 @@
       const m = min(floor((this.width + 1) / 2), ceil(extent * scale));
       const end = min(m, floor((this.width + 1 - side) / 2));
       const spacing = max(3, floor(scale * (peak > .001 ? 4.4 : 6.5)));
-      const spread = ceil((2.72 + lift * 1.36) * scale), glow = max(4, floor((4.5 + 9.75 * power) * scale));
+      const crestWidth = lift * ease(u / .105) * (1 - ease((u - .13) / .21));
+      const join = (.465 - .93 * side) * ease(u / .068);
+      const spread = ceil((2.72 + lift * 1.36) * scale);
+      const glow = max(4, floor((4.5 + 9.75 * power + 4.6 * crestWidth) * scale));
       const depth = min(this.height, floor(scale * (7 + power * 16 + lift * 12 + peak * 14)));
       const horizontal = !(this.edge % 2), meeting = ease((this.q - .675) / .07);
       this.knots(right, 0, t, u);
@@ -377,12 +380,13 @@
         for (let j = 0; j < count; j++) step[j] = (right[j] - left[j]) / spacing;
         const taper = max(meeting, ease((extent - d) / 55));
         const entrance = horizontal ? .57 + .43 * ease(d / 68) : ease(d / 46);
-        const surface = bright * taper * entrance, moving = cos(t * 2 + d * .027);
+        const lightTime = join ? t + join * (1 - ease((this.half - d) / 65)) : t;
+        const surface = bright * taper * entrance, moving = cos(lightTime * 2 + d * .027);
         let gain = surface * (.91 + .09 * moving), heat = surface * (.93 + .07 * moving) * (145 + 28 * lift);
         let shine = 0, crest = 0, echo = 0;
         if (u > 0) {
           const age = u - this.front(d);
-          const hue = .5 + .5 * cos(t * 1.8 - d * .032 + age * 7.7);
+          const hue = .5 + .5 * cos(lightTime * 1.8 - d * .032 + age * 7.7);
           const punch = gain * (.19 + .81 * power);
           shine = punch * ease(age / .058) * (1 - ease((age - .115) / .128));
           crest = shine * (.25 + .75 * hue * hue) * power * ease(age / .10);
@@ -488,6 +492,7 @@
         this.sparks(side);
       }
       if (!(edge % 2) && this.ash > .001) this.lace();
+      this.peel(edge, q, this.born, u);
       this.finish(light);
     }
   }

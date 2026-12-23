@@ -385,6 +385,7 @@
       }
     }
     for (let i = 0; i < at; i++) bloom(s, stems[i], breeze, side, q, t, u);
+    s.peel(edge, q, t, u);
     s.present(c);
   }
 

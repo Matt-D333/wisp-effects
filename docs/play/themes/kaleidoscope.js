@@ -328,8 +328,8 @@
     length -= margin * 2;
     const scale = min(dpi, 1.4);
     const s = tracks[vertical] || (tracks[vertical] = new Prism());
-    // Opposite edges share a frame. A new frame is independent of paint order.
-    const stamp = [length, depth, scale, q, phase, beat, u, light].join("/");
+    // Opposite edges share the charge frame. Each lifts in its own direction.
+    const stamp = [length, depth, scale, q, phase, beat, u, light, u > 0 ? edge : vertical].join("/");
     if (s.stamp !== stamp) {
       s.start(length, depth, scale, ease(u / .19));
       const live = show * (1 - ease((u - .18) / .47));
@@ -340,6 +340,7 @@
       const half = s.length * .5, range = min(half + 42, 14 + half * ease(q / .86) + 46 * q);
       if (live > .003) sheets(s, range, q, power, beat, kick, rise, fold, t, tint, live, vertical);
       shards(s, range, q, t, u, power, tint, kick, show);
+      s.peel(edge, q, phase, u);
       s.finish(light);
       s.stamp = stamp;
     }

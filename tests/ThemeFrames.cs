@@ -61,6 +61,34 @@ namespace WispDesktop
                 throw new InvalidOperationException(Themes.Current.Name + " / " + what);
         }
 
+        // A long run can lose a fraction of a percent of energy on a
+        // slower stroke. That must not retime the previous two minutes.
+        static void FireTravel()
+        {
+            const int width = 448, depth = 62;
+            var band = new EdgeCanvas();
+            Func<double, double, int[]> draw = (phase, level) => {
+                var pixels = new int[width * depth];
+                band.Bind(pixels, 1, width, 0, width, depth, 2, 1, phase, level, .9, false, 0);
+                band.Paint(Themes.Current.Design.Vectors);
+                return pixels;
+            };
+            foreach (double phase in new[] { 38.7, 185.3, 401.2 })
+            {
+                var start = draw(phase, 1);
+                var step = draw(phase + 1.64 / 60, 1);
+                var dip = draw(phase + 1.64 / 60, .998);
+                int moved = 0, drift = 0;
+                for (int i = 8 * width; i < step.Length; i++)
+                {
+                    int a = (int)((uint)step[i] >> 24);
+                    moved += Math.Abs(a - (int)((uint)start[i] >> 24));
+                    drift += Math.Abs(a - (int)((uint)dip[i] >> 24));
+                }
+                Check(moved > 0 && drift * 4 < moved, "fire jumped when typing speed changed");
+            }
+        }
+
         static void BlossomSeams()
         {
             const int width = 759, depth = 183;
@@ -120,11 +148,19 @@ namespace WispDesktop
                         Check(x <= box.Width / 4 || x >= 3 * box.Width / 4 || y <= box.Height / 4 ||
                                   y >= 3 * box.Height / 4,
                               "energy entered the protected centre");
+                        if (u >= .13)
+                        {
+                            Check(x > 0 && y > 0 && x + 1 < box.Width && y + 1 < box.Height,
+                                  "release still traces the outside of the screen");
+                            uint pixel = (uint)data[j], alpha = pixel >> 24;
+                            Check((pixel & 255) <= alpha && ((pixel >> 8) & 255) <= alpha &&
+                                  ((pixel >> 16) & 255) <= alpha, "invalid release opacity");
+                        }
                         sum += (uint)data[j] >> 24;
                     }
                     if (u < 0)
                         before = data;
-                    if (u <= 0 && q > .20)
+                    if (u <= .13 && q > .20)
                         Check(sum > 60, "empty edge");
                     if (u == 0 && style.Id != ThemeId.Magic)
                     {
@@ -348,7 +384,7 @@ namespace WispDesktop
                 }
                 sheet.Save(Path.Combine(folder, style.Id + "-gallery.png"), ImageFormat.Png);
             }
-            Console.WriteLine("{0} / {1} native gallery frames and 24 edge checks passed", style.Name,
+            Console.WriteLine("{0} / {1} native gallery frames and edge checks passed", style.Name,
                               frames);
         }
 
@@ -397,12 +433,27 @@ namespace WispDesktop
                     Themes.Use(style.Id);
                     if (style.Id == ThemeId.Blossom)
                         BlossomSeams();
+                    if (style.Id == ThemeId.Warlord)
+                        FireTravel();
                     if (style.Design.HoldLastFrame)
                         ChargeDisplay.VerifySourceFrame();
                     Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);
                     Join(style, new Rectangle(0, 0, 990, 510), 1.25f, .62, true);
                     Join(style, new Rectangle(0, 0, 640, 966), 1.5f, .61, false);
                     Join(style, new Rectangle(0, 0, 1280, 645), 1.25f, 1, false);
+                    if (style.Design.Palette != null)
+                    {
+                        var normal = style.Design.Colours;
+                        try
+                        {
+                            style.SetColours(style.Design.Palette.Samples[1]);
+                            Join(style, new Rectangle(0, 0, 343, 225), 1.375f, 1, false);
+                        }
+                        finally
+                        {
+                            style.SetColours(normal);
+                        }
+                    }
                     if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom)
                     {
                         ReleaseMargins(.61, false);

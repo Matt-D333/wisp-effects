@@ -48,6 +48,60 @@
       if (i >= this.used) this.used = i + 1;
     }
 
+    // Same release envelope as ReleaseShape.cs. Only the strip painted
+    // by Wisp is moved. Read from the inside out, before conversion to RGBA.
+    peel(edge, q, phase, u) {
+      if (u <= 0) return;
+      const {width, height, scale, pixels} = this;
+      const {ease} = Wisp.ink;
+      const open = ease(u / .070), lift = ease((u - .012) / .161);
+      const power = ease((q - .12) / .69), drift = ease((u - .115) / .47);
+      const strength = .29 + .71 * power;
+      const reach = min(height * .265, scale * 45) * strength * (lift * .64 + drift * .36);
+      const span = min(width * .135, scale * (edge % 2 ? 95 : 155) *
+        (.43 + .57 * power) * (.57 + .60 * lift + .41 * drift));
+      const sweep = phase * .54 + edge * 2.28, parting = strength * ease((u - .054) / .199);
+      const veil = min(height * .14, scale * (2 + strength * (7 + 17 * drift)));
+      const soft = min(height * .12, scale * (7 + 8 * strength));
+      if (!this.foot || this.foot.length < height) {
+        this.foot = new Uint16Array(this.canvas.height);
+        this.tip = new Uint16Array(this.canvas.height);
+      }
+      const {foot, tip} = this, free = ease(u / .059);
+      for (let j = 0; j < height; j++) {
+        foot[j] = round(256 - 256 * free * (1 - ease((j - veil * .15) / veil)));
+        tip[j] = round(256 - 256 * open * (1 - ease((height - j - 1) / soft)));
+      }
+      for (let i = 0; i < width; i++) {
+        const s = (i + .5) / scale, distance = min(i, width - 1 - i);
+        const curl = 1 - ease(distance / (1.7 * span));
+        const wave = .5 + .28 * Math.sin(s * .015 + sweep - u * 5.1)
+                        + .16 * Math.sin(s * .024 - sweep * 1.6 + u * 3.6)
+                        + .06 * Math.sin(s * .053 + sweep * 2.5 - u * 5);
+        const offset = reach * (.07 + 1.33 * wave * wave + .86 * curl);
+        const end = 1 - open * (1 - ease(distance / span));
+        const gap = parting * ease((.54 + drift * .065 - wave) / .37);
+        const gain = round(256 * end * (1 - gap * .88));
+        const whole = floor(offset), part = round((offset - whole) * 256);
+        let out = (height - 1) * width + i, src = out - whole * width, a = pixels[src];
+        for (let d = height - 1, j = d - whole; j >= 0; --j, --d, out -= width) {
+          src -= width;
+          const b = j === 0 ? 0 : pixels[src];
+          if (a | b) {
+            const weight = (gain * tip[d] + 128) >> 8;
+            const x = (weight * (256 - part) * foot[j] + 32768) >> 16;
+            const y = j === 0 ? 0 : (weight * part * foot[j - 1] + 32767) >> 16;
+            const redBlue = (imul(a & rb, x) + imul(b & rb, y) + 0x800080) >>> 8;
+            const alphaGreen = imul(a >>> 8 & rb, x) + imul(b >>> 8 & rb, y) + 0x800080;
+            pixels[out] = alphaGreen & 0xff00ff00 | redBlue & rb;
+          } else pixels[out] = 0;
+          a = b;
+        }
+        for (; out >= 0; out -= width) pixels[out] = 0;
+      }
+      this.used = width * height;
+    }
+
     finish(light, rows = this.height) {
       const bytes = this.frame.data;
       const channel = light ? (dim ||= straight(.81)) : (full ||= straight(1));

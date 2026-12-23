@@ -250,7 +250,13 @@ namespace WispDesktop
                        bright = braid.bright, level = braid.level, summit = braid.summit,
                        release = braid.release, extent = braid.extent, half = braid.half;
                 double room = braid.room, lastLight = braid.lastLight;
-                int glow = Math.Max(4, (int)((4.5 + 9.75 * power) * dpi));
+                // Spread the light freed from the bezel into the first crest.
+                // The strands and the width of the charged frame stay intact.
+                double crestWidth = lift * Ease(release / .105) * (1 - Ease((release - .13) / .21));
+                // The two strands run on offset clocks. Share the same
+                // light at their join as they leave the edge.
+                double join = (.465 - .93 * side) * Ease(release / .068);
+                int glow = Math.Max(4, (int)((4.5 + 9.75 * power + 4.6 * crestWidth) * dpi));
                 int spread = (int)Math.Ceiling((2.72 + lift * 1.36) * dpi), n = lift > .001 ? 15 : 4;
                 int quant = Math.Max(3, (int)(dpi * (peak > .001 ? 4.4 : 6.5)));
                 int washDepth = (int)Math.Min(depth, dpi * (7 + power * 16 + lift * 12 + peak * 14));
@@ -275,14 +281,15 @@ namespace WispDesktop
                     }
                     double taper = Math.Max(meeting, Ease((extent - d) / 55));
                     double entrance = horizontal ? .57 + .43 * Ease(d / 68) : Ease(d / 46);
-                    double strength =
-                        bright * taper * entrance * (.91 + .09 * Math.Cos(tm * 2 + d * .027));
+                    double lightTime = join == 0 ? tm : tm + join * (1 - Ease((half - d) / 65));
+                    double moving = Math.Cos(lightTime * 2 + d * .027);
+                    double strength = bright * taper * entrance * (.91 + .09 * moving);
                     double shine = 0, echo = 0, age = 0, crest = 0;
                     if (release > 0)
                     {
                         age = release - Front(d, half, power, edge);
                         double flare = Ease(age / .058) * (1 - Ease((age - .115) / .128));
-                        double silk = .5 + .5 * Math.Cos(tm * 1.8 - d * .032 + age * 7.7);
+                        double silk = .5 + .5 * Math.Cos(lightTime * 1.8 - d * .032 + age * 7.7);
                         double punch = (.19 + .81 * power) * (subtle ? .47 : 1);
                         shine = strength * flare * punch;
                         crest = shine * (.25 + .75 * silk * silk) * power * Ease(age / .10);
@@ -297,7 +304,7 @@ namespace WispDesktop
                     double ridge = peak > .001 ? .5 + .5 * Math.Sin(.039 * d - 2.9 * tm) : 0;
                     double gleam = peak * deep * ridge * ridge * ridge * ridge * ridge;
                     double edgeHeat = bright * taper * entrance *
-                                      (.93 + .07 * Math.Cos(tm * 2 + d * .027)) * (145 + 28 * lift);
+                                      (.93 + .07 * moving) * (145 + 28 * lift);
                     if (release > 0)
                         edgeHeat *= 1 - Ease((age - .044) / .29);
                     int sky = (int)Math.Max(1, Math.Min(depth, washDepth * (.77 + .14 * left[0])));
@@ -515,7 +522,7 @@ namespace WispDesktop
                 }
                 if (horizontal && ash > .001)
                     Lace(dpi, clock, show * ash, level, power, summit, lift, peak, beat);
-                Finish(g, rect, tint);
+                Finish(g, rect, tint, edge, dpi, level, born, subtle, release);
             }
         }
     }

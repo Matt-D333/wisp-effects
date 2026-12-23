@@ -116,13 +116,18 @@ namespace WispDesktop
         }
 
         // No screen readback. These are Wisp's own transparent brush pixels.
+        internal uint Pixel(uint p)
+        {
+            return (p & 0xff000000) | (uint)Rgb((int)p, (int)(p >> 24));
+        }
+
         internal void Paint(int[] pixels, int count)
         {
             for (int i = 0; i < count; i++)
             {
                 int p = pixels[i];
                 if (p != 0)
-                    pixels[i] = (p & ~0xffffff) | Rgb(p, (int)((uint)p >> 24));
+                    pixels[i] = (int)Pixel((uint)p);
             }
         }
     }

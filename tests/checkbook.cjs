@@ -1080,6 +1080,29 @@ async function layout(browser, kind) {
 
 async function edges(browser, kind) {
   const {p, finish} = await open(browser, kind);
+  // Match ThemeFrames.FireTravel using the live brush and its own pixel scale.
+  const motion = await p.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+    c.canvas.width = 448;
+    c.canvas.height = 62;
+    function fire(phase, q) {
+      c.clearRect(0, 0, 448, 62);
+      Wisp.rim.band(c, "warlord", 448, 62, 2, q, phase, .9, 0, false, 1);
+      return c.getImageData(0, 8, 448, 54).data;
+    }
+    return [38.7, 185.3, 401.2].map(phase => {
+      const start = fire(phase, 1), step = fire(phase + 1.64 / 60, 1);
+      const dip = fire(phase + 1.64 / 60, .998);
+      let moved = 0, drift = 0;
+      for (let i = 3; i < step.length; i += 4) {
+        moved += Math.abs(step[i] - start[i]);
+        drift += Math.abs(step[i] - dip[i]);
+      }
+      return {phase, moved, drift};
+    });
+  });
+  for (const {phase, moved, drift} of motion)
+    assert(moved > 0 && drift * 4 < moved, "Fire jumped at " + phase + " (" + drift + " vs " + moved + ")");
   const mismatches = await p.evaluate(() => {
     const c = document.createElement("canvas").getContext("2d", {willReadFrequently : true});
     const w = 327, h = 365;
@@ -1100,6 +1123,21 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
+        if (u >= .18) {
+          // A release leaves the outermost pixel clean. Ignore antialiasing
+          // in the last 1/255 of opacity on scaled canvas boundaries.
+          const {width:cols, height:rows} = c.canvas, rim = fresh;
+          for (let x = 0; x < cols; x++)
+            if (rim[4*x+3] > 1 || rim[4*(cols*(rows-1)+x)+3] > 1) {
+              failures.push([id, u, "horizontal border"]);
+              break;
+            }
+          for (let y = 0; y < rows; y++)
+            if (rim[4*y*cols+3] > 1 || rim[4*(y*cols+cols-1)+3] > 1) {
+              failures.push([id, u, "vertical border"]);
+              break;
+            }
+        }
         draw(true, 1, .49, 3.03);
         draw(false, 1, u, 4.23);
         const reused = read();
