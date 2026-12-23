@@ -1,9 +1,9 @@
-WISP   ·   2.1.0 preview   ·   Windows 11 x64   ·   @Matt-D333
+WISP   ·   2.2.0 preview   ·   Windows 11 x64   ·   @Matt-D333
 
 Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
   Try the arrows, Ctrl+Right and Shift+Left. Select a few words.
-  Pick a different theme to see the same words in a new light.
+  Switch between five themes to see the same words in a new light.
   Open Colours above the writing box or choose a preset dot on a larger
   screen. My palettes keeps names for this visit.
   To keep a mix for later, tick Add colours to the link, choose
@@ -18,8 +18,10 @@ Try the Windows app
 
   1. Quit any running copy of Wisp. Extract All to a fresh folder
      you can write to. Keep the extracted files together.
-  2. Pick any of six themes in Wisp.exe. Try typing and Backspace,
-     then Full charge and Enter. Shift+Enter starts a new line.
+  2. Open Wisp.exe. Choose one of seven themes, including Monsoon
+     and Yuletide. Try Colours below the practice box. Type a line,
+     press Backspace, then try Full charge and Enter.
+     Shift+Enter starts a new line.
      Clear erases your text. Close the studio to leave desktop effects off.
   3. Choose Start Wisp and confirm to enable desktop effects.
      Type a few words in Notepad. Try Left, Right and Ctrl+Left.
@@ -34,6 +36,7 @@ Look for the star near the clock
   It may be under the hidden icons arrow. Click to pause or resume.
   Right-click to open the menu.
 
+  Colours          Try a preset or save your own mix.
   Settings         Pick effects, try typing and adjust intensity.
   Theme studio     Compare themes. Choose Use this theme to switch.
   Spellbook        Replay an effect in the settings window.
@@ -43,6 +46,8 @@ Look for the star near the clock
   In Settings or Studio, Ctrl+Tab changes pages and Ctrl+Shift+Tab
   goes back. Escape stops a replay or clears the practice box.
   Try Light page to compare the same text on a brighter background.
+  Some effects flash. Busy releases may drop frames at 4K. Try
+  Whisper or turn off Release on Enter under Typing magic.
 
 Inside Settings
   Effects          Typing magic covers letters, arrows and selection.
@@ -68,6 +73,7 @@ Keep your setup
   the new Wisp.exe. The app opens in the tray with your colours,
   palettes, effects, sound, pauses and app rules. For a fresh start
   in Studio, leave the file behind. Keep each copy in its own folder.
+  If you made a startup shortcut, point it at the new Wisp.exe.
   Older versions may drop settings they do not recognise.
   Share only the original ZIP.
 

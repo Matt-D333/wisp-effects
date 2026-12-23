@@ -2,9 +2,9 @@
 
 [Write a line in the playground](https://matt-d333.github.io/wisp-effects/), then switch themes. Your words stay in place. To share an effect from the website, copy the address after choosing a theme and replay. It opens with sound off and an empty writing box. Try **Charge & release** for the edges or **Spellbook** for the 13 Windows replays in each theme.
 
-The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Monsoon](../src/Themes/Monsoon/Design.cs). Its letters release droplets and its charge rises like water against glass. The [creator guide](CREATE-A-THEME.md) shows how to add another design.
+The browser has five themes. Windows adds **Monsoon** in 2.1.0 and **Yuletide** in 2.2.0. In the Windows studio, pick a tile, try **Colours** below the practice box, then press **Full charge** and **Enter**.
 
-![Kaleidoscope at full charge in the Windows practice studio with all six theme tiles](showcase/Studio.png)
+![Yuletide in the Windows studio, with all seven themes, the Colours button and a fully lit garland](showcase/Studio.png)
 
 | Try a theme | Watch for | Windows artwork | Browser brush |
 | --- | --- | --- | --- |
@@ -13,6 +13,8 @@ The browser demo and Windows 2.0.0 have five themes. Windows **2.1.0** adds [Mon
 | [Matrix Glitch](https://matt-d333.github.io/wisp-effects/#write/glitch) | Fine tracks and broken signals resolve into a pulse of green. | `src/Themes/Glitch/` | [glitch.js](play/themes/glitch.js) |
 | [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
 | [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | `src/Themes/Kaleidoscope/` | [kaleidoscope.js](play/themes/kaleidoscope.js) |
+| [Monsoon](../src/Themes/Monsoon/Design.cs) | Letters shed droplets. Rain ripples across the edges like water on glass. | `src/Themes/Monsoon/` | Windows only |
+| [Yuletide](../src/Themes/Christmas/Design.cs) | Each letter hangs an ornament. Press Enter to shake snow from the garland. | `src/Themes/Christmas/` | Windows only |
 
 ## Colours and saved palettes
 
@@ -47,7 +49,7 @@ From the tray star, open **Settings → Effects**. Choose what reacts, then open
   <img src="showcase/Practice.png" width="48%" alt="Practice tab with a sample line, its live glow, intensity controls and the light page switch">
 </p>
 
-Still using **2.0.0**? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are in **2.1.0**.
+Still using **2.0.0**? Its arrow switch lives under **Typing and pointer → Silent text navigation**. The grouped controls below are available from **2.1.0** onwards.
 
 | Group | Controls |
 | --- | --- |

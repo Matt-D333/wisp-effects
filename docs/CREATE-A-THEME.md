@@ -53,6 +53,12 @@ The [starter](../tools/starter/Design.cs.in) implements [VectorDesign](../src/Th
 
 Keep timing, input, permissions and preferences in Wisp. Draw from the supplied values. Edges may be drawn concurrently. Avoid shared mutable state, per-frame asset loading, background tasks and work after an effect ends. Exercise quiet mode and leave text readable on both light and dark backgrounds.
 
+### Connect the corners
+
+At full charge, the top and bottom strips own the corners. The side strips start at the inner edge of each corner. In a vector theme, use `c.Rim` to meet the next strip, even when the release grows deeper. Look for gaps in the studio at a small window size as well as on a full display.
+
+The default release lifts the edge in waves. If you already draw the whole movement, override `LiftInWaves` to return `false`, as [Kaleidoscope](../src/Themes/Kaleidoscope/Design.cs) does. Compare the first frame with the charged pose. A browser brush must make the same choice in its own drawing code.
+
 ## Optional controls and browser artwork
 
 ### Let people change the colours

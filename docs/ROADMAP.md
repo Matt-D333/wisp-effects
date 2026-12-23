@@ -1,6 +1,19 @@
 # What’s next
 
-The [browser playground](https://matt-d333.github.io/wisp-effects/) offers five themes. Windows 2.1.0 adds Monsoon.
+## In the 2.2.0 preview
+
+- Try six presets per theme in the [browser playground](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100). Save favourite mixes by name on Windows.
+- Seven Windows themes include Yuletide with a snowy garland, ornaments and optional sound. The browser offers five themes with arrow trails and selection effects.
+- Wildfire has new flames and an optional cursor set. Matrix Glitch and Wildfire release straight from the edge. Kaleidoscope keeps its folding ribbons.
+- The update fixes a crash when closing Settings and a separate drawing race during gesture playback.
+
+## Next up
+
+- **4K performance.** Busy releases can still drop frames. In 2.3, compare frame times and artwork across themes before changing the shared renderer.
+- **Theme polish.** Review Matrix Glitch, Blossom and Monsoon one at a time. Compare typing and deletion first, then the rest of the effects and optional sounds.
+- **Browser.** Explore adding Monsoon and Yuletide to the playground.
+- **Startup.** Today, **Settings → Workspace → Startup help** explains how to make a shortcut. Plan an optional **Start Wisp when I sign in** switch, off by default. Preserve pauses and handle moved or updated folders.
+- **Updates.** Decide between Store distribution and a manual update check before adding network access. Keep preferences, palettes and app rules through upgrades and make it easy to go back.
 
 ## In the Windows 2.1.0 preview
 
