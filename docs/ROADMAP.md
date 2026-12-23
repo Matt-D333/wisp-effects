@@ -1,5 +1,10 @@
 # What’s next
 
+## In the [2.2.1 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.1)
+
+- The taskbar artwork stays in place during brief switches between apps. Typing effects and sound still stop when you leave an app.
+- The [Store package](STORE.md) uses the same executable as the portable ZIP. Each copy keeps its own settings and asks separately before enabling desktop effects. Store testing and certification are still ahead.
+
 ## In the 2.2.0 preview
 
 - Try six presets per theme in the [browser playground](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100). Save favourite mixes by name on Windows.
@@ -13,7 +18,7 @@
 - **Theme polish.** Review Matrix Glitch, Blossom and Monsoon one at a time. Compare typing and deletion first, then the rest of the effects and optional sounds.
 - **Browser.** Explore adding Monsoon and Yuletide to the playground.
 - **Startup.** Today, **Settings → Workspace → Startup help** explains how to make a shortcut. Plan an optional **Start Wisp when I sign in** switch, off by default. Preserve pauses and handle moved or updated folders.
-- **Updates.** Decide between Store distribution and a manual update check before adding network access. Keep preferences, palettes and app rules through upgrades and make it easy to go back.
+- **Updates.** Test how Windows handles Store updates, saved palettes, pauses and app rules. Keep the portable ZIP available for manual updates.
 
 ## In the Windows 2.1.0 preview
 
