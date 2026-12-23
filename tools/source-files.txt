@@ -390,6 +390,7 @@ tests/PaletteChecks.cs
 tests/PerimeterTests.cs
 tests/PointerTests.cs
 tests/PracticeChecks.cs
+tests/ReleaseLightChecks.cs
 tests/Runner.cs
 tests/SafetyTests.cs
 tests/SoundTests.cs

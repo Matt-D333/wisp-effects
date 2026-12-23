@@ -39,13 +39,13 @@ namespace WispDesktop
 
     internal static class ThemeFrames
     {
-        internal static int[] Read(Bitmap bmp)
+        internal static int[] Read(Bitmap bmp, int[] buffer = null)
         {
             var region = new Rectangle(0, 0, bmp.Width, bmp.Height);
             var data = bmp.LockBits(region, ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
             try
             {
-                var result = new int[bmp.Width * bmp.Height];
+                var result = buffer ?? new int[bmp.Width * bmp.Height];
                 Marshal.Copy(data.Scan0, result, 0, result.Length);
                 return result;
             }
@@ -469,6 +469,8 @@ namespace WispDesktop
                 foreach (var style in Themes.All)
                 {
                     Themes.Use(style.Id);
+                    if (style.Id == ThemeId.Christmas)
+                        ReleaseLightChecks.Run(style);
                     if (style.Id == ThemeId.Blossom)
                         BlossomSeams();
                     if (style.Id == ThemeId.Warlord)

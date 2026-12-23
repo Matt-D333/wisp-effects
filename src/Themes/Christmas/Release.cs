@@ -227,7 +227,13 @@ namespace WispDesktop
             // Pine under a gap would pale to a grey ghost on white paper. It loses its needles
             // as the gap opens, tips first, so what is left stays dark until it is gone.
             // Until the loop has opened it holds on a little longer.
-            internal double Whole(double x) { return U <= 0 || Quiet || Small ? 1 : Smooth((Gain(x) - .34 - .20 * Smooth((U - .105) / .045)) / .36); }
+            internal double Whole(double x)
+            {
+                if (U <= 0 || Quiet || Small)
+                    return 1;
+                double thinning = Smooth((U - .062) / .135);
+                return Smooth((Gain(x) - .27 - .15 * thinning) / .56);
+            }
 
             // Fold particles away before they can touch the inside of the strip.
             internal double Inside(double y) { return Smooth((C.Depth - 4 - y) / 20); }
@@ -369,7 +375,7 @@ namespace WispDesktop
                     return 1 - Smooth((U - when) / .090);
                 // The loose bough is there, in the same place, before the garland under it goes.
                 // The other way round would be a blink.
-                return early ? 1 - Smooth((U - .007) / .009) : falls ? 1 - Smooth((U - when - .009) / .014) : 1 - Smooth((Age(x) - .070) / .130);
+                return early ? 1 - Smooth((U - .007) / .009) : falls ? 1 - Smooth((U - when) / .054) : 1 - Smooth((Age(x) - .045) / .155);
             }
 
             static double Square(double d) { return d * d; }
@@ -380,7 +386,10 @@ namespace WispDesktop
             internal double Sunk(double x)
             {
                 double low = Side == 1 ? Length - x : x;
-                return 1 - Smooth((U - .115) / .060) * (1 - Smooth((low - 120) / 130));
+                // Lose the low needles gradually, while the rope is still in
+                // motion. The final sweep travels several letters per frame.
+                double foot = 1 - Smooth((U - .044) / .148) * (1 - Smooth((low - 120) / 130));
+                return foot * (1 - Smooth((U - .091) / .185));
             }
 
             internal double Loosen(double x)
@@ -455,7 +464,7 @@ namespace WispDesktop
             // same by candlelight. White snow does not show on a white page. What draws the wave
             // there is the firm cold blue on its underside, in about a third of the body.
             internal const int Kinds = 4;
-            internal static readonly Sprite[] Shade = Blown(0x4F7FB8, 0x8FB6E0, .50), Drift = Blown(0x4F7FB8, 0xFFFFFF, .40), Glow = Blown(0xDE9A48, 0xFFF4D8, .52), Grain = Grains();
+            internal static readonly Sprite[] Shade = Blown(0x6391C4, 0x8FB6E0, .50), Drift = Blown(0x6391C4, 0xFFFFFF, .40), Glow = Blown(0xDE9A48, 0xFFF4D8, .52), Grain = Grains();
 
             static Sprite[] Blown(int under, int lit, double sun)
             {
@@ -608,7 +617,7 @@ namespace WispDesktop
             y = s.Cable0(s.middle) + (s.Side == 0 ? 8 * away + (105 + 25 * kick) * t * t : (s.chased ? -14 : 40 + 40 * kick) * t - (s.chased ? 95 : 150 + 70 * kick) * t * t);
             rest = Math.Atan((s.Cable0(s.middle + 8) - s.Cable0(s.middle - 8)) / 16);
             angle = rest + (Seed(own + 6) - .5) * 1.2 * t * (.4 + .6 * t);
-            double seen = Math.Min(1, s.Boost(x)) * (1 - Smooth((t - .84) / .16));
+            double seen = Math.Min(1, s.Boost(x)) * (1 - Smooth((t - .65) / .35));
             // Along the top it ends in the air. What counts is its lowest needle on the screen, or the
             // end of the strip would cut it off along a straight line.
             return seen * s.Inside(y + 4) * (s.Side == 0 ? Smooth(Clearance(ref s, x, y, angle) * 2) : 1);
@@ -656,7 +665,11 @@ namespace WispDesktop
                         continue;
                     double centre = (s.from + s.to) * .5, place = (s.Flat ? centre - s.Corner : -s.Bend - centre) + 2176 + s.CornerId(far) * 271;
                     // It loses its needles first, tips ahead, so it stays dark until it is gone.
+                    // Soften just the tumbling tips, where they cross the
+                    // falling crystals. The attached garland stays sharp.
                     double needles = s.Side == 0 ? .16 + .84 * Smooth(Clearance(ref s, x, y, angle)) : 1;
+                    if (s.Side == 0)
+                        a *= 1 - .62 * Smooth((t - .22) / .52);
                     Bough(ref s, place, s.Flat == far ? -1 : 1, s.Growth(s.Along(s.middle)) * s.Whole(x) * needles, x, y, half, angle, Smooth((s.early ? s.U : s.U - s.when) / .009) * a);
                     if (s.Bank < .35 || t <= 0)
                         continue;
@@ -888,7 +901,7 @@ namespace WispDesktop
             if (s.Side == 0)
                 return .190 + .070 * Math.Abs(x - s.Half) / s.Half;
             if (s.Side == 2)
-                return Gale(ref s, x) - .008;
+                return Gale(ref s, x) - .040;
             return .260 + .055 * (s.Side == 1 ? x : s.Length - x) / s.Length;
         }
 
@@ -922,12 +935,11 @@ namespace WispDesktop
                     x += Haven(ref s, x) * Smooth((s.U - .02) / .11);
                 y = s.Cable0(x) + off;
             }
+            // Let the glass dim behind the departing spark. Replacing a lit
+            // bulb with the tiny spark in one frame used to make a hard cut.
             if (age > 0 && Seed(id + 2) < .34)
-            {
                 Loose(ref s, x, y, lamp, age, live);
-                return;
-            }
-            shown *= Math.Min(1, s.Boost(x)) * (1 - Smooth(age / .045));
+            shown *= 1 - Smooth((age + .052) / .130);
             if (shown < .01)
                 return;
             // It rises once, holds, and goes out once.
@@ -1216,14 +1228,18 @@ namespace WispDesktop
                 // first. What is left behind it is in its own shadow.
                 double left = 1 - Smooth((lag / Long - (layer == 0 ? .46 : .38)) / .54);
                 a *= layer == 2 ? left : 1.5 * (1 - Math.Pow(1 - .98 * left, .28));
-                if (layer == 2)
-                    a *= 1 - .74 * Smooth((y + up - 52) / 34);
+                // A fast crest crosses the same patch as the rising bough and
+                // its snow. Keep the dense cloud low and thin it continuously
+                // toward the spray so they read as one sweep of light.
+                a *= .42 + .58 * Smooth(lag / 140);
+                double spray = Smooth((y + up - 29) / 48);
+                a *= layer == 2 ? .80 - .68 * spray : .82 - .69 * spray;
                 if (a < .03)
                     continue;
                 double wide = (30 + 34 * Seed(id + 2)) * (.7 + .3 * build) * (.55 + .45 * full), lean = (.50 * (1 - lag / 120) * high - .10) * (lag < 120 ? 1 : .4);
                 int kind = i % Loosened.Kinds;
                 if (layer == 0)
-                    Stamp(c, Loosened.Shade[kind], x, y - 9 * thin, wide * 1.30, wide * .62 * thin, lean, .70 * a);
+                    Stamp(c, Loosened.Shade[kind], x, y - 9 * thin, wide * 1.30, wide * .62 * thin, lean, .32 * a);
                 else if (layer == 2)
                     Stamp(c, Loosened.Grain[kind], x - 26 * Seed(id + 5), y, wide * 1.2, wide * .84, lean, a);
                 else
@@ -1438,7 +1454,7 @@ namespace WispDesktop
             if (tail >= head)
                 return;
             var c = s.C;
-            var satin = new Satin(c, 0xDA2038, 0x7E0E20, 0xFFC0B0, live);
+            var satin = new Satin(c, 0xDA2038, 0x7E0E20, 0xFFC0B0, .91 * live);
             double deep = (62 + 10 * Seed(id * 7)) * (.55 + .45 * s.Power), swing = (21 + 7 * Seed(id * 7 + 1)) * (.5 + .5 * s.Power), wide = 11 + 7 * s.Power;
             double sag = 30 * Smooth(age / .55), turns = Math.Max(.8, reach / 260) + .25 * Seed(id * 7 + 2), sideways = 15, ease = 3.2, start = 1.1;
             if (!s.Flat)
@@ -1464,7 +1480,12 @@ namespace WispDesktop
                 // Where the page has lifted too far it rides over the edge, without a corner.
                 double lifted = s.Lifted(x), over = y - lifted - 15, round = 44 * free;
                 hy = .5 * (y - lifted + 15 + Math.Sqrt(over * over + round * round));
-                satin.To(x, hy, wide * (.18 + .82 * ends), bend + .35 * Math.Sin(age * 9 + f * 5), s.Inside(y) * Math.Min(1, ends * 3) * Math.Min(1, s.Boost(x)));
+                // The stripes stay attached to the cloth as its ends taper.
+                // Sliding them back to the remaining end made the red alternate
+                // with white several times in the same spot.
+                satin.Anchor((k - 1) * reach / steps, wide * 1.55);
+                satin.To(x, hy, wide * (.18 + .82 * ends), bend + .35 * Math.Sin(age * 9 + f * 5),
+                         s.Inside(y) * Smooth(ends * 1.3) * (1 - Smooth((age - .43) / .15)));
             }
             // The light that freed it still leads it.
             double lit = live * Smooth(age / .03) * (1 - Smooth((age - .10) / .16));
@@ -1520,16 +1541,20 @@ namespace WispDesktop
             else
             {
                 x -= s.UpX * 120 * fall;
-                y = 58 + 1.6 * sway;
+                // Keep the six fine arms out of the red silk. Crossing the
+                // ribbon would alternate saturated red and ice at each tip.
+                y = 112 + sway;
             }
             y = Math.Max(y, s.Lifted(x) + size + 17);
             double a = Math.Min(1, live * Smooth(t / .16) * (1 - Smooth((t - .74) / .26)) * s.Inside(y) * s.Boost(x)), turn = kind + (kind % 2 == 0 ? 1.5 : -1.2) * t;
             if (a < .02)
                 return;
             y = s.Hold(x, y);
-            double tall = size * (.80 + .20 * Math.Cos(t * 5 + kind)), below = .7 + size * .055;
-            Stamp(s.C, Ice.Shadow[kind % Ice.Kinds], x - s.UpX * below, y - s.UpY * below, size * 1.05, tall * 1.05, turn, a, s.Lean(x));
-            Stamp(s.C, Ice.Crystal[kind % Ice.Kinds], x, y, size, tall, turn, a, s.Lean(x));
+            // A shallower tilt keeps the crystal from pulsing as it crosses
+            // the last falling branch on a light page.
+            double tall = size * (.88 + .12 * Math.Cos(t * 4 + kind)), below = .7 + size * .055;
+            Stamp(s.C, Ice.Shadow[kind % Ice.Kinds], x - s.UpX * below, y - s.UpY * below, size * 1.05, tall * 1.05, turn, .48 * a, s.Lean(x));
+            Stamp(s.C, Ice.Crystal[kind % Ice.Kinds], x, y, size, tall, turn, .85 * a, s.Lean(x));
             Glint(s.C, x, y, size * .8, turn, 0xDDF0FF, a * Lobe(t - .45, .10));
         }
     }

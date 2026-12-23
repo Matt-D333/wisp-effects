@@ -70,6 +70,12 @@ namespace WispDesktop
                 // and the garland fades once, where it hangs.
                 if (Quiet && U > 0)
                     Show *= 1 - Smooth((U - .03) / .36);
+                else if (Flat && U > 0)
+                {
+                    // As the snow lifts, several layers can pass over the same
+                    // piece of paper. Let the light settle before they cross.
+                    Show *= 1 - .33 * Smooth((U - .018) / .17);
+                }
                 Bend = (Corner - Rest) * Math.PI / 2;
                 First = Side == 2 ? Corner - Bend : 0;
                 Leg = Side == 0 ? Half - Corner + Bend : Flat ? Half - First : Length;

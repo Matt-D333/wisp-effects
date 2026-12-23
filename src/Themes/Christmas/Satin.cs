@@ -16,6 +16,13 @@ namespace WispDesktop
             readonly double alpha;
             double x, y, half, turn, wasX, wasY, gone;
             readonly bool striped;
+            double repeat;
+
+            internal void Anchor(double start, double period)
+            {
+                gone = start * canvas.Scale;
+                repeat = period;
+            }
             bool begun;
 
             internal Satin(EdgeCanvas c, int front, int back, int light, double alpha) : this()
@@ -76,7 +83,7 @@ namespace WispDesktop
                 double facing = Math.Abs(-.55 * uy - .83 * -ux) * .35 + .5 * Math.Abs(face) + .28 * lean;
                 cloth = Mix(Mix(cloth, shade, .38), cloth, .25 + facing);
                 double shine = .5 * lean, power = (face >= 0 ? .95 : .46) * (.35 + .65 * Math.Abs(face));
-                double full = 255 * Math.Min(1, alpha * fade), pitch = 1 / Math.Max(3, 2.6 * Math.Max(half, nextHalf) * s), from = gone * pitch;
+                double full = 255 * Math.Min(1, alpha * fade), pitch = 1 / Math.Max(3, (repeat > 0 ? repeat : 2.6 * Math.Max(half, nextHalf)) * s), from = gone * pitch;
                 // White stripes take the same light as the cloth between them.
                 bool stripes = striped && face >= 0;
                 int white = Mix(0x8E9AAC, 0xF7FAFD, .25 + facing);
