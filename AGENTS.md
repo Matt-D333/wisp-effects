@@ -30,7 +30,10 @@ personal paths and real desktop captures out of reports and commits.
 | Local data and sound | `tests/Runner.cs` (settings), `tests/ColourChecks.cs` (palettes and upgrades), `tests/SoundTests.cs`, `tools/audit.py` |
 | Browser input and media | `tests/checkbook.cjs`, `tools/audit.py` |
 
-The audit flags selected APIs and file changes. Review actual data flow as well.
+Review each native declaration against [the approved imports](tools/native-imports.txt).
+Rows identify the source file, Windows library and function. Get maintainer approval
+before adding an import. Remove the matching row when retiring one. The source audit
+flags unfamiliar declarations and aliases. Review call sites and actual data flow too.
 Get explicit maintainer approval before adding network access, clipboard access,
 input hooks, text reading or any other new capability.
 

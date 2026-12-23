@@ -418,6 +418,7 @@ tools/build.py
 tools/cover.html
 tools/icon.py
 tools/msix.py
+tools/native-imports.txt
 tools/package.py
 tools/preview.html
 tools/source-files.txt

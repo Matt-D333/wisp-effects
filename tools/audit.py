@@ -6,6 +6,7 @@
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -26,14 +27,31 @@ APP_REVIEW = re.compile(
     r"SetWindowsHookEx|SendInput|GetKeyboardState|ToUnicodeEx|GetWindowText|"
     r"GetText|ReadProcessMemory|CopyFromScreen|BitBlt|RegistryKey|ProcessStartInfo\.Arguments)\b",
 )
-DLLS = {
-    "kernel32.dll",
-    "user32.dll",
-    "shcore.dll",
-    "gdi32.dll",
-    "psapi.dll",
-    "shell32.dll",
-}
+# Check the project's small, explicit P/Invoke syntax. Unknown declaration styles
+# (including EntryPoint aliases) need review before the scanner can accept them.
+NATIVE_IMPORT = re.compile(
+    r'\[\s*(?:System\.Runtime\.InteropServices\.)?DllImport\s*\(\s*"([\w.]+)"'
+    r'(?:\s*,\s*(?:CharSet\s*=\s*CharSet\.Unicode|(?:ExactSpelling|SetLastError)\s*=\s*true))*'
+    r'\s*\)\s*\]\s*(?:(?:internal|private)\s+)?static\s+extern\s+\w+\s+(\w+)\s*\('
+)
+NATIVE_MARKER = re.compile(r"\b(?:extern|(?:DllImport|LibraryImport)(?:Attribute)?)\b")
+
+
+def native_problems(approved, modules):
+    """Compare declarations by source file, library and function, including duplicates."""
+    problems = []
+    expected = Counter(approved.splitlines())
+    observed = Counter()
+    for name, text in modules.items():
+        for library, function in NATIVE_IMPORT.findall(text):
+            observed[f"{name} {library.lower()} {function}"] += 1
+        if NATIVE_MARKER.search(NATIVE_IMPORT.sub("", text)):
+            problems.append(f"{name}: review unrecognised native declaration")
+    for entry in sorted(observed - expected):
+        problems.append(f"Review new or repeated native import: {entry}")
+    for entry in sorted(expected - observed):
+        problems.append(f"Review unused native approval: {entry}")
+    return problems
 
 
 def has_credit(name, text):
@@ -83,6 +101,7 @@ def check():
         if len(index) > 1:
             for item in sorted(set(index[:-1]) ^ set(sources)):
                 problems.append(f"Git/source manifest mismatch: {item}")
+    modules = {}
     for name, path in sources.items():
         if name.startswith("docs/play/media/") and name.endswith(".js"):
             audio_payload(path)
@@ -106,13 +125,7 @@ def check():
         if name.startswith("src/") and name.endswith(".cs"):
             if APP_REVIEW.search(text):
                 problems.append(f"{name}: review new application capability")
-            for dll in re.findall(r'DllImport\("([^"]+)"', text):
-                if dll.lower() == "hid.dll" and name == "src/Input/Mouse.cs":
-                    continue
-                if dll.lower() == "winmm.dll" and name == "src/Sound/WaveOutput.cs":
-                    continue
-                if dll.lower() not in DLLS:
-                    problems.append(f"{name}: review added native library")
+            modules[name] = text
             if "GetRawInputData(" in text and name != "src/Input/Mouse.cs":
                 problems.append(f"{name}: review a new raw input reader")
             if "Process.Start(" in text and name != "src/App/Tray.cs":
@@ -149,6 +162,8 @@ def check():
                 problems.append(f"{name}: external resource or network call")
             if "Content-Security-Policy" not in text:
                 problems.append(f"{name}: missing offline content policy")
+    approvals = sources["tools/native-imports.txt"].read_text(encoding="utf-8")
+    problems.extend(native_problems(approvals, modules))
     if problems:
         sys.exit("\n".join(problems))
     print(
