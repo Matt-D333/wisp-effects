@@ -1100,6 +1100,21 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
+        if (u >= .18) {
+          // A release leaves the outermost pixel clean. Ignore antialiasing
+          // in the last 1/255 of opacity on scaled canvas boundaries.
+          const {width:cols, height:rows} = c.canvas, rim = fresh;
+          for (let x = 0; x < cols; x++)
+            if (rim[4*x+3] > 1 || rim[4*(cols*(rows-1)+x)+3] > 1) {
+              failures.push([id, u, "horizontal border"]);
+              break;
+            }
+          for (let y = 0; y < rows; y++)
+            if (rim[4*y*cols+3] > 1 || rim[4*(y*cols+cols-1)+3] > 1) {
+              failures.push([id, u, "vertical border"]);
+              break;
+            }
+        }
         draw(true, 1, .49, 3.03);
         draw(false, 1, u, 4.23);
         const reused = read();
