@@ -383,6 +383,7 @@ namespace WispDesktop
                 if (!app.Approve(a, child, false, 6, ref frame) || frame.Any)
                     return 638;
                 var old = sent;
+                var switchingLayout = app.inlay.SeedLayout(7);
                 alt = true;
                 enter = true;
                 if (app.Destination(IntPtr.Zero, 6.02, false, false) ||
@@ -390,11 +391,15 @@ namespace WispDesktop
                     key.Released() || app.chargeDisplay.Stored < power * .95 || app.interactions.Busy ||
                     app.chargeDisplay.Strike != 0)
                     return 639;
+                if (!switchingLayout() || app.privacy.Authorised || app.options.Started || app.field.Active)
+                    throw new InvalidOperationException("Alt+Tab lost the inlay or kept reactive effects");
                 alt = enter = false;
                 guard.Finish(old, FieldGuard.Verdict.Safe);
                 if (app.Approve(b, child, false, 6.07, ref empty) || sent == old || empty.Any)
                     return 640;
                 guard.Finish(sent, FieldGuard.Verdict.Safe);
+                if (!switchingLayout())
+                    throw new InvalidOperationException("Fresh focus check discarded existing inlay");
                 if (!app.Approve(b, child, false, 6.09, ref empty) || empty.commands != Chords.Switch ||
                     empty.enter || empty.ink || empty.pulses != 0 || app.chargeDisplay.Stored < power * .95)
                     return 641;
@@ -407,6 +412,11 @@ namespace WispDesktop
                 var keptLayout = app.inlay.SeedLayout();
                 if (!app.Destination(a, 6.15, false, false) || app.chargeDisplay.Busy || !keptLayout())
                     return 644;
+
+                // A click can race either foreground check in Tick.
+                app.LeaveWindow(6.16, false);
+                if (!keptLayout() || app.privacy.Authorised || !app.Destination(a, 6.18, false, false))
+                    throw new InvalidOperationException("Focus race lost the inlay or retained input approval");
 
                 // Native password and excluded/game policy are hard boundaries.
                 app.chargeDisplay.Simulate(7, 4);
