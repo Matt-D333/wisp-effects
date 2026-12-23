@@ -129,12 +129,17 @@
     const moved = step && !step.page && step.from !== end;
     if (left === right) navigation.select([], now);
     if (!moved && left === right) return;
-    // A zero-width final glyph lets a collapsed range locate a blank last line.
+    // Supply a measurable glyph even for the final blank line.
     measure(field.value + "\u200b", (r, node, sheet) => {
       function tip(index) {
         if (index < 0 || index >= node.length) return null;
         r.setStart(node, index);
-        r.collapse(true);
+        // At a hard line break Firefox returns the previous line's end
+        // for a collapsed range. Chromium can omit a blank row altogether.
+        if (index === 0 || node.data[index - 1] === "\n")
+          r.setEnd(node, index + 1);
+        else
+          r.collapse(true);
         const box = r.getClientRects()[0];
         if (!box?.height) return null;
         return {x : box.left - sheet.left, y : box.bottom - sheet.top - 2,

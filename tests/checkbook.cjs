@@ -284,7 +284,7 @@ async function navigation(browser, kind) {
     const left = await move("ArrowLeft", .23);
     assert(left.x > left.to.x && left.y === left.to.y);
     const home = await move("Home", .32);
-    assert(home.x > home.to.x);
+    assert(home.x > home.to.x && home.to.y === left.to.y, "Home landed on another row");
     await move("Control+ArrowRight", .32);
     const up = await move("ArrowUp", .23);
     assert(up.y > up.to.y);
@@ -300,6 +300,16 @@ async function navigation(browser, kind) {
   }
   await choose("warlord");
   await mode("charge");
+  await reset("abc\n\nz");
+  await field.evaluate(el => el.setSelectionRange(3, 3));
+  const blank = await move("ArrowRight", .23);
+  assert(blank.to.y > blank.y, "First blank line skipped");
+  const row = await move("ArrowRight", .23);
+  assert(row.to.y > blank.to.y && row.to.x === blank.to.x, "Extra newline misplaced");
+  await reset("abc\n");
+  await field.evaluate(el => el.setSelectionRange(3, 3));
+  const last = await move("ArrowRight", .23);
+  assert.equal(last.to.y, blank.to.y, "Empty final line misplaced");
   await reset("Turn a page.\n".repeat(80));
   await field.evaluate(el => { el.scrollTop = el.scrollHeight; });
   await move("PageUp", .255);
@@ -410,6 +420,9 @@ async function writing(browser, kind) {
   assert(!traffic.some(x => x.includes("media/")));
   await click("#clear");
   await p.keyboard.insertText("🌠 A tiny lantern. ".repeat(176));
+  // Playwright's long insertText in Firefox moves the insertion point but
+  // can leave the first row visible. Put the viewport at the end explicitly.
+  await press("Control+End");
   await p.waitForFunction(() => document.querySelector("#writing").scrollTop > 80);
   const old = await editor.evaluate(el => el.scrollTop);
   await choose("blossom");
@@ -881,6 +894,7 @@ async function gallery(browser, kind) {
   const clean = [ "false", "false", false, false ];
   await mode("book");
   assert(!traffic.some(s => s.endsWith(".webm")), "Opening the gallery downloaded a movie");
+  const decoded = new Set();
   let frames = 0, clips = 0;
   for (const id of themes) {
     await choose(id);
@@ -910,6 +924,17 @@ async function gallery(browser, kind) {
         ];
       });
       assert.deepEqual(data, [ scene[5], scene[6], scene[4], true, true, true ], id + " movie " + i);
+      if (kind === "source") {
+        // Some engines omit local file: loads from Playwright request events.
+        // Verify the media actually decoded for every theme and action.
+        const loaded = await p.evaluate(() => ["still", "film"].map(id => document.getElementById(id).currentSrc));
+        const key = await p.locator("#frame").getAttribute("data-scene");
+        for (const [index, ext] of [".webp", ".webm"].entries()) {
+          const expected = path.resolve(root, "docs/play/media", id, key + ext);
+          assert.equal(fileURLToPath(loaded[index]), expected);
+          decoded.add(loaded[index]);
+        }
+      }
       clips++;
       frames += scene[4];
       if (i === 1) {
@@ -924,7 +949,8 @@ async function gallery(browser, kind) {
   }
   await press("Escape");
   assert.deepEqual(await flags(), clean);
-  if (kind !== "portable") {
+  if (kind === "source") assert.equal(decoded.size, themes.length * 13 * 2);
+  if (kind === "source" && browser.browserType() === chromium) {
     for (const ext of [".webp", ".webm"]) {
       const seen = new Set(traffic.filter(x => x.includes("media") && x.endsWith(ext)));
       assert.equal(seen.size, themes.length * 13, ext + " count");
