@@ -140,6 +140,16 @@ namespace WispDesktop
                                               new Quill(G, .71, 32, 28, 55, 7, 64, 29, 112, 4),
                                               new Quill(M, .68, 13, 50, 10, 27, 51, 41, 66, 17),
                                               new Quill(G, .67, 2, 19, 11, 2, 26, 12, 34, 3) };
+            // Extend the goldwork over the joint. The two strips sample the
+            // same curves and travelling highlights in perpendicular coordinates.
+            static readonly Quill[] tendrils = {
+                new Quill(G, .96, 15, 17, 49, -1, 68, 27, 117, 6),
+                new Quill(I, .92, 21, 11, 50, 32, 77, -4, 105, 17),
+                new Quill(M, 1, 26, 26, 38, 9, 89, 3, 132, 18),
+                new Quill(W, .78, 18, 23, 47, 15, 66, 19, 100, 5),
+                new Quill(G, .66, 39, 9, 78, -9, 57, 34, 92, 16),
+            };
+
             static readonly Quill[] crescent = { new Quill(G, .91, .1, 24, 13, 24, 26, 8, 54, 9),
                                                  new Quill(M, .86, 2, 25, 31, 31, 38, 3, 92, 6),
                                                  new Quill(W, .73, 8, 21, 27, 28, 55, 7, 78, 10),
@@ -171,7 +181,7 @@ namespace WispDesktop
             }
 
             void Scrollwork(Quill[] pattern, double origin, double dir, double dpi, double tm, double amount,
-                            double peak)
+                            double peak, bool turn = false)
             {
                 if (amount < .006)
                     return;
@@ -191,7 +201,10 @@ namespace WispDesktop
                         double f = gain * q.taper[i];
                         double d = (i - sweep) * width, w = Math.Max(0, 1 - d * d);
                         double k = w * w;
-                        double x = origin + dir * q.x[i], y = q.y[i] * dpi;
+                        double x = origin + dir * (turn ? q.y[i] : q.x[i]);
+                        double y = (turn ? q.x[i] : q.y[i]) * dpi;
+                        if (x < -4 * dpi || x > limit + 4 * dpi || y > depth + 4 * dpi)
+                            continue;
                         if (j < 2 && (i & 1) == 0)
                             Stamp(x, y, 3.7 * dpi, D, 26 * f);
                         Stamp(x, y, r, q.colour, Math.Min(231, f * (92 + 89 * k) * dpi));
@@ -205,7 +218,8 @@ namespace WispDesktop
                         {
                             double b = sweep - i, x = q.x[i] + b * (q.x[i + 1] - q.x[i]),
                                    y = q.y[i] + b * (q.y[i + 1] - q.y[i]);
-                            Glint(origin + dir * x, dpi * y, 3.2 * dpi, j == 0 ? G : I, gain * q.taper[i]);
+                            Glint(origin + dir * (turn ? y : x), dpi * (turn ? x : y), 3.2 * dpi,
+                                  j == 0 ? G : I, gain * q.taper[i]);
                         }
                     }
                 }
@@ -247,6 +261,23 @@ namespace WispDesktop
                 {
                     double f = peak * brightness * (.64 + .26 * Math.Cos(2 * tm - i * .9));
                     Glint(origin, (25.5 + 2.55 * i) * dpi, (i == 3 ? 3.6 : 1.18) * dpi, i == 3 ? G : W, f);
+                }
+            }
+
+            void CornerThreads(int edge, double dpi, double clock, double amount, double peak)
+            {
+                bool across = (edge & 1) == 0;
+                for (int end = 0; end < 2; end++)
+                {
+                    // Horizontal strips own the corner. The side picks up the
+                    // clock of the adjacent corner, even after a slow frame.
+                    int source = across ? edge : (edge + (end == 0 ? 3 : 1)) % 4;
+                    double tm = clock + (source - edge) * 1.62 + (across ? end : 1 - end) * .93;
+                    double dir = end == 0 ? dpi : -dpi;
+                    double start = end == 0 ? 0 : limit - 1;
+                    if (!across)
+                        start -= Math.Sign(dir) * Math.Min(depth, Math.Ceiling(62 * (float)dpi));
+                    Scrollwork(tendrils, start, dir, dpi, tm, amount, peak, across);
                 }
             }
 

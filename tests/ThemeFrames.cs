@@ -126,6 +126,62 @@ namespace WispDesktop
                 }
         }
 
+        // Compare with the raw artist, independently of the shared release pass.
+        // This also catches an accidental second lift on top of the prism folds.
+        static void ArtistRelease(Theme style)
+        {
+            const int width = 597, height = 126;
+            var canvas = new EdgeCanvas();
+            using (var bmp = new Bitmap(width, height, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                foreach (double u in new[] { .08, .16, .37 })
+                {
+                    int[] expected = new int[width * height];
+                    canvas.Bind(expected, 1, width, 0, width, height, 0, 1, 3.3, 1, .78, false, u);
+                    canvas.Paint(style.Design.Vectors);
+                    if (style.Design.Tint != null)
+                        style.Design.Tint.Paint(expected, expected.Length);
+                    g.Clear(Color.Transparent);
+                    EdgeRenderer.ReleaseEdge(g, new Rectangle(0, 0, width, height), 0, 1, u, 1, false, 3.3, .78);
+                    Check(expected.Any(x => x != 0) && expected.SequenceEqual(Read(bmp)),
+                          style.Name + " release differs from the artist at " + u);
+                }
+            }
+        }
+
+        // A missing connection can look like four disconnected bars even
+        // when Practice and the desktop agree on every pixel. Look for a
+        // clear run across the join, allowing small breaks between strokes.
+        static void CheckCorners(Theme style, int[] frame, Rectangle box, float scale)
+        {
+            int seam = ChargeDisplay.Band(box, 0, scale).Height;
+            int span = Math.Min((int)(38 * scale), seam);
+            for (int i = 0; i < 4; i++)
+            {
+                int empty = 0;
+                int end = Math.Min(box.Height / 2, seam + (int)(20 * scale));
+                for (int y = Math.Min((int)(18 * scale), seam / 2); y < end; y++)
+                {
+                    int row = (i < 2 ? y : box.Height - 1 - y) * box.Width;
+                    bool visible = false;
+                    for (int x = 0; x < span; x++)
+                    {
+                        int col = (i == 0 || i == 3) ? x : box.Width - 1 - x;
+                        if (((uint)frame[row + col] >> 24) >= 10)
+                        {
+                            visible = true;
+                            break;
+                        }
+                    }
+                    empty = visible ? 0 : empty + 1;
+                    if (empty > 4 * scale)
+                        throw new InvalidOperationException(style.Name + " full charge gap at corner " +
+                                                            i + " (" + box.Size + ", " + scale + "x)");
+                }
+            }
+        }
+
         static void Join(Theme style, Rectangle box, float scale, double q, bool subtle)
         {
             using (var rim = new EdgeRenderer.Perimeter())
@@ -150,8 +206,9 @@ namespace WispDesktop
                               "energy entered the protected centre");
                         if (u >= .13)
                         {
-                            Check(x > 0 && y > 0 && x + 1 < box.Width && y + 1 < box.Height,
-                                  "release still traces the outside of the screen");
+                            if (style.Design.LiftInWaves)
+                                Check(x > 0 && y > 0 && x + 1 < box.Width && y + 1 < box.Height,
+                                      "wave still traces the outside of the screen");
                             uint pixel = (uint)data[j], alpha = pixel >> 24;
                             Check((pixel & 255) <= alpha && ((pixel >> 8) & 255) <= alpha &&
                                   ((pixel >> 16) & 255) <= alpha, "invalid release opacity");
@@ -159,7 +216,11 @@ namespace WispDesktop
                         sum += (uint)data[j] >> 24;
                     }
                     if (u < 0)
+                    {
                         before = data;
+                        if (q == 1)
+                            CheckCorners(style, data, box, scale);
+                    }
                     if (u <= .13 && q > .20)
                         Check(sum > 60, "empty edge");
                     if (u == 0 && style.Id != ThemeId.Magic)
@@ -475,6 +536,8 @@ namespace WispDesktop
                         BlossomSeams();
                     if (style.Id == ThemeId.Warlord)
                         FireTravel();
+                    if (style.Id == ThemeId.Kaleidoscope || style.Id == ThemeId.Warlord || style.Id == ThemeId.Glitch)
+                        ArtistRelease(style);
                     if (style.Design.HoldLastFrame)
                         ChargeDisplay.VerifySourceFrame();
                     Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);

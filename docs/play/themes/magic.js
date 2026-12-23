@@ -110,6 +110,13 @@
     vein(mauve, .68, 13, 50, 10, 27, 51, 41, 66, 17),
     vein(gold, .67, 2, 19, 11, 2, 26, 12, 34, 3)
   ];
+  const tendrils = [
+    vein(gold, .96, 15, 17, 49, -1, 68, 27, 117, 6),
+    vein(ice, .92, 21, 11, 50, 32, 77, -4, 105, 17),
+    vein(mauve, 1, 26, 26, 38, 9, 89, 3, 132, 18),
+    vein(pearl, .78, 18, 23, 47, 15, 66, 19, 100, 5),
+    vein(gold, .66, 39, 9, 78, -9, 57, 34, 92, 16)
+  ];
   const crown = [
     vein(gold, .91, .1, 24, 13, 24, 26, 8, 54, 9),
     vein(mauve, .86, 2, 25, 31, 31, 38, 3, 92, 6),
@@ -168,7 +175,7 @@
       this.light((x + .5) / this.scale, (y + .5) / this.scale, (r - .45) / this.scale, ramp, heat / 255);
     }
 
-    scrolls(pattern, origin, direction, t, alpha) {
+    scrolls(pattern, origin, direction, t, alpha, turn = false) {
       const dpi = this.scale, r = .64 + .61 * dpi;
       for (let j = 0; j < pattern.length; j++) {
         const a = alpha * (j < 3 ? 1 : this.peak);
@@ -179,7 +186,8 @@
         for (let i = 0; i < count; ++i) {
           const f = gain * data[i * 3 + 2], d = (i - sweep) / (13 * dpi);
           const k = max(0, 1 - d * d) ** 2;
-          const x = origin + direction * data[i * 3], y = data[i * 3 + 1];
+          const x = origin + direction * data[i * 3 + (turn ? 1 : 0)], y = data[i * 3 + (turn ? 0 : 1)];
+          if (x < -4 || x > this.length + 4 || y > this.height / dpi + 4) continue;
           if (j < 2 && !(i % 2)) this.stamp(x * dpi, y * dpi, 3.7 * dpi, shadow, 26 * f);
           this.stamp(x * dpi, y * dpi, r, color, min(231, f * (92 + 89 * k) * dpi));
           if (k > 0) this.stamp(x * dpi, y * dpi, r, pearl, min(230, f * k * 189 * dpi));
@@ -187,7 +195,8 @@
         const i = floor(sweep);
         if ((j === 0 || j === 2) && i >= 0 && i + 1 < count) {
           const at = k => data[k] + (sweep - i) * (data[k + 3] - data[k]);
-          this.jewel((origin + direction * at(3 * i)) * dpi, at(3 * i + 1) * dpi, 3.2 * dpi,
+          this.jewel((origin + direction * at(3 * i + (turn ? 1 : 0))) * dpi,
+                     at(3 * i + (turn ? 0 : 1)) * dpi, 3.2 * dpi,
                      j ? ice : gold, gain * data[3 * i + 2]);
         }
       }
@@ -463,7 +472,7 @@
       }
     }
 
-    render(edge, q, phase, beat, u, light) {
+    render(edge, q, phase, beat, u, light, margin) {
       this.q = q;
       this.u = u;
       this.edge = edge;
@@ -492,6 +501,17 @@
         this.sparks(side);
       }
       if (!(edge % 2) && this.ash > .001) this.lace();
+      const joined = this.visibility * this.ash * ease((q - .56) / .31);
+      if (joined > .006) {
+        // Carry each horizontal corner's clock into the adjoining side.
+        const across = !(edge % 2);
+        for (let end = 0; end < 2; end++) {
+          const source = across ? edge : (edge + (end ? 1 : 3)) % 4;
+          const t = this.clock + (source - edge) * 1.62 + (across ? end : 1 - end) * .93;
+          const x = end ? (this.width - 1) / this.scale + margin : -margin;
+          this.scrolls(tendrils, x, end ? -1 : 1, t, joined, across);
+        }
+      }
       this.peel(edge, q, this.born, u);
       this.finish(light);
     }
@@ -504,7 +524,7 @@
     const surface = surfaces[index] || (surfaces[index] = new Silk());
     length -= margin * 2;
     surface.start(length, depth, min(dpi, 1.4), u > 0 ? ease((q - .35) / .65) : 0);
-    surface.render(edge, q, phase, beat, u, light);
+    surface.render(edge, q, phase, beat, u, light, margin);
     surface.show(c, margin, length);
   }
   const caret = {

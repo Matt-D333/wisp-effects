@@ -31,6 +31,59 @@ namespace WispDesktop
             return EdgeCanvas.Smooth((reach - edge) / 60) * (.55 + .45 * q);
         }
 
+        // Bring the wave and its reflection to a common depth on either
+        // side of the bend. Rain follows the same surface as the highlights.
+        const double Lip = 14;
+        static double Shore(EdgeCanvas c, double x, double time, double lift, double press,
+                            double join, double turn, out double under)
+        {
+            double y = Waterline(x, time, c.Energy, lift, press);
+            double f = join * (1 - EdgeCanvas.Smooth((Math.Min(x, c.Length - x) - turn) / 39));
+            double depth = .47 + .16 * Swell(x, -time);
+            y += (Lip - y) * f;
+            under = y * (depth + (.5 - depth) * f);
+            return y;
+        }
+
+        static void Bend(EdgeCanvas c, double turn, double time, double light)
+        {
+            for (int end = 0; end < 2; end++)
+            {
+                double sign = end == 0 ? 1 : -1, start = end == 0 ? 0 : c.Length;
+                for (int layer = 0; layer < 3; layer++)
+                {
+                    double depth = Lip * (1 - layer * .25);
+                    double radius = turn - depth;
+                    double x = start + sign * turn, y = depth;
+                    for (int j = 1; j <= 24; j++)
+                    {
+                        double f = Math.Min(1, j / 15.0) * Math.PI * .5;
+                        double tail = Math.Max(0, (j - 15) / 9.0);
+                        double shimmer = .5 + .5 * Math.Sin(time * 2.4 + end * 4 - j * .32);
+                        double drift = tail * (1 - tail) * (shimmer - .5) * 9;
+                        double px = start + sign * (turn - radius * Math.Sin(f) + drift);
+                        double py = turn - radius * Math.Cos(f) + tail * (c.Rim - turn);
+                        if (layer == 0)
+                        {
+                            c.Line(x, y, px, py, 8.2, Blue, .13 * light);
+                            c.Line(x, y, px, py, 1.68, Lake, .68 * light);
+                            c.Line(x, y, px, py, 1.17, Foam, (.46 + .39 * shimmer) * light);
+                            if (j == 7 || j == 19)
+                                c.Dot(px, py, 2.2, Pearl, shimmer * light);
+                        }
+                        else
+                        {
+                            if (layer == 2)
+                                c.Line(x, y, px, py, 4.1, Lake, .3 * light);
+                            c.Line(x, y, px, py, .73, Tide, (.26 + .37 * shimmer) * light);
+                        }
+                        x = px;
+                        y = py;
+                    }
+                }
+            }
+        }
+
         internal override void DrawCharge(EdgeCanvas c)
         {
             double q = c.Energy, u = c.Release, time = c.Phase + c.Side * 1.37 + u * 2.6;
@@ -46,14 +99,21 @@ namespace WispDesktop
             // Crossing currents create short, asymmetric glints on the lip.
             double step = 2.6;
             double left = -step;
-            double y0 = Waterline(left, time, q, lift, press);
-            double under = y0 * .48;
+            // On a wide display wait until the current reaches the corner.
+            double join = EdgeCanvas.Smooth((reach - c.Length * .5) / 60) *
+                          EdgeCanvas.Smooth((q - .57) / .2) * (1 - EdgeCanvas.Smooth(u / .19));
+            double turn = (c.Side & 1) == 0 ? Math.Min(37, c.Rim * .75) : 0;
+            if (turn > 0 && join > .002)
+                Bend(c, turn, time, strength * join);
+            double under;
+            double y0 = Shore(c, left, time, lift, press, join, turn, out under);
             for (double x = 0; x < c.Length + step; x += step)
             {
-                double y = Waterline(x, time, q, lift, press);
-                double depth = .47 + .16 * Swell(x, -time);
-                double y2 = depth * y;
+                double y2;
+                double y = Shore(c, x, time, lift, press, join, turn, out y2);
                 double opacity = strength * Support(x, c.Length, reach, q);
+                if (turn > 0)
+                    opacity *= 1 - join * EdgeCanvas.Smooth((turn + 1 - Math.Min(x, c.Length - x)) / 5);
                 if (opacity > .006)
                 {
                     double v = Math.Sin(x * .031 + time * 2.53 + Math.Sin(.11 * x - time * 1.68));
@@ -89,7 +149,9 @@ namespace WispDesktop
                                  EdgeCanvas.Smooth((q + .24 - size * .99) / .28);
                 if (opacity < .01)
                     continue;
-                double y = Waterline(x, time, q, lift, press);
+                if (turn > 0)
+                    opacity *= 1 - join * EdgeCanvas.Smooth((turn + 9 - Math.Min(x, c.Length - x)) / 16);
+                double y = Shore(c, x, time, lift, press, join, turn, out under);
                 double t = time * (.61 + .62 * size) + 13 * r;
                 t -= Math.Floor(t);
                 double rain = opacity * (1 - EdgeCanvas.Smooth(u / .18));

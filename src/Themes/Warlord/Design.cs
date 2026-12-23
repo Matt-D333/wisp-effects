@@ -17,6 +17,8 @@ namespace WispDesktop
             new ColourPalette.Preset("Ash", 0, 60, 0));
         internal override ColourPalette Palette { get { return swatches; } }
 
+        internal override bool LiftInWaves { get { return false; } }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Warlord, "Cinder", "Wildfire", "Feed the flame.",

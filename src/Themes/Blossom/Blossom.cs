@@ -351,6 +351,33 @@ namespace WispDesktop
             return at;
         }
 
+        // Bend the branch into the side strip. Keep the join still and let
+        // the narrow shoot, leaves and buds respond to the breeze.
+        const double Junction = 6;
+        static void Vine(EdgeCanvas c, double start, int sign, double t, double a)
+        {
+            double x = start + sign * 24, y = Height(x, t);
+            double root = y, wind = Math.Sin(.81 * t + sign * 2 + c.Side);
+            for (int i = 1; i <= 16; i++)
+            {
+                double f = i / 16.0, v = 1 - f;
+                double dx = Junction + 18 * v * v * v - 6 * f * v + (2 + wind) * Math.Sin(f * Tau);
+                double px = start + sign * dx, py = root + (c.Rim - root) * f * (.31 + .69 * f);
+                BarkLine(c, x, y, px, py, 1.24 + .19 * wind * v, a);
+                if (c.Rim > 36 && (i == 9 || i == 13))
+                {
+                    double angle = (sign > 0 ? .54 : Math.PI - .54) + .11 * wind;
+                    double tipX = px + sign * (i == 9 ? 10 : 7), tipY = py + (i == 9 ? 6 : 4);
+                    c.Line(px, py, tipX, tipY, .76, Sage, a);
+                    Blade(c, px, py, angle + sign * .58, 9.8, 1.9, .27 * sign, .7, Leaf, a);
+                    Blade(c, tipX, tipY, angle - sign, 7.5, 1.76, -.36 * sign, .44, Leaf, a);
+                    Bud(c, tipX, tipY, angle, i == 9 ? 6 : 4.3, a);
+                }
+                x = px;
+                y = py;
+            }
+        }
+
         internal static void Paint(EdgeCanvas c)
         {
             double q = c.Energy, t = c.Phase * (c.Quiet ? .28 : 1), u = c.Release;
@@ -372,11 +399,18 @@ namespace WispDesktop
                 double start = s == 0 ? 0 : c.Length;
                 double end = show * (1 - Ease((u - .218) / .394));
                 double endX = Math.Min(length + 10, fill);
+                double join = Ease((q - .38) / .32);
                 double lastX = start, lastY = Height(start, t);
+                if (vertical)
+                    lastY += join * (Junction - lastY);
+                else if (end * join > .002)
+                    Vine(c, start, sign, t, end * join);
                 for (double x = 0; x < endX && end > .002; x += 5)
                 {
                     double z = Math.Min(endX, x + 5), px = start + sign * z, py = Height(px, t);
-                    double alpha = end * (vertical ? Ease(z / 21) : 1) * Ease((endX - z) / 18);
+                    double tip = vertical ? 1 - Ease(z / 21) : 0;
+                    py += tip * join * (Junction - py);
+                    double alpha = end * (1 - tip * (1 - join)) * Ease((endX - z) / 18);
                     double width = 1.22 - (z / (length + 1)) * .75 + .21 * Math.Sin(px * .054);
                     BarkLine(c, lastX, lastY, px, py, width, alpha);
                     lastX = px;

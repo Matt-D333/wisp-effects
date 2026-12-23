@@ -249,7 +249,6 @@
       const a = visible * ease((span - abs(i * pitch)) / 14) * ease(min(x, length - x) / 11);
       if (a > .002) column(s, edge, i, x, a, heat, t, q, beat, u, light ? daylight : phosphor);
     }
-    s.peel(edge, q, t, u);
     s.present(c);
   }
 

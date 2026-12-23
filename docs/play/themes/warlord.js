@@ -269,7 +269,6 @@
     cinders(s, edge, q, charge, t, u, reach, show, blow);
     if (!side && q > .25) corners(s, t, u, show, charge, blow);
     if (u > .095) spray(s, edge, q, charge, u, reach, show);
-    s.peel(edge, q, phase, u);
     s.present(c);
   }
 

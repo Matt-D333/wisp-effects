@@ -19,7 +19,7 @@ namespace WispDesktop
         {
             get { return Math.Min(last, Width - 1); }
         }
-        internal double Scale, Length, Depth, Phase, Energy, Beat, Release, Show;
+        internal double Scale, Length, Depth, Rim, Phase, Energy, Beat, Release, Show;
         internal bool Quiet, OnDesktop;
 
         internal void Bind(int[] pixels, int dx, int dy, int origin, int w, int h, int side, double scale,
@@ -38,6 +38,9 @@ namespace WispDesktop
             Scale = scale;
             Length = w / scale;
             Depth = Height / scale;
+            // The side strips begin this far from the corner even as a
+            // release grows deeper. Use it to meet the adjoining strip.
+            Rim = rim / scale;
             Phase = phase;
             Energy = q;
             Beat = beat;
