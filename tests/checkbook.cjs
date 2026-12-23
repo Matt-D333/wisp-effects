@@ -1146,6 +1146,29 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
+        if (id === "magic" && u === 0) {
+          // Follow each strand across the join, including fractional scales.
+          const {width:cols, height:rows} = c.canvas;
+          for (const top of [true, false]) for (const left of [true, false]) {
+            let gap = 0;
+            for (let y = Math.floor(18 * rows / h); y < 82 * rows / h; y++) {
+              const row = (top ? y : rows - 1 - y) * cols;
+              let visible = false;
+              for (let x = 0; x < 38 * cols / w; x++) {
+                const col = left ? x : cols - 1 - x;
+                if (fresh[4 * (row + col) + 3] >= 10) {
+                  visible = true;
+                  break;
+                }
+              }
+              gap = visible ? 0 : gap + 1;
+              if (gap > 4 * rows / h) {
+                failures.push([id, u, "full charge corner gap", top, left]);
+                break;
+              }
+            }
+          }
+        }
         const rooted = ["glitch", "warlord", "kaleidoscope"].includes(id);
         if (id === "kaleidoscope" && u === .18) {
           // The top and bottom folds share the same geometry before rotation.

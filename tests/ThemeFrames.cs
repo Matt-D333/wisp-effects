@@ -150,6 +150,38 @@ namespace WispDesktop
             }
         }
 
+        // A missing connection can look like four disconnected bars even
+        // when Practice and the desktop agree on every pixel. Look for a
+        // clear run across the join, allowing small breaks between strokes.
+        static void CheckCorners(Theme style, int[] frame, Rectangle box, float scale)
+        {
+            int seam = ChargeDisplay.Band(box, 0, scale).Height;
+            int span = Math.Min((int)(38 * scale), seam);
+            for (int i = 0; i < 4; i++)
+            {
+                int empty = 0;
+                int end = Math.Min(box.Height / 2, seam + (int)(20 * scale));
+                for (int y = Math.Min((int)(18 * scale), seam / 2); y < end; y++)
+                {
+                    int row = (i < 2 ? y : box.Height - 1 - y) * box.Width;
+                    bool visible = false;
+                    for (int x = 0; x < span; x++)
+                    {
+                        int col = (i == 0 || i == 3) ? x : box.Width - 1 - x;
+                        if (((uint)frame[row + col] >> 24) >= 10)
+                        {
+                            visible = true;
+                            break;
+                        }
+                    }
+                    empty = visible ? 0 : empty + 1;
+                    if (empty > 4 * scale)
+                        throw new InvalidOperationException(style.Name + " full charge gap at corner " +
+                                                            i + " (" + box.Size + ", " + scale + "x)");
+                }
+            }
+        }
+
         static void Join(Theme style, Rectangle box, float scale, double q, bool subtle)
         {
             using (var rim = new EdgeRenderer.Perimeter())
@@ -184,7 +216,11 @@ namespace WispDesktop
                         sum += (uint)data[j] >> 24;
                     }
                     if (u < 0)
+                    {
                         before = data;
+                        if (q == 1)
+                            CheckCorners(style, data, box, scale);
+                    }
                     if (u <= .13 && q > .20)
                         Check(sum > 60, "empty edge");
                     if (u == 0 && style.Id != ThemeId.Magic)

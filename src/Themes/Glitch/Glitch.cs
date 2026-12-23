@@ -259,6 +259,42 @@ namespace WispDesktop
             }
         }
 
+        // Carry two narrow streams around each turn. The horizontal strip
+        // owns the corner. A short scan line inside each side picks it up.
+        static void Turn(EdgeCanvas c, double t, double light)
+        {
+            bool side = (c.Side & 1) != 0;
+            for (int end = 0; end < 2; end++)
+            {
+                double sign = end == 0 ? 1 : -1, origin = end == 0 ? 0 : c.Length;
+                for (int lane = 0; lane < 2; lane++)
+                {
+                    double x = 6 + lane * Pitch, a = light * (lane == 0 ? .82 : .57);
+                    int hue = lane == 0 ? Mint : Plasma;
+                    if (side)
+                    {
+                        c.Line(origin, x, origin + sign * 13, x, .83, hue, .46 * a);
+                        c.Dot(origin + sign * 3, x, 2.4, hue, .63 * a);
+                        continue;
+                    }
+                    double px = origin + sign * x;
+                    double start = Math.Min(18 + lane * 6, c.Rim * .45);
+                    c.Line(px, start, px, c.Rim, .76, hue, .38 * a);
+                    int n = Math.Max(1, (int)Math.Round((c.Rim - start) / Row));
+                    for (int j = 0; j < n; j++)
+                    {
+                        double y = start + (j + .5) * (c.Rim - start) / n;
+                        int seed = c.Side * 367 + end * 113 + lane * 71 + j;
+                        double wave = .5 + .5 * Math.Cos(t * 4.2 - j * .96 + lane * 3.4 + end);
+                        double lead = wave * wave * wave;
+                        c.Dot(px, y, 4.5, hue, a * (.13 + .56 * lead));
+                        Code(c, px, y, seed, lead > .78 ? Flash : hue, a * (.46 + .52 * wave),
+                             Math.Max(.94 / c.Scale, 1.04), 0);
+                    }
+                }
+            }
+        }
+
         internal static void Paint(EdgeCanvas c)
         {
             double q = c.Energy, t = c.Phase * (c.Quiet ? .28 : 1);
@@ -267,6 +303,9 @@ namespace WispDesktop
             double glow = c.Show * (1 - Ease((c.Release - .68) / .29));
             if (c.Side != 2)
                 glow *= Ease((q - .11) / .27);
+            double link = glow * Ease((span - c.Length * .5 + 12) / 34) * (1 - Ease(c.Release / .23));
+            if (link > .004)
+                Turn(c, t, link);
             int half = (int)Math.Ceiling(Math.Min(c.Length * .5, span) / Pitch);
             for (int i = -half; i <= half; i++)
             {
