@@ -204,10 +204,12 @@
     const grow = ease((q - .09) / .61), forcing = .90 + .10 * beat;
     const lift = 1 + blow * (.22 + .70 * charge);
     const height = (4 + 42 * charge * forcing) * lift * (bottom ? 1 : side ? .78 : .53);
-    const half = length * .5, reach = 14 + (half + 32) * grow, speed = 25 * (.64 + .36 * q);
+    const half = length * .5, reach = 14 + (half + 32) * grow;
+    // Charge already integrates speed. Keep the same forward travel as Windows.
+    const travel = 25 * t;
     const skew = side ? (edge === 1 ? 1 : -1) : .15;
-    const off = 256 * (edge * 53 + skew * (side ? 1.97 : 1) * speed * t) | 0;
-    const yA = 256 * (79 * edge - speed * t) | 0, yB = 256 * (130 + speed * 1.59 * t) | 0;
+    const off = 256 * (edge * 53 + skew * (side ? 1.97 : 1) * travel) | 0;
+    const yA = 256 * (79 * edge - travel) | 0, yB = 256 * (130 + travel * 1.59) | 0;
     const unitPx = 1 / s.scale, lean = 256 * unitPx * skew * (.16 + .23 * blow) | 0;
     const dx = 256 * unitPx * 1.18 | 0, dy = 256 * unitPx * (side ? .85 : .70) / lift | 0;
     const flare = blow * (.28 + .61 * q), burn = ease((q - .18) / .43) * (1 - spent);

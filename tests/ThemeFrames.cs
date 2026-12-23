@@ -61,6 +61,34 @@ namespace WispDesktop
                 throw new InvalidOperationException(Themes.Current.Name + " / " + what);
         }
 
+        // A long run can lose a fraction of a percent of energy on a
+        // slower stroke. That must not retime the previous two minutes.
+        static void FireTravel()
+        {
+            const int width = 448, depth = 62;
+            var band = new EdgeCanvas();
+            Func<double, double, int[]> draw = (phase, level) => {
+                var pixels = new int[width * depth];
+                band.Bind(pixels, 1, width, 0, width, depth, 2, 1, phase, level, .9, false, 0);
+                band.Paint(Themes.Current.Design.Vectors);
+                return pixels;
+            };
+            foreach (double phase in new[] { 38.7, 185.3, 401.2 })
+            {
+                var start = draw(phase, 1);
+                var step = draw(phase + 1.64 / 60, 1);
+                var dip = draw(phase + 1.64 / 60, .998);
+                int moved = 0, drift = 0;
+                for (int i = 8 * width; i < step.Length; i++)
+                {
+                    int a = (int)((uint)step[i] >> 24);
+                    moved += Math.Abs(a - (int)((uint)start[i] >> 24));
+                    drift += Math.Abs(a - (int)((uint)dip[i] >> 24));
+                }
+                Check(moved > 0 && drift * 4 < moved, "fire jumped when typing speed changed");
+            }
+        }
+
         static void BlossomSeams()
         {
             const int width = 759, depth = 183;
@@ -405,6 +433,8 @@ namespace WispDesktop
                     Themes.Use(style.Id);
                     if (style.Id == ThemeId.Blossom)
                         BlossomSeams();
+                    if (style.Id == ThemeId.Warlord)
+                        FireTravel();
                     if (style.Design.HoldLastFrame)
                         ChargeDisplay.VerifySourceFrame();
                     Join(style, new Rectangle(0, 0, 944, 531), 1, .085, false);

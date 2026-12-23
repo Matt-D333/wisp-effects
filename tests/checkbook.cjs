@@ -1080,6 +1080,29 @@ async function layout(browser, kind) {
 
 async function edges(browser, kind) {
   const {p, finish} = await open(browser, kind);
+  // Match ThemeFrames.FireTravel using the live brush and its own pixel scale.
+  const motion = await p.evaluate(() => {
+    const c = document.createElement("canvas").getContext("2d", {willReadFrequently:true});
+    c.canvas.width = 448;
+    c.canvas.height = 62;
+    function fire(phase, q) {
+      c.clearRect(0, 0, 448, 62);
+      Wisp.rim.band(c, "warlord", 448, 62, 2, q, phase, .9, 0, false, 1);
+      return c.getImageData(0, 8, 448, 54).data;
+    }
+    return [38.7, 185.3, 401.2].map(phase => {
+      const start = fire(phase, 1), step = fire(phase + 1.64 / 60, 1);
+      const dip = fire(phase + 1.64 / 60, .998);
+      let moved = 0, drift = 0;
+      for (let i = 3; i < step.length; i += 4) {
+        moved += Math.abs(step[i] - start[i]);
+        drift += Math.abs(step[i] - dip[i]);
+      }
+      return {phase, moved, drift};
+    });
+  });
+  for (const {phase, moved, drift} of motion)
+    assert(moved > 0 && drift * 4 < moved, "Fire jumped at " + phase + " (" + drift + " vs " + moved + ")");
   const mismatches = await p.evaluate(() => {
     const c = document.createElement("canvas").getContext("2d", {willReadFrequently : true});
     const w = 327, h = 365;

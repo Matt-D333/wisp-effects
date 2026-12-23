@@ -124,12 +124,14 @@ namespace WispDesktop
             double fire = EdgeCanvas.Smooth((q - .18) / .43);
             double half = c.Length * .5;
             double coverage = 14 + (half + 32) * grow;
-            double speed = Updraft * (.64 + .36 * q);
+            // Charge already integrates speed into phase. Multiplying the entire
+            // journey by the current charge rewinds the flames when the pace dips.
+            double travel = Updraft * t;
             double stride = 1 / c.Scale;
             int limit = Math.Min(c.Height, (int)Math.Ceiling((height * 1.47 + 7) * c.Scale));
             double skew = side ? c.Side == 1 ? 1 : -1 : .15;
-            int off = (int)(256 * (c.Side * 53 + skew * (side ? 1.97 : 1) * speed * t));
-            int yA = (int)(256 * (79 * c.Side - speed * t)), yB = (int)(256 * (130 + speed * 1.59 * t));
+            int off = (int)(256 * (c.Side * 53 + skew * (side ? 1.97 : 1) * travel));
+            int yA = (int)(256 * (79 * c.Side - travel)), yB = (int)(256 * (130 + travel * 1.59));
             int dx = (int)(256 * stride * 1.18), dy = (int)(256 * stride * (side ? .85 : .70) / lift);
             int lean = (int)(256 * stride * skew * (.16 + .23 * blow));
             double flare = blow * (.28 + .61 * q);
