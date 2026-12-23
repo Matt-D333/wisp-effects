@@ -36,202 +36,193 @@ namespace WispDesktop
                        a * heat);
         }
 
-        // Ignition runs along the baseline and curls just beyond the
-        // letter. On removal, cooler flakes rise through a ribbon of ash.
+        // A tongue of fire has a curling outer sheet and a thinner hot seam.
+        // Move folds up the sheet with age. Never reseed a frame or sample the desktop.
+        static void Lick(EdgeCanvas c, double x, double y, double width, double length,
+                         double lean, double wave, double a, bool textured = true)
+        {
+            if (a < .01 || length < .8 || width < .15)
+                return;
+            double scale = c.Scale;
+            double root = c.Height * .5 + y * scale;
+            int first = Math.Max(0, (int)(root - length * scale));
+            int last = Math.Min(c.Height, (int)(root + .52 * width * scale + 1));
+            int[] tones = Heat.Palette;
+            byte[] flow = textured ? Preheat().Result : null;
+            int shift = (int)(wave * 3900);
+            for (int j = first; j < last; j++)
+            {
+                double lift = (root - j - .5) / scale;
+                double v = EdgeCanvas.Unit(lift / length);
+                double curl = Math.Sin(7.2 * v - wave), roll = Math.Cos(13.6 * v - 1.37 * wave);
+                double drift = lean * v + width * v * (.79 * curl + .36 * roll);
+                double centre = c.Width * .5 + (x + drift) * scale;
+                double radius = width * (1 - v) * (.86 + .27 * curl + .15 * roll) + .17;
+                double foot = EdgeCanvas.Unit(1 + lift * 2 / width);
+                double heat = (1 - .63 * v) * foot;
+                double crease = .53 * Math.Sin(wave * .83 - 9.8 * v);
+                int left = Math.Max(0, (int)(centre - radius * scale - 1));
+                int right = Math.Min(c.Width, (int)(centre + radius * scale + 1));
+                for (int i = left; i < right; i++)
+                {
+                    double d = (i + .5 - centre) / (radius * scale);
+                    double ridge = Math.Max(0, 1 - 2.65 * Math.Abs(d - crease));
+                    double fuel = heat - d * d * .75 + .25 * ridge;
+                    if (flow != null)
+                    {
+                        // Both octaves travel with the flame. A hot ridge
+                        // breaks into small detached threads as it cools.
+                        int sx = (int)(d * 11200 + v * 3100), sy = (int)(v * 24800) - shift;
+                        double swirl = Sample(flow, sx, sy) * .0031
+                                     + Sample(flow, sx * 2, 2 * sy + shift / 3) * .0017 - .61;
+                        fuel += swirl * (.76 + .69 * v) - .084;
+                    }
+                    double alpha = EdgeCanvas.Unit(fuel * 2.7) * (1 - Ease((v - .78) / .22));
+                    if (alpha > 0)
+                        c.Blend(j * c.Width + i, tones[(int)(511 * EdgeCanvas.Unit(fuel))], (int)(255 * a * alpha));
+                }
+            }
+        }
+
+        // Work in units of a 22 px cell. The baseline lights first, then the
+        // flame rolls along its right edge, leaving the middle of the letter clear.
         internal static void Letter(Marks m, double x, double y, double w, double h, int salt, bool writing,
                                     double u, double a, double reach)
         {
-            double s = h / 22;
-            double rise = Ease(u / .94), lip = x + .43 * w, baseY = y + h * .407;
-            double hot = 1 - Ease((u - .23) / .6), blaze = a * hot;
-            double lean = Marks.Rand(salt + 13) - .5;
-            if (writing)
+            if (a < .01 || h <= 0)
+                return;
+            var state = m.Target.Save();
+            float s = (float)(h / 22);
+            m.Target.TranslateTransform((float)x, (float)(y + h * .405));
+            m.Target.ScaleTransform(s, s);
+            double wind = 2 * Marks.Rand(salt + 13) - 1;
+            double lip = w * .44 / s;
+            double slide = Ease((u + .025) / .24);
+            double root = writing ? lip * (2 * slide - 1) : 1.4 * wind;
+            double hot = a * (1 - Ease((u - (writing ? .36 : .08)) / (writing ? .55 : .39)));
+            double rise = 1 - (1 - u) * (1 - u);
+            double flare = Ease((u + .03) / .32);
+            double length = reach * (writing ? (20 + 3 * wind) * flare : 14 * (1 - Ease(u / .56)));
+            double lift = writing ? 3 * u : 9 * u;
+            double wave = wind * 3 + u * 9;
+            double left = writing ? -lip : -lip * (1 - slide);
+            double right = writing ? root : lip * (1 - slide);
+            m.Light(root, -3 - lift, 12, Lava, .78 * hot);
+            m.Line(left, 0, right, 0, 2.08, Rust, .79 * hot);
+            m.Line(left, -.38, right, -.38, .94, Gold, hot);
+            if (length > 1 && hot > .02)
             {
-                double end = lip - (1 - Ease(u / .3)) * w * .84;
-                m.Light(end, baseY - h * .1, h * .44, Lava, .64 * blaze);
-                m.Line(x - .39 * w, baseY + .39 * s, end, baseY + .39 * s, 1.67 * s, Rust, .82 * blaze);
-                m.Line(x - .31 * w, baseY, end, baseY, .83 * s, Gold, blaze);
-                double length = h * Ease((u + .04) / .45) * (.69 + .22 * lean) * reach;
-                double top = baseY - length;
-                double wind = (Math.Sin(6 * u + lean) + lean) * h * .19;
-                m.Bend(end - 2 * s, baseY, end + 6 * s, baseY - length * .43, end - 2.5 * s,
-                       top + .2 * length, end + wind, top, s * 1.57, Copper, blaze * .78);
-                m.Bend(end - s, baseY, end + 5 * s, baseY - length * .34, end - 1.64 * s, top + .14 * length,
-                       end + wind, top, .72 * s, Gold, blaze * .95);
-                double curl = end + wind + h * (.11 + .06 * lean) * reach;
-                m.Bend(end - 1.83 * s, baseY, curl + s, baseY - .4 * length, end + .22 * wind,
-                       top + .54 * length, curl, top + .19 * length, s * .81, Lava, .71 * blaze);
-                m.Bend(end, baseY, end + 3.2 * s, baseY - .17 * length, end + s, baseY - .41 * length,
-                       end - .18 * wind, top + .39 * length, s * .59, Ivory, .94 * blaze);
-                m.Light(end, baseY - length * .26, .24 * h, Gold, .54 * blaze);
-                Flake(m, end + .47 * s, baseY - .11 * length, -.91, s * 2.35, blaze);
+                var fire = Marks.Plate(16, 29);
+                double breadth = (writing ? 3.25 : 5.1 * (1 - u)) * reach;
+                Lick(fire, 0, -lift, breadth, length, wind * 3.1, wave, .97 * hot, false);
+                Lick(fire, -breadth * .53, -lift, breadth * .55, length * .71, -3.6, wave + 3.2, .86 * hot, false);
+                Lick(fire, breadth * .66, -lift, breadth * .45, length * .82, 3, wave + 1.86, .81 * hot, false);
+                m.Target.TranslateTransform((float)root, 0);
+                m.Project(fire);
+                m.Target.TranslateTransform((float)-root, 0);
             }
-            else
-            {
-                double lift = h * rise * reach, xx = x + 3 * lean * s;
-                m.Light(xx, baseY - lift * .84, h * .54, 0x99584B, .33 * a);
-                m.Light(xx, baseY - .25 * h, h * .39, Lava, .56 * blaze);
-                // The plume loses definition with height. Staggered wisps
-                // leave negative space where the letter just disappeared.
-                for (int i = 0; i < (reach < 1 ? 3 : 7); i++)
-                {
-                    double f = Marks.Rand(salt + i * 17 + 9), r = Marks.Rand(salt + 31 * i + 4);
-                    double v = (i + 1) / 7.0;
-                    double ax = xx + (r - .5) * (.52 * w + .77 * lift) + lift * .13 * Math.Sin(v * 5 + u * 4);
-                    double ay = baseY - .11 * h - (.23 + v * 1.39) * lift;
-                    double size = h * (.074 + .15 * u + .09 * f);
-                    double strength = a * (1 - .66 * v);
-                    m.Light(ax, ay, size * 1.38, 0x655B64, .36 * strength);
-                    m.Light(ax + size * .31, ay - size * .34, size, 0xD9D9D8, .45 * strength);
-                    if (i % 2 == 0)
-                    {
-                        double drift = size * (.59 + r);
-                        m.Bend(ax - size * .5, ay, ax + size * .45, ay - size * .31, ax + drift,
-                               ay - size * .9, ax + drift * .63, ay - size * 1.14, s * .81, 0xF5D5B4,
-                               .46 * strength);
-                    }
-                }
-            }
-            for (int i = 0; i < (reach < 1 ? 3 : writing ? 6 : 10); i++)
+            m.Light(root, -1.4 - lift, 5.5, Gold, hot);
+            m.Line(root - .94, -.6 - lift, root + .64, -1.6 - lift, 1.16, Ivory, hot);
+            if (!writing)
+                AshCurl(m, wind, u, a, reach);
+            // Eject sparks faster than the gas. The cooling fragments rise
+            // through the smoke left by Backspace and Delete.
+            int count = reach < 1 ? 3 : writing ? 7 : 11;
+            for (int i = 0; i < count; i++)
             {
                 int id = salt + i * 31;
-                double f = Marks.Rand(id + 7), b = Marks.Rand(id + 17), d = Marks.Rand(id + 3) - .5;
-                double xx =
-                    (writing ? lip : x) + (f - .5) * (w * .96 + h * rise * (writing ? .95 : 2.19)) * reach;
-                double yy = baseY - h * (.12 * b + (.31 + (writing ? .91 : 1.89) * b) * rise * reach);
-                double turn = writing ? -1.45 + d * .94 + u * .6 : -1.6 + d * 2.4 + u * (2 + 6 * d);
-                double size = s * (.69 + 1.46 * b) * (1 - .37 * u);
-                double energy = writing ? (.53 + f * .43) * hot : .11 + hot * (.23 + .91 * f);
-                if (!writing)
-                {
-                    m.Light(xx, yy, h * (.076 + .18 * u), 0xB19C92, .3 * a);
-                    if (b > .48)
-                        m.Line(xx, yy + size * .32, xx - d * size * 2, yy + size * 2.74,
-                               s * .62, Amber, a * hot * .49);
-                }
-                Flake(m, xx, yy, turn, size, a * (.44 + .55 * b), energy);
+                double f = Marks.Rand(id + 7), b = Marks.Rand(id + 17), side = f * 2 - 1;
+                double travel = Ease((u + .04 - b * .065) / .78);
+                double drift = (writing ? 9 : 17) * travel + 2;
+                double px = (writing ? root : 0) + reach * (side * drift + 2 * travel * Math.Sin(wave + i));
+                double py = -reach * (2 * b + (writing ? 11 + 20 * b : 17 + 30 * b) * (.63 * travel + .37 * rise));
+                double heat = 1 - Ease((u - .14 - f * .29) / .46);
+                double bright = a * (.69 + .31 * b);
+                double size = (.75 + 1.02 * b) * (1 - .4 * u);
+                if (i % 2 == 0)
+                    m.Line(px - 1.86 * side, py + 3.8 * b, px, py, .72, Lava, bright * heat);
+                Flake(m, px, py, -1.57 + side * (.59 + u * (writing ? 1 : 4)), size, bright, heat);
             }
+            m.Target.Restore(state);
         }
 
-        // The same seven irregular plates form a piece of clinker in Copy,
-        // move through the air in Undo and split off on cooling. Edges stay
-        // anchored to each plate as it turns.
-        static double Ring(int i)
+        // Thin sheets separate as they cool. A dark inner fold stays visible on
+        // paper while the warm, narrow rim catches the light on dark backgrounds.
+        static void AshCurl(Marks m, double wind, double u, double a, double reach)
         {
-            return .38 + i * (Marks.Tau / 7) + .119 * Math.Sin(i * Marks.Tau * 3 / 7);
-        }
-
-        static void Clinker(Marks m, double x, double y, double size, double heat, double a, double gap = 0,
-                            double yaw = 0)
-        {
-            if (a < .01 || size < .3)
+            double show = Ease(u / .23) * a;
+            if (show < .015)
                 return;
-            heat = EdgeCanvas.Unit(heat);
-            double lit = a * heat;
-            m.Light(x, y, 3.15 * size, Copper, .49 * lit * (1 - Ease(gap / .31)));
-            m.Light(x, y, size * 1.33, Gold, .74 * lit * (1 - Ease(gap / .31)));
-            for (int i = 0; i < 7; i++)
+            var smoke = Marks.Plate(21, 23);
+            double drift = u * reach;
+            for (int i = 0; i < 3; i++)
             {
-                double r = Marks.Rand(409 + 21 * i), f = Marks.Rand(974 + 43 * i);
-                double age = gap * (1.52 - .74 * r);
-                double spin = yaw + age * (f - .5) * 3.8;
-                double p = Ring(i) + spin, q = Ring(i + 1) + spin;
-                double h = size * (.84 + .22 * r);
-                double k = size * (.84 + .22 * Marks.Rand(409 + 21 * ((i + 1) % 7)));
-                double rootX = x + gap * (6 + 33 * f) * (i % 2 == 0 ? -1 : 1);
-                double rootY = y - 4 * gap * (1 - gap) * (11 + 11 * r) + gap * gap * (4 + 13 * f);
-                double ax = rootX + h * Math.Cos(p), ay = rootY + h * Math.Sin(p);
-                double bx = rootX + k * Math.Cos(q), by = rootY + k * Math.Sin(q);
-                double cx = rootX + size * .14 * Math.Cos(p + .6), cy = rootY + size * .14 * Math.Sin(p + .6);
-                double mx = ax * .72 + cx * .28, my = ay * .72 + cy * .28;
-                double dx = bx * .58 + cx * .42, dy = by * .58 + cy * .42;
-                if (gap > .01)
+                double phase = 2.1 * i + wind, lift = drift * (10 + 5 * i);
+                double length = (11 + 3.2 * i + 17 * u) * reach;
+                double spread = (3.2 + 6.7 * u) * reach;
+                for (int j = 0; j < smoke.Height; j++)
                 {
-                    double trail = gap * Ease((1 - gap) / .21);
-                    m.Bend(rootX, rootY, rootX + 8 * trail * (f - .5), rootY + (19 * gap - 9) * trail,
-                           rootX + (f - .5) * 18 * trail, rootY + 26 * gap * trail,
-                           rootX + (f - .5) * 30 * trail, rootY + 27 * gap * trail, .75, Rust,
-                           .86 * trail * a);
-                    m.Light(cx, cy, size * .91, Amber, .71 * lit * Ease(gap * 5));
+                    double v = (40 - (j + .5) / smoke.Scale - lift) / length;
+                    if (v <= 0 || v >= 1)
+                        continue;
+                    double angle = v * 6.1 - u * 6.7 + phase;
+                    double fold = Math.Sin(angle) + .26 * Math.Sin(angle * 2.8);
+                    double centre = spread * ((i - 1) * .48 + v * (.78 * fold + .69 * wind));
+                    double width = (.83 + v * 1.92 + u * 2.6) * (.78 + .37 * Math.Cos(angle * 2.1));
+                    double density = 4 * v * (1 - v) * show;
+                    double rim = .39 * Math.Cos(angle * 1.4);
+                    int x0 = Math.Max(0, (int)((21 + centre - width) * smoke.Scale));
+                    int x1 = Math.Min(smoke.Width, (int)((21 + centre + width) * smoke.Scale + 1));
+                    for (int k = x0; k < x1; k++)
+                    {
+                        double d = ((k + .5) / smoke.Scale - 21 - centre) / width;
+                        double gas = Math.Max(0, 1 - d * d);
+                        double light = Math.Max(0, 1 - 2.7 * Math.Abs(d - rim));
+                        int p = j * smoke.Width + k;
+                        smoke.Blend(p, 0x594042, (int)(113 * density * gas));
+                        smoke.Blend(p, 0xFFEBD5, (int)(128 * density * gas * (.31 + light * light)));
+                    }
                 }
-                m.Facet(ax, ay, bx, by, cx, cy, f > .56 ? Iron : Black, a);
-                m.Facet(ax, ay, mx, my, bx, by, i % 3 == 1 ? 0x85402D : 0x5F5151, .81 * a);
-                m.Facet(cx, cy, mx, my, dx, dy, i % 2 == 0 ? Rust : Copper, lit);
-                m.Line(cx, cy, ax, ay, .12 * size + .16, Lava, lit * (.59 + .41 * f));
-                m.Line(cx, cy, mx, my, .064 * size + .23, i % 3 == 0 ? Core : Gold, lit);
-                m.Line(ax, ay, ax * .56 + bx * .44, ay * .56 + by * .44, .48 + .036 * size,
-                       i % 4 == 0 ? Core : 0xC37853, .84 * a);
-                if (size > 4 && gap < .31)
-                    m.Line(dx, dy, cx * .71 + bx * .29, cy * .71 + by * .29, .48, Core, .86 * lit);
             }
-            m.Light(x, y, size * .74, Amber, lit * (1 - Ease(gap / .17)));
+            m.Target.TranslateTransform(0, -17);
+            m.Project(smoke);
+            m.Target.TranslateTransform(0, 17);
         }
 
-        // Forged visor. Fit the same metal inlay into the taskbar and HUD.
-        // The brow falls first, then the cheeks close and the eyes catch.
-        static void Visor(Marks m, double x, double y, double s, double a, double open, double lit,
-                          double sweep)
+        // A knot of flame with folding, separated tips. The smaller mark is
+        // drawn in the taskbar and HUD. Save opens the same shape into a blaze.
+        static void Hearth(Marks m, double x, double y, double s, double phase, double a)
         {
-            double top = y - s * open * 14;
-            double jaw = y + open * 4 * s;
-            double heat = lit * (1 - open);
-            m.Light(x, y, 20 * s, Lava, a * .56 * heat);
-            for (int i = -1; i <= 1; i += 2)
+            if (a < .01 || s < .04)
+                return;
+            var state = m.Target.Save();
+            m.Target.TranslateTransform((float)x, (float)y);
+            m.Target.ScaleTransform((float)s, (float)s);
+            var coal = Marks.Plate(14, 19, 3);
+            Tongue(coal, .5, 7, 9.3, 24, 2.4, phase * .45, .94 * a);
+            Lick(coal, 1, 8, 7.1, 25, -1.7, phase, a);
+            Lick(coal, -2, 8, 6.4, 19, -5, phase + 2.1, a);
+            Lick(coal, 4, 8, 5.7, 17, 3.2, phase + 4.3, a);
+            Lick(coal, .1, 8, 3.5, 12, -1, phase * 1.21, .87 * a);
+            m.Light(0, 3, 18, Lava, a * .7);
+            m.Project(coal);
+            for (int i = 0; i < 9; i++)
             {
-                double d = i * s, edge = x + 12 * d, mid = x + 7 * d;
-                double gleam = Ease(1 - Math.Abs(sweep - .5 - .26 * i) / .42);
-                int cast = i == -1 ? 0x994519 : 0x4A2920;
-                // Tall fluted beak and two backward-swept horns.
-                m.Facet(x, top - 15 * s, edge, top - 5 * s, x, top + 5 * s, Iron, a);
-                m.Facet(x, top - 15 * s, mid, top - 12 * s, edge, top - 4 * s, cast, a);
-                m.Facet(x, top - 14 * s, mid, top - 7 * s, x + 2 * d, top - 2 * s, Brass, .91 * a);
-                m.Facet(x + 1.1 * d, top - 13.1 * s, x + 3.5 * d, top - 10.2 * s, x + 2 * d, top - 3 * s,
-                        Gold, .49 * a);
-                m.Line(x + 3 * d, top - 8.2 * s, x + 4.3 * d, top - 5.2 * s, s * .58, Black, .83 * a);
-                m.Facet(x + 3 * d, top - 4 * s, x + 13 * d, top - 6 * s, x + 16 * d, top - 15 * s, Black, a);
-                m.Facet(mid, top - 6 * s, x + 12 * d, top - 8 * s, x + 16 * d, top - 15 * s, Brass, a);
-                m.Line(x + 16 * d, top - 15 * s, x + 11.6 * d, top - 6 * s, .89 * s, Gold, .84 * a);
-                m.Line(x, top - 15 * s, mid, top - 12 * s, .76 * s, Core, a * (.46 + .54 * gleam));
-                // Offset the cheek plates while the die is open.
-                double cx = x + open * 10 * d, e = cx + 12 * d;
-                m.Facet(cx, jaw - 1 * s, e, jaw - 4 * s, cx + 8 * d, jaw + 12 * s, Iron, a);
-                m.Facet(cx, jaw - 2 * s, cx + 3 * d, jaw + 15 * s, cx + 9 * d, jaw + 9 * s, Black, a);
-                m.Facet(e, jaw - 5 * s, cx + 8 * d, jaw + 12 * s, cx + 5 * d, jaw + 5 * s, cast, a);
-                m.Facet(cx + 8 * d, jaw + 12 * s, cx + 12 * d, jaw - 4 * s, cx + 10 * d, jaw + 7 * s, Brass,
-                        a);
-                m.Facet(cx + 6 * d, jaw + 4 * s, cx + 3 * d, jaw + 4 * s, cx + 3 * d, jaw + 14 * s, Brass, a);
-                m.Facet(e, jaw - 4 * s, cx + 9 * d, jaw + 6 * s, cx + 6 * d, jaw + 6 * s, Gold,
-                        .51 * a * gleam);
-                m.Line(e, jaw - 4 * s, cx + 8 * d, jaw + 12 * s, .75 * s, Gold, .76 * a);
-                m.Line(cx + 8 * d, jaw + 12 * s, cx + 4.5 * d, jaw + 8 * s, .65 * s, Amber, a);
-                m.Light(cx + 6 * d, jaw + .2 * s, s * 6, Lava, a * heat);
-                m.Facet(cx + 2 * d, jaw + 2 * s, cx + 10 * d, jaw - 2 * s, cx + 6 * d, jaw + 3 * s, Lava,
-                        a * (.57 + .43 * heat));
-                m.Line(cx + 3 * d, jaw + 2 * s, cx + 8 * d, jaw + .41 * s, 1.2 * s, Core, a * heat);
-                // Top bevel hangs over the glowing slit and throws a shadow.
-                m.Facet(x, top, x + 14 * d, top - 8 * s, edge, top - 3 * s, Brass, a);
-                m.Line(x, top + .5 * s, x + 13 * d, top - 5.8 * s, s * 2.5, Black, .84 * a);
-                m.Line(x, top, x + 13 * d, top - 6.8 * s, s * 1.65, Brass, a);
-                m.Line(x, top - .58 * s, x + 13 * d, top - 7.38 * s, s * .68, Gold, a);
-                m.Line(mid, top - 4 * s, x + 11 * d, top - 6 * s, s * 1.21, Ivory, a * gleam);
-                m.Facet(x, top - 16 * s, x + 2.56 * d, top - 1.5 * s, x, top + 11 * s,
-                        i < 0 ? 0xED892E : 0x8D3619, a);
-                if (s > .62)
-                {
-                    m.Line(cx + 8.9 * d, jaw + 3.2 * s, cx + 6 * d, jaw + 5.04 * s, .57 * s, Black, .92 * a);
-                    m.Line(cx + 7.9 * d, jaw + 5.6 * s, cx + 5.5 * d, jaw + 6.9 * s, .57 * s, Black, .91 * a);
-                    m.Line(x + 10 * d, top - 10 * s, x + 12 * d, top - 5.39 * s, .52 * s, Rust, .76 * a);
-                    for (int j = 0; j < 3; j++)
-                    {
-                        double b = 4 + j * 2.3;
-                        m.Line(x + b * d, top - (b * .52 + .02) * s, x + (b + .36) * d,
-                               top - (b * .52 + .15) * s, .69 * s, Core, .97 * a);
-                    }
-                    m.Line(cx + 5 * d, jaw + 6 * s, cx + 4.6 * d, jaw + 9.3 * s, .66 * s, Iron, a);
-                }
+                double f = Marks.Rand(139 * i + 7);
+                double side = i % 2 == 0 ? -1 : 1;
+                double rise = .5 - .5 * Math.Cos(phase + f * 5);
+                double dx = side * (3 + 4 * f + rise * 6), dy = 6 - (13 + 9 * f) * rise;
+                double glint = Math.Sin(rise * Math.PI) * a;
+                m.Line(dx, dy, dx - side * .4, dy + 1 + f, .54, Gold, glint);
+                m.Light(dx, dy, 1.83, Lava, .8 * glint);
             }
-            m.Line(x, top - 16 * s, x, top + 9 * s, .72 * s, Core, .77 * a);
-            m.Line(x, top - 8 * s, x, top - 1 * s, 1.22 * s, Ivory, a * Ease(1 - 4 * Math.Abs(sweep - .46)));
+            m.Bend(-2, 9, -13, 4, -7, -1, -11, -7, 1.06, Rust, a * .69);
+            m.Bend(-2, 9, -12, 4, -6, -1, -11, -7, .61, Gold, a);
+            m.Bend(2, 9, 7, 7, 11, 3, 10, -5, .89, Lava, a);
+            m.Bend(-1, 8, 5, 3, -3, 3, 1, -5, 1, Ivory, a);
+            Flake(m, 6, -10 - Math.Sin(phase) * 1.1, -1.11, 1.32, a);
+            Flake(m, -8, -11 + Math.Cos(phase), -2.04, .87, a);
+            m.Target.Restore(state);
         }
 
         internal static void Front(Marks m, double half, double reach, double u, double a)
@@ -252,6 +243,14 @@ namespace WispDesktop
                     m.Line(x, y, p, q, 3.54, Rust, .32 * show);
                     m.Line(x, y, p, q, .9, Copper, show);
                     m.Line(x, y - .37, p, q - .37, .58, Core, show * (.39 + .59 * f));
+                    if (i % 4 == 1)
+                    {
+                        double flame = d * (1.62 + .47 * Math.Cos(u * 7 + i));
+                        m.Light(p, q, flame * .81, Lava, .55 * show);
+                        m.Bend(p, q, p - 4 * sign, q - flame * .51, p + 4 * sign, q - flame * .66,
+                               p + sign * d, q - flame, .98, Lava, .9 * show);
+                        m.Line(p, q, p - 1.7 * sign, q - flame * .37, .62, Gold, .89 * show);
+                    }
                     if (i % 3 == 0 || f > .72)
                     {
                         double k = (p + x) * .5;
@@ -286,10 +285,23 @@ namespace WispDesktop
             }
             double span = Math.Min(b.Width * .33, s * 7.4);
             m.Line(Math.Max(x, k - span), y, Math.Min(r, k + span), y, .84 * s, Core, a);
-            Flake(m, k, y, 0, 1.24 * s, a);
+            m.Light(k, y, 6.4 * s, Lava, .67 * a);
+            Flake(m, k, y, 0, 1.45 * s, a);
             if (!front)
                 return;
-            // Put the hot metal just under the baseline, away from the
+            // Keep the travelling flare on the outside of the top edge.
+            double crest = x + r - k;
+            double step = Math.Min(span, s * 4.2);
+            for (int i = -2; i <= 2; i++)
+            {
+                double t = 1 - Math.Abs(i) * .29;
+                double px = Math.Min(r, Math.Max(x, crest + step * i));
+                double lift = s * t * (3.6 + 1.8 * Math.Sin(.17 * (k - x) / s + 2 * i));
+                m.Bend(px, h, px + 3 * s, h - lift * .4, px - 1.6 * s, h - lift * .8,
+                       px + s * sign, h - lift, 1.4 * s, Copper, t * a * .83);
+                m.Line(px, h, px + s, h - lift * .45, .84 * s, Gold, t * a);
+            }
+            // Put the hot ember just under the baseline, away from the
             // unselected character immediately beyond the final column.
             Flake(m, end + 1.12 * sign * s, y + 1.13 * s, sign < 0 ? 2.7 : .43, 1.78 * s, a);
             Flake(m, end - 3 * sign * s, y + 1.78 * s, 1.08 * sign, .86 * s, a * .95);
@@ -299,13 +311,18 @@ namespace WispDesktop
                                   double u, double a)
         {
             double t = Math.Atan2(y - oy, x - ox) - u * .71;
-            double r = s * (kind == 0 ? .93 : 1.8) * (1 - .31 * u);
+            double r = s * (kind == 0 ? 1.07 : 1.94) * (1 - .37 * u);
             double heat = 1 - Ease((u - .24) / .62);
             Flake(m, x, y, t, r, a, heat);
             if (kind > 0)
             {
                 double dx = Math.Cos(t), dy = Math.Sin(t);
-                m.Line(x, y, x - 2.71 * r * dx, y - 2.71 * r * dy, .68 * s, Copper, .57 * a * heat);
+                double tail = r * (4.2 + 1.4 * heat);
+                double wind = r * Math.Sin(6 * u + 2 * t);
+                m.Bend(x, y, x - r * dx - wind * dy, y - r * dy + wind * dx,
+                       x - tail * dx * .84, y - tail * dy * .84, x - tail * dx, y - tail * dy - wind,
+                       .98 * s, Lava, .75 * a * heat);
+                m.Line(x, y, x - 2.71 * r * dx, y - 2.71 * r * dy, .53 * s, Ivory, .81 * a * heat);
                 m.Line(x + 1.7 * r * dy, y - 1.7 * r * dx, x + 1.7 * r * dy - .74 * r * dx,
                        y - 1.7 * r * dx - .74 * r * dy, .78 * s, Gold, a * heat);
             }
@@ -323,7 +340,8 @@ namespace WispDesktop
             double width = (1.26 + .49 * ridge + .68 * heat) * s;
             double xx = p.X + .49 * kx + nx * bend, yy = p.Y + .49 * ky + ny * bend;
             double hot = a * heat;
-            m.Line(p.X, p.Y, q.X, q.Y, width * 1.87, Rust, a * .42);
+            m.Line(p.X, p.Y, q.X, q.Y, width * 2.73, Lava, .17 * hot);
+            m.Line(p.X, p.Y, q.X, q.Y, width * 1.78, Rust, a * .44);
             m.Line(p.X, p.Y, q.X, q.Y, width * .89, Copper, a * .91);
             m.Facet(p.X, p.Y, q.X, q.Y, xx + nx * s, yy + ny * s, Black, .68 * a);
             m.Line(p.X, p.Y, xx, yy, .73 * s, Gold, hot);
@@ -331,11 +349,20 @@ namespace WispDesktop
             m.Facet(xx, yy, xx - s * nx, yy - s * ny, q.X, q.Y, Gold, hot * .72);
             if (accent)
             {
-                double arc = s * (2.3 + age * 7) * (up ? 1.18 : 1);
+                double arc = s * (4.2 + age * 10) * (up ? 1.18 : 1);
+                double lean = 4.2 * Math.Sin(d * .054);
+                var state = m.Target.Save();
+                m.Target.TranslateTransform((float)xx, (float)yy);
+                m.Target.ScaleTransform((float)s, (float)s);
+                var wick = Marks.Plate(10, 16);
+                Lick(wick, 0, 0, 2.84, 8.3 + 4.7 * ridge, lean, age * 6 + d * .03, .92 * hot);
+                Lick(wick, 1, 0, 1.78, 6.4, -lean, age * 7, .74 * hot);
+                m.Project(wick);
+                m.Target.Restore(state);
                 double ax = xx + arc * Math.Sin(d * .069), ay = yy - arc;
                 m.Bend(xx, yy, xx + s, yy - 2 * s, ax - s, ay + 1.9 * s, ax, ay, .55 * s, Lava, a * .65);
                 Flake(m, ax, ay, ridge - .89, s * (1.31 + .31 * ridge), a, heat);
-                m.Light(xx, yy, 4 * s, Lava, .58 * hot);
+                m.Light(xx, yy, 7.9 * s, Lava, .73 * hot);
             }
         }
 
@@ -357,7 +384,11 @@ namespace WispDesktop
         internal static void Probe(Marks m, double x, double y, double t, double v, double s, double a)
         {
             double turn = t + .49 * Math.Sin(4.2 * v);
-            Flake(m, x, y, turn, 2.31 * s, a);
+            double dx = Math.Cos(t) * s, dy = Math.Sin(t) * s;
+            m.Bend(x + dx, y + dy, x - 3 * dx + 4 * dy, y - 3 * dy - 4 * dx,
+                   x - 5 * dx - 2 * dy, y - 5 * dy + 2 * dx, x - 9 * dx, y - 9 * dy,
+                   1.15 * s, Lava, .9 * a);
+            Flake(m, x, y, turn, 2.46 * s, a);
             Flake(m, x - Math.Sin(t) * 2.14 * s, y + Math.Cos(t) * 2.14 * s, t - .39, s, a);
         }
 
@@ -411,12 +442,12 @@ namespace WispDesktop
                 m.Bend(5 * sign, 5, 9 * sign, 11, 11 * sign, 0, 15 * sign, .86, .7, Copper, .91 * a);
                 Flake(m, sign * 8, 1, -1.25 * sign, 1.4, a);
             }
-            Visor(m, 0, 0, .57, a, 0, .91, sweep);
+            Hearth(m, 0, 2, .78, 1 + 4 * sweep, a);
         }
 
         internal static void Screen(Marks m)
         {
-            Visor(m, 20, 19, .45, .99, 0, .83, .32);
+            Hearth(m, 20, 20, .65, 4.5, 1);
             for (int sign = -1; sign <= 1; sign += 2)
             {
                 for (int i = 0; i < 8; i++)

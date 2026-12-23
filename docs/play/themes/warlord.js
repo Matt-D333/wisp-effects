@@ -20,61 +20,102 @@
       line(c, x + .28 * dx, y + .28 * dy, x + .72 * dx, y + .72 * dy, .16 + .21 * r, "#fff6d4", a * heat);
   }
 
-  // A spark runs along the baseline. On deletion it cools into ash.
-  function warlord(c, p, u, a, _rise, light) {
-    const {x, y, h, w, salt, back} = p;
-    const s = h / 22, rise = ease(u / .94), lip = x + .43 * w, base = y + h * .407;
-    const hot = 1 - ease((u - .23) / .6), blaze = a * hot, lean = rand(salt + 13) - .5;
-    if (!back) {
-      const end = lip - (1 - ease(u / .3)) * w * .84;
-      glow(c, end, base - h * .1, h * .44, "#ff5b0e", .64 * blaze);
-      line(c, x - .39 * w, base + .39 * s, end, base + .39 * s, 1.67 * s, "#9f3817", .82 * blaze);
-      line(c, x - .31 * w, base, end, base, .83 * s, "#ffb235", blaze);
-      const length = h * ease((u + .04) / .45) * (.69 + .22 * lean);
-      const top = base - length, wind = (sin(6 * u + lean) + lean) * h * .19;
-      curve(c, end - 2 * s, base, end + 6 * s, base - length * .43, end - 2.5 * s, top + length * .2,
-            end + wind, top, s * 1.57, "#d14713", blaze * .78);
-      curve(c, end - s, base, end + 5 * s, base - length * .34, end - 1.64 * s, top + length * .14,
-            end + wind, top, .72 * s, light ? "#ed7011" : "#ffb235", blaze * .95);
-      const curl = end + wind + h * (.11 + .06 * lean);
-      curve(c, end - 1.83 * s, base, curl + s, base - .4 * length, end + .22 * wind, top + .54 * length,
-            curl, top + .19 * length, s * .81, "#ff5b0e", .71 * blaze);
-      curve(c, end, base, end + 3.2 * s, base - .17 * length, end + s, base - .41 * length,
-            end - .18 * wind, top + .39 * length, s * .59, "#fff6d4", .94 * blaze);
-      glow(c, end, base - length * .26, .24 * h, "#ffb235", .54 * blaze);
-      flake(c, end + .47 * s, base - .11 * length, -.91, s * 2.35, blaze, 1, light);
-    } else {
-      const lift = h * rise, xx = x + 3 * lean * s;
-      glow(c, xx, base - lift * .84, h * .54, "#99584b", .33 * a);
-      glow(c, xx, base - .25 * h, h * .39, "#ff5b0e", .56 * blaze);
-      for (let i = 0; i < 7; i++) {
-        const f = rand(salt + i * 17 + 9), r = rand(salt + 31 * i + 4), v = (i + 1) / 7;
-        const ax = xx + (r - .5) * (.52 * w + .77 * lift) + lift * .13 * sin(v * 5 + u * 4);
-        const ay = base - .11 * h - (.23 + v * 1.39) * lift;
-        const size = h * (.074 + .15 * u + .09 * f), strength = a * (1 - .66 * v);
-        glow(c, ax, ay, size * 1.38, "#655b64", .36 * strength);
-        glow(c, ax + size * .31, ay - size * .34, size, light ? "#875441" : "#d9d9d8", .45 * strength);
-        if (i % 2 === 0) {
-          const drift = size * (.59 + r);
-          curve(c, ax - size * .5, ay, ax + size * .45, ay - size * .31, ax + drift, ay - size * .9,
-                ax + drift * .63, ay - size * 1.14, s * .81, light ? "#80432d" : "#f5d5b4", .46 * strength);
+  // The letter uses the same small transparent flame and smoke surfaces
+  // as the Windows design. Neither needs the large charge texture.
+  let flame, smoke, letterPalette;
+  function lick(s, width, length, x, y, lean, wave, a) {
+    if (a < .01 || length < .8 || width < .15) return;
+    const root = s.height * .5 + y * s.scale, start = max(0, floor(root - length * s.scale));
+    const end = min(s.height, floor(root + .52 * width * s.scale + 1));
+    for (let j = start; j < end; ++j) {
+      const lift = (root - j - .5) / s.scale, v = unit(lift / length);
+      const curl = sin(7.2 * v - wave), roll = cos(13.6 * v - 1.37 * wave);
+      const drift = lean * v + width * v * (.79 * curl + .36 * roll);
+      const centre = s.width * .5 + (x + drift) * s.scale;
+      const radius = width * (1 - v) * (.86 + .27 * curl + .15 * roll) + .17;
+      const heat = (1 - .63 * v) * unit(1 + lift * 2 / width);
+      const crease = .53 * cos(wave * .83 - 9.8 * v);
+      const left = max(0, floor(centre - radius * s.scale - 1));
+      const right = min(s.width, floor(centre + radius * s.scale + 1));
+      for (let i = left; i < right; ++i) {
+        const d = (i + .5 - centre) / (radius * s.scale);
+        const ridge = max(0, 1 - 2.65 * abs(d - crease));
+        const fuel = heat - d * d * .75 + .25 * ridge;
+        const alpha = unit(fuel * 2.7) * (1 - ease((v - .78) / .22));
+        if (alpha > 0) s.blend(j * s.width + i, letterPalette[floor(511 * unit(fuel))], 255 * a * alpha);
+      }
+    }
+  }
+
+  function ashCurl(c, wind, u, a) {
+    const show = ease(u / .23) * a;
+    if (show < .015) return;
+    const s = smoke ||= new Wisp.Surface();
+    s.start(42, 46, 2);
+    for (let i = 0; i < 3; ++i) {
+      const phase = 2.1 * i + wind, lift = u * (10 + 5 * i);
+      const length = 11 + 3.2 * i + 17 * u, spread = 3.2 + 6.7 * u;
+      for (let j = 0; j < s.height; ++j) {
+        const v = (40 - (j + .5) / s.scale - lift) / length;
+        if (v <= 0 || v >= 1) continue;
+        const angle = v * 6.1 - u * 6.7 + phase;
+        const fold = sin(angle) + .26 * sin(angle * 2.8);
+        const centre = spread * ((i - 1) * .48 + v * (.78 * fold + .69 * wind));
+        const width = (.83 + v * 1.92 + u * 2.6) * (.78 + .37 * cos(angle * 2.1));
+        const density = 4 * v * (1 - v) * show, rim = .39 * cos(angle * 1.4);
+        const x0 = max(0, floor((21 + centre - width) * s.scale));
+        const x1 = min(s.width, floor((21 + centre + width) * s.scale + 1));
+        for (let k = x0; k < x1; ++k) {
+          const d = ((k + .5) / s.scale - 21 - centre) / width;
+          const gas = max(0, 1 - d * d), lit = max(0, 1 - 2.7 * abs(d - rim)), p = j * s.width + k;
+          s.blend(p, 0x594042, 113 * density * gas);
+          s.blend(p, 0xffebd5, 128 * density * gas * (.31 + lit * lit));
         }
       }
     }
-    for (let i = 0; i < (back ? 10 : 6); i++) {
-      const id = salt + i * 31, f = rand(id + 7), b = rand(id + 17), d = rand(id + 3) - .5;
-      const xx = (back ? x : lip) + (f - .5) * (w * .96 + h * rise * (back ? 2.19 : .95));
-      const yy = base - h * (.12 * b + (.31 + (back ? 1.89 : .91) * b) * rise);
-      const turn = back ? -1.6 + d * 2.4 + u * (2 + 6 * d) : -1.45 + d * .94 + u * .6;
-      const size = s * (.69 + 1.46 * b) * (1 - .37 * u);
-      const energy = back ? .11 + hot * (.23 + .91 * f) : (.53 + f * .43) * hot;
-      if (back) {
-        glow(c, xx, yy, h * (.076 + .18 * u), "#b19c92", .3 * a);
-        if (b > .48)
-          line(c, xx, yy + size * .32, xx - d * size * 2, yy + size * 2.74, s * .62,
-               "#ff8a23", a * hot * .49);
-      }
-      flake(c, xx, yy, turn, size, a * (.44 + .55 * b), energy, light);
+    s.finish(false);
+    c.globalAlpha = 1;
+    c.drawImage(s.canvas, -21, -40, 42, 46);
+  }
+
+  function wildfire(c, p, u, a, _rise, light) {
+    const {x, y, h, w, salt, back} = p;
+    if (a < .01 || h <= 0) return;
+    const scale = h / 22, wind = 2 * rand(salt + 13) - 1, lip = w * .44 / scale;
+    c.translate(x, y + h * .405);
+    c.scale(scale, scale);
+    const slide = ease((u + .025) / .24), root = back ? 1.4 * wind : lip * (2 * slide - 1);
+    const hot = a * (1 - ease((u - (back ? .08 : .36)) / (back ? .39 : .55)));
+    const rise = 1 - (1 - u) * (1 - u), flare = ease((u + .03) / .32);
+    const length = back ? 14 * (1 - ease(u / .56)) : (20 + 3 * wind) * flare;
+    const lift = back ? 9 * u : 3 * u, wave = wind * 3 + u * 9;
+    const left = back ? -lip * (1 - slide) : -lip, right = back ? -left : root;
+    glow(c, root, -3 - lift, 12, "#ff5b0e", .78 * hot);
+    line(c, left, 0, right, 0, 2.08, "#9f3817", .79 * hot);
+    line(c, left, -.38, right, -.38, .94, "#ffb235", hot);
+    if (length > 1 && hot > .02) {
+      const s = flame ||= new Wisp.Surface(), b = back ? 5.1 * (1 - u) : 3.25;
+      if (!letterPalette) letterPalette = palette || temper();
+      s.start(32, 58, 2);
+      lick(s, b, length, 0, -lift, wind * 3.1, wave, .97 * hot);
+      lick(s, b * .55, length * .71, -b * .53, -lift, -3.6, wave + 3.2, .86 * hot);
+      lick(s, b * .45, length * .82, b * .66, -lift, 3, wave + 1.86, .81 * hot);
+      s.finish(false);
+      c.globalAlpha = 1;
+      c.drawImage(s.canvas, root - 16, -29, 32, 58);
+    }
+    glow(c, root, -1.4 - lift, 5.5, "#ffb235", hot);
+    line(c, root - .94, -.6 - lift, root + .64, -1.6 - lift, 1.16, "#fff6d4", hot);
+    if (back) ashCurl(c, wind, u, a);
+    for (let i = 0; i < (back ? 11 : 7); ++i) {
+      const id = salt + i * 31, f = rand(id + 7), b = rand(id + 17), side = f * 2 - 1;
+      const travel = ease((u + .04 - b * .065) / .78), drift = (back ? 17 : 9) * travel + 2;
+      const px = (back ? 0 : root) + side * drift + 2 * travel * sin(wave + i);
+      const py = -(2 * b + (back ? 17 + 30 * b : 11 + 20 * b) * (.63 * travel + .37 * rise));
+      const heat = 1 - ease((u - .14 - f * .29) / .46), bright = a * (.69 + .31 * b);
+      const size = (.75 + 1.02 * b) * (1 - .4 * u);
+      if (i % 2 === 0) line(c, px - 1.86 * side, py + 3.8 * b, px, py, .72, "#ff5b0e", bright * heat);
+      flake(c, px, py, -1.57 + side * (.59 + u * (back ? 4 : 1)), size, bright, heat, light);
     }
   }
 
@@ -94,6 +135,19 @@
         ((1 - s) * rand(a + n) + s * rand(b + n)) * t;
   }
 
+  function temper() {
+    const keys = [0x471f22, 0x791a0b, 0xc82a08, 0xed410b, 0xff7213, 0xffa125, 0xffd853, 0xffe896, 0xfff8ce];
+    const table = new Uint32Array(512);
+    for (let k = 0; k < 512; k++) {
+      const a = keys[k >> 6], b = keys[(k >> 6) + 1], v = k % 64;
+      for (let shift = 0; shift < 24; shift += 8) {
+        const value = (((a >> shift) & 255) * (64 - v) + ((b >> shift) & 255) * v) >> 6;
+        table[k] |= value << shift;
+      }
+    }
+    return table;
+  }
+
   function makeHeat(rows = 512) {
     if (!heat) heat = new Uint8Array(512 * 512);
     const until = min(512, heatRow + rows);
@@ -107,14 +161,8 @@
       }
     heatRow = until;
     if (until < 512) return;
-    const keys = [0x471f22, 0x791a0b, 0xc82a08, 0xed410b, 0xff7213, 0xffa125, 0xffd853, 0xffe896, 0xfff8ce];
-    palette = new Uint32Array(512);
+    palette = letterPalette || temper();
     for (let k = 0; k < 512; k++) {
-      const a = keys[k >> 6], b = keys[(k >> 6) + 1], v = k % 64;
-      for (let shift = 0; shift < 24; shift += 8) {
-        const value = (((a >> shift) & 255) * (64 - v) + ((b >> shift) & 255) * v) >> 6;
-        palette[k] |= value << shift;
-      }
       const d = k / 139;
       lens[k] = max(0, 1 - abs(d - .94) * 4.8) * .43 - max(0, 1 - abs(d - 1.17) * 3.6) * .29;
       if (k < 256) fringe[k] = .24 * max(0, 1 - abs(k / 155 - .47) * 5);
@@ -300,7 +348,7 @@
     }
   }
 
-  // Warm the 256 KiB texture a few rows at a time, only while Warlord's
+  // Warm the 256 KiB texture a few rows at a time, only while Wildfire's
   // charge page is visible. A direct jump to full power can finish it now.
   let warming = 0;
   function prepare(active) {
@@ -316,5 +364,5 @@
     warming = requestAnimationFrame(next);
   }
 
-  Wisp.themes.warlord = {ink : warlord, rim : fire, prepare};
+  Wisp.themes.warlord = {ink : wildfire, rim : fire, prepare};
 })();

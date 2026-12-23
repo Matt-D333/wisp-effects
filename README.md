@@ -21,11 +21,13 @@
 <p align="center">
   <picture>
     <source media="(max-width: 640px), (min-width: 768px) and (max-width: 919px)" srcset="docs/showcase/Themes-mobile.jpg">
-    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five browser themes. Magic glows with moonlight, Fiery Warlord scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
+    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five browser themes. Magic glows with moonlight, Wildfire scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
   </picture>
 </p>
 
 ### Get started on Windows
+
+The download is **2.1.0**. The updated Wildfire artwork and matching cursors are in development for 2.2.0.
 
 1. Right-click the ZIP in **Downloads** and choose **Extract All**.
 2. Open the **Wisp** folder. Double-click **Wisp.exe** to try all six themes, including Monsoon.
@@ -46,9 +48,11 @@ In supported editors, arrow keys leave a short, silent trail. Try Left and Ctrl+
 
 [Explore the themes](docs/THEMES.md) · [See the Windows studio](docs/showcase/Studio.png)
 
+The optional cursor ZIP includes two complete Windows sets. Open **Moonsteel.html** to preview both, then choose the pointers you want in Mouse Properties.
+
 ![Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack](docs/showcase/Moonsteel-strip.webp)
 
-[Preview the pointers](docs/showcase/Pointers.png) · [All 17 Moonsteel cursors](docs/showcase/Moonsteel.png) · [Set up or restore cursors](cursors/READ%20ME.txt)
+[Preview the pointers](docs/showcase/Pointers.png) · [Moonsteel set](docs/showcase/Moonsteel.png) · [Wildfire set](docs/showcase/Wildfire.png) · [Set up or restore cursors](cursors/READ%20ME.txt)
 
 </details>
 

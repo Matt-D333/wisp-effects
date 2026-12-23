@@ -171,6 +171,13 @@ def check(root):
             f"Verified {len(references)} portable guide references in the matching source archive."
         )
         assert not any("sha256" in key.lower() for key in z.namelist())
+    with ZipFile(folder / f"Moonsteel-{version}-cursors.zip") as pointers:
+        fire = [n for n in pointers.namelist() if n.startswith("Moonsteel/Wildfire/")]
+        assert len(fire) == 17
+        for name in fire:
+            file = name.rsplit("/", 1)[1]
+            assert "Moonsteel/" + file in pointers.namelist()
+            assert pointers.read(name) == (output / "assets/cursors" / ("Wildfire-" + file)).read_bytes()
     checksums = (folder / "SHA256SUMS.txt").read_bytes()
     for changed in [
         root / "src/App/Tray.cs",
@@ -185,6 +192,8 @@ def check(root):
         output / "assets/cursors/Arrow.ani",
         output / "assets/cursors/Kaleidoscope.cur",
         root / "cursors/pointers.py",
+        root / "cursors/wildfire.py",
+        output / "assets/cursors/Wildfire-Arrow.ani",
         root / "cursors/inspect_set.py",
         output / "assets/Spellbook.html",
         root / "tools/build.py",

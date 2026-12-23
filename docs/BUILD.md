@@ -42,7 +42,7 @@ Close the old Studio before building it again. A Windows-only change needs no br
 | `refresh-labels` | WSL with Node.js, after `art`. Regenerate the shared browser action labels and captions from the compiled Windows themes. Keep the current movies and audio. |
 | `demo` | After `art`, use WSL and FFmpeg with libx264 and AAC to render a [six-second study per theme](../spellbook/Performance.cs) at 1080p and 50 fps into `.build/tests/Wisp in motion.mp4`. Typing is simulated, charge is accelerated and the Save seal plays in slow motion. It uses the desktop effects and the Mist mix with a higher playback level for the film. No screen recording. |
 | `book` | Re-embed the checked-in media after changing the Spellbook. |
-| `cursors` | Linux. Draw the optional Moonsteel set and validate sizes, masks, animation and hotspots. |
+| `cursors` | Linux. Draw the optional Moonsteel and Wildfire sets and validate sizes, masks, animation and hotspots. |
 | `build` | Windows or WSL. Compile the tray app with warnings as errors. |
 | `test --ci` | Windows or WSL. Check theme registration, practice editing, portable settings and synthetic desktop behaviour. Check native cursor loading when present. |
 | `test` | Windows desktop or WSL. Add actual window, display, input registration and pacing checks. |

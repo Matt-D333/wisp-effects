@@ -52,7 +52,7 @@ See [the privacy guide](../PRIVACY.md) for platform limits and [the check map](.
 | A caret effect | [Caret locator](../src/Input/CaretLocator.cs), [Letter effects](../src/Effects/LetterEffects.cs) | [Synthetic edits](../tests/LetterTests.cs) |
 | Taskbar art | [Taskbar layout](../src/Desktop/TaskInlay.cs), [Artwork](../src/Drawing/TaskbarArt.cs) | [Layout checks](../tests/TaskInlayChecks.cs) |
 | GPU temperature or usage | [Metrics](../src/Desktop/Metrics.cs), [HUD](../src/Drawing/PerformanceHud.cs) | [HUD checks](../tests/MeterTests.cs) |
-| A cursor | [Moonsteel](../cursors/moonsteel.py), [themed pointers](../cursors/pointers.py) | [Binary checks](../cursors/inspect_set.py), [Windows loader](../cursors/Check-Windows.cs) |
+| A cursor | [Moonsteel](../cursors/moonsteel.py), [Wildfire](../cursors/wildfire.py), [themed pointers](../cursors/pointers.py) | [Binary checks](../cursors/inspect_set.py), [Windows loader](../cursors/Check-Windows.cs) |
 
 ## One gallery, two ways to try it
 

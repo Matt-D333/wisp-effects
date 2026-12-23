@@ -16,7 +16,7 @@ THEME_BANKS = tuple(item.key for item in catalog())
 # Optional Windows pointers have their own files and release cadence.
 POINTERS = ("Magic", "Warlord", "Glitch", "Blossom", "Kaleidoscope")
 
-CURSORS = [
+SCHEME = [
     "Arrow.ani",
     "Help.cur",
     "AppStarting.ani",
@@ -34,7 +34,11 @@ CURSORS = [
     "Hand.ani",
     "Pin.cur",
     "Person.cur",
+]
+CURSORS = [
+    *SCHEME,
     *(name + ".cur" for name in POINTERS),
+    *("Wildfire-" + name for name in SCHEME),
 ]
 
 
@@ -88,6 +92,7 @@ def source_files(root: Path):
             "docs/play/app.js",
             "cursors/moonsteel.py",
             "cursors/pointers.py",
+            "cursors/wildfire.py",
             "cursors/inspect_set.py",
         )
     ):
@@ -144,6 +149,7 @@ def receipt_paths(root, build, stage):
         return [
             root / "cursors/moonsteel.py",
             root / "cursors/pointers.py",
+            root / "cursors/wildfire.py",
             root / "cursors/inspect_set.py",
             root / "cursors/gallery.html.in",
             *(assets / "cursors" / name for name in (*CURSORS, "Moonsteel.html")),
@@ -259,7 +265,8 @@ def pack(root, build):
         if exe.read(2) != b"MZ":
             raise ValueError("Missing Windows application.")
     pointer = {
-        name: build / "assets/cursors" / name for name in (*CURSORS, "Moonsteel.html")
+        name.replace("Wildfire-", "Wildfire/", 1): build / "assets/cursors" / name
+        for name in (*CURSORS, "Moonsteel.html")
     }
     pointer.update({"READ ME.txt": source["cursors/READ ME.txt"], **legal})
     out = build / "dist"

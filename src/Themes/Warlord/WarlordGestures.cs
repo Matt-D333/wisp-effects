@@ -118,73 +118,68 @@ namespace WispDesktop
             m.Light(0, -2, 13, Amber, a * (1 - Ease((u - .1) / .53)));
         }
 
-        static void Tempered(Marks m, double u, double a)
-        {
-            double cross = Ease(u / .34), fly = Ease((u - .19) / .62);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                double turn = side * (.28 + .56 * cross + .16 * fly);
-                double dx = Math.Sin(turn), dy = -Math.Cos(turn);
-                double x = -side * (6 + 3 * cross + 6 * fly), y = -4 + 7 * cross + 6 * fly;
-                double tip = 17 + 12 * cross + 6 * fly;
-                double tx = x + tip * dx, ty = y + tip * dy;
-                double edge = a * (1 - .65 * fly), width = 2.4 - 1.28 * fly;
-                for (int j = -1; j <= 1; j += 2)
-                {
-                    double nx = -j * dy, ny = j * dx;
-                    double px = x + dx * tip * .57 + nx * width, py = y + dy * tip * .57 + ny * width;
-                    double hx = x + nx * width * .75, hy = y + ny * width * .75;
-                    m.Facet(x, y, hx, hy, px, py, Black, edge);
-                    m.Facet(x, y, px, py, tx, ty, j == side ? Brass : Iron, edge);
-                    m.Line(hx, hy, px, py, .73, j == side ? Lava : Brass, edge);
-                    m.Line(tx, ty, px, py, .62, j == side ? Ivory : Copper, edge);
-                    double gx = x + 5.6 * nx + dx * 1.58, gy = y + 5.6 * ny + dy * 1.58;
-                    m.Facet(x - dx, y - dy, x + 2 * dx, y + 2 * dy, gx, gy, Copper, edge);
-                    m.Line(x, y, gx, gy, .78, Gold, edge);
-                }
-                m.Line(x, y, tx, ty, .71, Core, edge);
-                m.Line(x, y, x - 6 * dx, y - 6 * dy, 1.64, Iron, edge);
-                m.Line(x, y, x - 5 * dx, y - 5 * dy, .71, Brass, edge);
-                Flake(m, x - 6 * dx, y - 6 * dy, turn, 1.33, edge);
-                for (int i = 0; i < 5; i++)
-                {
-                    double reach = (5 + 4 * i) * fly;
-                    double rise = (2 * Marks.Rand(i + side * 34) - 1) * 14;
-                    double px = side * reach, py = -5 + rise * fly + 4 * fly * fly;
-                    Spray(m, px, py, px * .48, py * .48 - 3, .37 * side, .81, edge * fly);
-                    Flake(m, px, py, side * Math.Atan2(rise, 13), 1.11, edge * cross);
-                }
-            }
-            m.Light(0, -4, 12, Amber, a * cross * (1 - fly));
-        }
-
+        // A burning front travels into fresh fuel, then the tips break away.
+        // All six clicks start at the same contact point. Their silhouettes
+        // separate as the fuel spreads sideways or lifts in a column.
         static void Strike(Marks m, int kind, double u, double a)
         {
-            double hit = Ease(u / .28), lift = Ease(u / .72);
-            double tail = a * (1 - Ease((u - .37) / .49));
+            double grow = Ease((u + .02) / .26);
+            double lift = Ease((u - .16) / .8);
+            double height = grow * (1 - .66 * lift);
+            double heat = a * (1 - Ease((u - .34) / .62));
+            double wave = 1.72 * kind + 9 * u;
+            double y = 1 - 12 * lift;
+            m.Light(0, y - 3, 17, Lava, heat * .68);
+            var fire = Marks.Plate(40, 45);
             switch (kind)
             {
-            case 1:
-                Tempered(m, u, a);
-                return;
-            case 2:
-                Flame(m, 0, 2 - 5 * lift, 9, 26 * hit, u * 1.77, a);
-                Clinker(m, 0, 1 - 5 * lift, 3.82, 1 - .42 * lift, tail, 0, u);
+            case 0: // Flame splitting in a gust
+                Lick(fire, 0, y, 6, 34 * height, -9, wave, heat);
+                Lick(fire, 1, y, 5, 27 * height, 6, wave + 2, heat);
+                Lick(fire, -3, y, 3.3, 19 * height, -8, wave + 4, heat);
                 break;
-            case 3:
-                Visor(m, 0, -5, .39 + .22 * hit, tail, 1 - hit, 1, u);
+            case 1: // A pair of rolling flame tips opening outwards
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    double drift = side * (4 * grow + 14 * lift);
+                    Lick(fire, drift, y + 1, 5.1, height * 23, -side * 10, wave + side, heat);
+                    Lick(fire, drift, y, 3.4, height * 18, side * 14, wave - side, heat);
+                    Spray(m, drift * 1.6, y - 5 * grow, 0, 1, -3 * side, 2, heat);
+                }
                 break;
-            case 4:
+            case 2: // Flame twisting into a short vortex
+                for (int i = 0; i < 6; i++)
+                {
+                    double angle = wave * .72 + i * Marks.Tau / 6;
+                    double r = 11 * height;
+                    Lick(fire, r * Math.Sin(angle), y + r * .73 * Math.Cos(angle), 3.68,
+                         17 * height, 12 * Math.Cos(angle), wave + i * 2, heat * .88);
+                }
+                break;
+            case 3: // A small firebrand bursting into a fan
+                for (int i = -2; i <= 2; i++)
+                    Lick(fire, i * 1.6, y, 3.48, (27 - 4.9 * Math.Abs(i)) * height,
+                         9.5 * i * grow, wave + 2.6 * i, heat);
+                break;
+            case 4: // A burning fissure following a crack
                 Fissure(m, u, a);
-                return;
-            case 5:
-                Clinker(m, 0, -3, 4.9, 1 - .52 * lift, a, lift * .54, u * .63);
+                for (int i = -3; i <= 3; i++)
+                {
+                    double x = i * (4.1 * grow + 2 * lift);
+                    Lick(fire, x, y - x * .34, 3.6, (17 + 5 * Math.Sin(i * 5)) * height,
+                         3.6, wave + i * 2, heat * .92);
+                }
                 break;
-            default:
-                Flame(m, -1, 0, 6.51, 21 * hit, u * 1.71 + 2.75, tail);
+            case 5: // A spark skimming up into a gust
+                double head = (grow - lift) * 8;
+                Lick(fire, head, y - 3, 5.8, 32 * height, 12, wave, heat);
+                Lick(fire, -head, y + 4, 5.3, 23 * height, -9, wave + 2.4, heat);
+                Spray(m, head + 7, y - 14 * height, -head - 5, y + 6, 6, 2.5, heat);
                 break;
             }
-            Sparks(m, kind, u, kind == 0 ? a : a * .68);
+            Lick(fire, 0, y, 3.3, 13 * height, 1, wave + 4, heat);
+            m.Project(fire);
+            Sparks(m, kind, u, kind == 3 ? a : a * .86);
         }
 
         static void Sparks(Marks m, int kind, double u, double a)
@@ -192,14 +187,14 @@ namespace WispDesktop
             // Impact fans out just above the click. Individual fragments
             // peel away at staggered velocities, then fall back under gravity.
             double fan = -1.53 + Math.Sin(4.15 * kind) * .82;
-            int n = 4 + kind % 2;
+            int n = 7 + kind % 2;
             for (int i = 0; i < n; i++)
             {
                 int id = kind * 79 + i * 59;
                 double f = Marks.Rand(id + 71), r = Marks.Rand(id + 81), h = Marks.Rand(id + 10);
                 double t = Math.Max(0, u - .056 * h), v = 1 - Math.Pow(1 - t, 2.44);
-                double turn = fan + (i - .5 * (n - 1)) * .67 + .42 * (r - .5);
-                double dx = Math.Cos(turn) * (10 + 16 * f), dy = Math.Sin(turn) * (12 + 16 * f);
+                double turn = fan + (i - .5 * (n - 1)) * .53 + .42 * (r - .5);
+                double dx = Math.Cos(turn) * (12 + 19 * f), dy = Math.Sin(turn) * (13 + 20 * f);
                 double x = dx * v + 1.8 * Math.Sin(fan), y = dy * v - 2 + 13 * t * t;
                 double shine = a * (.72 + .28 * h) * (1 - Ease((t - .35 - .24 * h) / .32));
                 double tail = v * (.32 + .6 * t);
@@ -229,7 +224,9 @@ namespace WispDesktop
                 double y = -56 + 132 * travel - 7 * i;
                 double heat = a * Math.Sin(t * Math.PI);
                 double reach = Math.Min(y + 96, i == 1 ? 60 : 45);
-                Tongue(plume, x, y, i == 1 ? 6.91 : 4.72, reach, (1 - i) * 8.71, t * 2 + i, heat);
+                Tongue(plume, x, y, i == 1 ? 7.6 : 5.2, reach, (1 - i) * 8.71, t * 2 + i, heat);
+                Lick(plume, x - 2, y + 1, 3.8, reach * .87, (1 - i) * 6, 9 * t + i, .94 * heat);
+                Lick(plume, x + 2, y, 2.36, reach * .73, Math.Sin(6 * t) * 4, 7 * t - i, .72 * heat);
             }
             m.Project(plume);
             for (int i = 0; i < 4; i++)
@@ -244,7 +241,7 @@ namespace WispDesktop
                 Spray(m, x, y, x + side * 4, y - (30 - 3 * i) * Math.Sin(Math.PI * t), side * 7.4, w, shine);
                 m.Bend(x, y, x + side * 9, y - 12, x - side * 12, y - 17, x - side * 2, y - 28, .62, Brass,
                        .62 * shine);
-                m.Light(x, y - 3, 6, Lava, .67 * shine);
+                m.Light(x, y - 3, 10, Lava, .73 * shine);
                 Flake(m, x, y, 1.42 + .73 * Math.Cos(i * 2 + t * 7), w + .61, shine);
             }
             for (int j = 0; j < 16; j++)
@@ -336,14 +333,14 @@ namespace WispDesktop
                 double q = (1 - .83 * apex) * (7 + 30 * r);
                 Flake(m, 3 * (f - .47) + x * .29, y * .58 + q * sign, -sign * 1.38, .71 + 1.05 * f, a * .83);
             }
-            Clinker(m, x, y, 3.68 + 1.65 * apex, .76 + .23 * apex, a, 0, 2.7 * t);
+            Hearth(m, x, y, .63 + .29 * apex, 7 * u, a);
         }
 
         static void Carry(Marks m, double u, double a)
         {
             double x = 7 + .82 * Math.Sin(4 * u), y = -7 - 1.27 * Math.Sin(3 * u);
             Flame(m, x, y, 3.4, 12.5, u * 3.18, a);
-            Clinker(m, x, y, 2.65, .85, a, 0, 2 * u);
+            Flake(m, x, y, -.6, 2.1, a);
             for (int i = 0; i < 4; i++)
             {
                 double v = (u + i * .25) % 1;
@@ -351,6 +348,29 @@ namespace WispDesktop
                 Flake(m, dx, dy, -1.45 + .46 * Math.Sin(v * 5), .5 + .45 * (1 - v),
                       a * Math.Sin(v * Math.PI));
             }
+        }
+
+        // On Save, two low waves race out under a standing flame. Hot
+        // flecks follow ballistic arcs above the tips as they fall back.
+        static void Crown(Marks m, double u, double a)
+        {
+            var fire = Marks.Plate(50, 45, 3);
+            double light = a * Ease((u + .015) / .27);
+            double phase = u * 9;
+            for (int side = -1; side <= 1; side += 2)
+                for (int i = 0; i < 7; i++)
+                {
+                    double delay = i * .053;
+                    double v = EdgeCanvas.Unit((u - delay - .15) / .52);
+                    double heat = Math.Sin(Math.PI * v);
+                    if (heat < .01)
+                        continue;
+                    double x = side * (4 + 4.5 * i + 8 * v);
+                    double reach = 10 + 18 * Marks.Rand(53 * i + 1);
+                    Lick(fire, x, 9 - i * .7 - 6 * v, 3.9, heat * reach, side * 6.4, phase + i, light * heat);
+                }
+            m.Project(fire);
+            Hearth(m, 0, 1 - 3 * u, 1.06 + .46 * Math.Sin(4 * u), phase, light);
         }
 
         static void Stamp(Marks m, double u, double a)
@@ -380,7 +400,7 @@ namespace WispDesktop
                     Spray(m, x, yy, x - vx * (1 - spread), yy - vy * (1 - spread), -.59, .94, strength * .84);
                 Flake(m, x, yy, Math.Atan2(vy, vx), .67 + 1.12 * r, strength, 1 - .72 * spread);
             }
-            Visor(m, 0, y, .89 + .078 * bounce, a, 1 - down, .63 + .37 * hit, Ease((u - .22) / .53));
+            Crown(m, u, a);
         }
 
         static void Transfer(Marks m, double u, double a, bool scatter)
@@ -389,6 +409,7 @@ namespace WispDesktop
             double flow = scatter ? 1 - Math.Pow(1 - t, 2.1) : 1 - Ease(t / .78);
             double pulse = scatter ? 1 - Ease(u / .5) : Ease((u - .32) / .32);
             double turn = (scatter ? 1 : -1) * flow * 1.37;
+            var stream = Marks.Plate(49, 55);
             for (int j = 0; j < 15; j++)
             {
                 double f = Marks.Rand(j * 319 + 12), r = Marks.Rand(j * 44 + 7);
@@ -399,6 +420,8 @@ namespace WispDesktop
                 double twist = scatter ? -.68 : .66;
                 if (j < 8)
                 {
+                    Lick(stream, x, y, (2.83 + f) * flow, 4 + 11 * r,
+                         -Math.Sin(arc) * 7, 8 * u + j, shine);
                     double reach = shift * (scatter ? .43 : 1.13);
                     double tx = reach * Math.Cos(arc + twist),
                            ty = reach * Math.Sin(arc + twist) - flow * 1.93;
@@ -414,25 +437,33 @@ namespace WispDesktop
                 }
                 Flake(m, x, y, arc + (scatter ? .7 : 2.42), .72 + 1.33 * f, shine, .42 + .57 * r);
             }
+            m.Project(stream);
+            m.Light(0, -4, 19, Lava, pulse * a * .62);
             Flame(m, 0, 0, 9 - flow * 4, 15 + 10 * pulse, u * 1.17, a * (.35 + .65 * pulse));
-            Clinker(m, 0, 0, 2.84 + 4.27 * (1 - flow), .58 + .4 * pulse, a, 0, turn * .81);
+            Hearth(m, 0, -3, .41 + .56 * (1 - flow), 8 * u, a);
         }
 
-        static void Reforge(Marks m, double u, double a)
+        // Undo draws the embers back into their source. The upward trails
+        // play in reverse and a single live flame survives the collapse.
+        static void Rekindle(Marks m, double u, double a)
         {
-            double close = Ease(u / .756);
-            double fuse = Ease((u - .47) / .26);
-            Flame(m, 0, 1, 10, 24 * close, 1.55 * u, a * close);
-            Clinker(m, 0, 1.33, 6.88, .41 + .57 * close, a, 1 - close, .17 * close);
-            for (int j = 0; j < 9; j++)
+            double flight = 1 - Ease(u / .74);
+            double hot = a * Ease(u / .31);
+            var fire = Marks.Plate(47, 48);
+            for (int j = 0; j < 13; j++)
             {
-                double f = Marks.Rand(139 * j + 53), r = Marks.Rand(419 * j + 17);
-                double x = (f - .5) * (18 + 57 * r) * (1 - close);
-                double y = -Math.Sin(close * Math.PI) * (10 + 14 * f) + (1 - close) * r * 17;
-                double bright = a * Ease(1 - fuse);
-                Flake(m, x, y, -1.44 + 3.36 * close, 1.43 - .59 * r, bright, .38 + .61 * close);
+                double f = Marks.Rand(j * 139 + 53), r = Marks.Rand(j * 419 + 17);
+                double side = (j & 1) == 0 ? -1 : 1;
+                double x = flight * side * (5 + 29 * f), y = 4 - flight * (3 + 24 * r);
+                double burn = a * (.58 + .42 * f) * Ease(flight / .34);
+                if (j % 2 == 0)
+                    Lick(fire, x, y, 3.1, 13 * flight, -side * 4, j - u * 8, burn);
+                Spray(m, x, y, x + 8 * side * flight, y - 12 * r * flight, .81, 1.62, burn);
+                Flake(m, x, y, -1.44 + 3.36 * flight, 1.7 - .59 * r, burn, 1 - .56 * flight);
             }
-            m.Light(0, 0, 13, Amber, .62 * a * Ease(1 - Math.Abs(u - .706) / .145));
+            m.Project(fire);
+            Hearth(m, 0, 0, 1.18 * (1 - flight), 9 - u * 7, hot);
+            m.Light(0, 0, 17, Gold, .79 * a * Ease(1 - Math.Abs(u - .706) / .145));
         }
 
         internal static void Gesture(Marks m, GestureKind kind, double u, double a)
@@ -457,7 +488,7 @@ namespace WispDesktop
                 Stamp(m, u, a);
                 break;
             case GestureKind.Undo:
-                Reforge(m, u, a);
+                Rekindle(m, u, a);
                 break;
             case GestureKind.Copy:
             case GestureKind.Paste:
