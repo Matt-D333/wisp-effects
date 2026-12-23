@@ -282,6 +282,19 @@ async function colours(browser, kind) {
   await choose("warlord");
   assert(!await filtered("ink"));
   await p.locator("#writing").fill("A made-up sample");
+  const quick = name => "#liveSwatches [aria-label=" + name + "]";
+  await p.locator("#writing").evaluate(el => el.setSelectionRange(2, 6));
+  await click(quick("Glacier"));
+  assert(await filtered("land") && await filtered("ink") && !await filtered("writing"));
+  assert.equal(hash(), "#write/warlord");
+  assert.deepEqual(await p.locator("#writing").evaluate(el =>
+    [el.value, el.selectionStart, el.selectionEnd, document.activeElement === el]),
+    ["A made-up sample", 2, 6, true]);
+  await p.locator(quick("Glacier")).focus();
+  await press("ArrowLeft");
+  assert(!await filtered("ink"));
+  assert.equal(await p.getAttribute(quick("Original"), "aria-pressed"), "true");
+  assert.equal(await p.locator("#liveSwatches [tabindex='0']").count(), 1);
   await click("#live .colours");
   assert.deepEqual(await mix(), [0, 60, 100]);
   await click("#colourMotion");
@@ -322,6 +335,10 @@ async function colours(browser, kind) {
   await p.waitForFunction(() => paint("rim"));
   const charge = await temperature(p, "#rim");
   assert(charge.cool > charge.warm && charge.cool > 400);
+  await click(quick("Original"));
+  assert.equal(hash(), "#charge/warlord?colours=0-60-100");
+  assert(await p.isEnabled("#cast") && !await filtered("rim"));
+  await click(quick("Glacier"));
   await choose("magic");
   assert.equal(hash(), "#charge/magic");
   assert(!await filtered("ink") && !await filtered("rim"));
@@ -342,6 +359,9 @@ async function colours(browser, kind) {
   await click("#play");
   await ready();
   assert(await filtered("frame"));
+  await click("#bookSwatches [aria-label=Orchid]");
+  assert.equal(hash(), "#book/warlord/starfall?colours=257-316-100");
+  await click("#bookSwatches [aria-label=Glacier]");
   await click("#book .colours");
   await pick("Original");
   await click("#dismissColours");
@@ -1025,6 +1045,9 @@ async function layout(browser, kind) {
                  "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice,footer,footer a")) {
           if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) bad.push(el.id || el.nodeName);
         }
+        const label = document.querySelector("section:not([hidden]) .colours span");
+        if (!label?.offsetWidth || label.getBoundingClientRect().right > innerWidth)
+          bad.push("missing Colours label");
         const field = document.getElementById("writing");
         if (field.clientWidth && (field.clientWidth < 200 || field.clientHeight < 100))
           bad.push("tiny field");
