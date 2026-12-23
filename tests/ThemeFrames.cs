@@ -284,6 +284,43 @@ namespace WispDesktop
             }
         }
 
+        // Reproduce a switch between selecting the renderer and drawing. No race or sleep.
+        static int[] PendingFrame(ThemeDesign design)
+        {
+            using (var image = new Bitmap(300, 180, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(image))
+            using (var field = new Field())
+            {
+                GestureClips.Paint(g, GestureKind.Save, .34, 82, 90, 1, design: design);
+                field.Stroke(new Point(156, 80), new Point(204, 81), 1, 1, .016, false);
+                field.Click(new Point(224, 85), 1, 1, false, false);
+                field.Paint(g, 1.062, design);
+                return Read(image);
+            }
+        }
+
+        static void ThemeSwitchDuringFrame()
+        {
+            var saved = Themes.Current.Id;
+            try
+            {
+                foreach (var first in new[] { ThemeId.Magic, ThemeId.Kaleidoscope })
+                {
+                    Themes.Use(first);
+                    var captured = Themes.Current.Design;
+                    var before = PendingFrame(captured);
+                    Themes.Use(first == ThemeId.Magic ? ThemeId.Kaleidoscope : ThemeId.Magic);
+                    Check(before.Any(p => p != 0) && !before.SequenceEqual(PendingFrame(Themes.Current.Design)),
+                          "theme switch needs two distinct visible frames");
+                    Check(before.SequenceEqual(PendingFrame(captured)), "theme switch changed an in-flight gesture");
+                }
+            }
+            finally
+            {
+                Themes.Use(saved);
+            }
+        }
+
         static void InspectCues(Theme style)
         {
             if (style.Id == ThemeId.Magic)
@@ -428,6 +465,7 @@ namespace WispDesktop
         {
             try
             {
+                ThemeSwitchDuringFrame();
                 foreach (var style in Themes.All)
                 {
                     Themes.Use(style.Id);

@@ -96,9 +96,8 @@ namespace WispDesktop
 
         ColourMap lastTint;
 
-        internal Bitmap Spark(int kind, float s, float progress)
+        internal Bitmap Spark(int kind, float s, float progress, ColourMap tint)
         {
-            var tint = Themes.Current.Design.Tint;
             if (lastTint != tint)
             {
                 ClearSparks();
@@ -139,12 +138,12 @@ namespace WispDesktop
         internal const double ClickLife = .32;
 
         internal static void DrawClick(Graphics g, float x, float y, float s, float t, bool subtle, int spell,
-                                  float opacity = 1)
+                                  float opacity = 1, ThemeDesign design = null)
         {
             if (t < 0 || t >= 1)
                 return;
             GestureClips.Paint(g, (GestureKind)((int)GestureKind.Click1 + spell), t, x, y, s * (subtle ? .76f : 1),
-                        opacity * (subtle ? .62f : 1));
+                        opacity * (subtle ? .62f : 1), design: design);
         }
 
         public void Dispose() { ClearSparks(); }
