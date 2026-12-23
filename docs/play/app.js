@@ -723,12 +723,13 @@
     }
     if (!focused) return;
     const bar = $("practice");
-    const room = Math.max(152, Math.floor(view.height - bar.offsetHeight - 16));
+    const pinned = document.querySelector("header.online .project-bar")?.offsetHeight || 0;
+    const room = Math.max(152, Math.floor(view.height - bar.offsetHeight - pinned - 16));
     stage.classList.add("compact");
     stage.style.setProperty("--editor-room", room + "px");
     const top = stage.getBoundingClientRect().top - view.offsetTop;
-    if (top < 0 || bar.getBoundingClientRect().bottom > view.offsetTop + view.height)
-      window.scrollBy(0, top - 8);
+    if (top < pinned || bar.getBoundingClientRect().bottom > view.offsetTop + view.height)
+      window.scrollBy(0, top - pinned - 8);
   }
   if (window.visualViewport) {
     visualViewport.addEventListener("resize", fitWritingSpace);

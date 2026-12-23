@@ -104,7 +104,10 @@ def inline(page):
     page = page.replace('<link rel="stylesheet" href="play/style.css">',
                         "<style>\n" + (SITE / "style.css").read_text(encoding="utf-8") + "</style>")
     page = re.sub(r'  <meta (?:property="og:|name="twitter:)[^\n]+\n', "", page)
-    page = re.sub(r'    <a id="(?:windows|support)" [^\n]*</a>\n', "", page)
+    # Only the hosted page links to the Windows download and the project.
+    page = page.replace('<header class="online">', '<header>')
+    page = re.sub(r'        <div class="project-links" [^\n]+>\n(?:          <a [^\n]*</a>\n){2}        </div>\n', "", page)
+    page = re.sub(r'    <a id="support" [^\n]*</a>\n', "", page)
     page = page.replace("img-src 'self' data:", "img-src data:").replace("media-src 'self' data: blob:", "media-src data:")
     def image(match):
         binary = (SITE / match[1]).read_bytes()

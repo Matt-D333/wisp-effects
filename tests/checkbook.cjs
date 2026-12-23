@@ -171,6 +171,14 @@ async function links(browser, kind) {
   const entry = p.url();
   const card = p.locator('meta[property="og:image"]');
   if (kind === "source") {
+    const project = "https://github.com/Matt-D333/wisp-effects";
+    const links = await p.locator("header .project-links a").evaluateAll(items =>
+      items.map(a => [a.id, a.href, a.target, a.rel]));
+    const asset = links.find(([id]) => id === "windows")?.[1];
+    assert(asset?.startsWith(project + "/releases/download/"));
+    assert.match(asset.slice(project.length), /^\/releases\/download\/v(\d+\.\d+\.\d+)\/Wisp-\1-win-x64\.zip$/);
+    assert.deepEqual(links, [["github", project, "_blank", "noopener noreferrer"],
+                             ["windows", asset, "_blank", "noopener noreferrer"]]);
     const url = new URL(await card.getAttribute("content"));
     assert.equal(url.href, "https://matt-d333.github.io/wisp-effects/showcase/Wisp-card.jpg");
     assert(fs.existsSync(path.join(root, "docs/showcase/Wisp-card.jpg")));
@@ -604,7 +612,7 @@ async function writing(browser, kind) {
   assert.equal(await p.getAttribute("[data-mix=mist]", "aria-pressed"), "true");
   assert(!await p.isChecked("#pointerAudio") && !await p.isChecked("#shortcutAudio"));
   assert.match(await p.textContent(".credit"), /@Matt-D333/);
-  for (const link of ["#windows", "#support"])
+  for (const link of ["#windows", "#github", "#support"])
     assert.equal(await p.locator(link).count(), kind === "portable" ? 0 : 1);
   assert(!traffic.some(x => x.includes("media/")));
   assert.equal(await p.evaluate(() => audioCheck.decoded.length), 0);
@@ -1032,8 +1040,8 @@ async function controls(browser, kind) {
 async function layout(browser, kind) {
   const {p, finish} = await open(browser, kind, {viewport : {width : 390, height : 844}, hasTouch : true});
   const widths = [
-    300, 320, 344, 360, 375, 390, 414,  420,  480,  540,  639, 660,
-    661, 740, 790, 791, 820, 912, 1000, 1001, 1280, 1440, 1920
+    300, 320, 344, 355, 356, 360, 375, 390, 414, 420, 455, 456, 480, 540, 541, 639,
+    640, 641, 660, 661, 740, 790, 791, 820, 912, 1000, 1001, 1024, 1100, 1101, 1140, 1141, 1240, 1241, 1280, 1440, 1920
   ];
   for (const mode of ["write", "charge", "book"]) {
     await p.locator("nav [data-page=" + mode + "]").tap();
@@ -1042,9 +1050,26 @@ async function layout(browser, kind) {
       const result = await p.evaluate(() => {
         const bad = [];
         for (const el of document.querySelectorAll(
-                 "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice,footer,footer a")) {
-          if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) bad.push(el.id || el.nodeName);
+                 "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice,footer,footer a,.play-bar,.project-bar,.project-links")) {
+          if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) bad.push(el.id || el.className || el.nodeName);
         }
+        const links = document.querySelectorAll(".project-links a");
+        if (links.length) {
+          // Exercise the pinned links even far down the replay gallery.
+          window.scrollTo(0, document.documentElement.scrollHeight);
+          const label = document.querySelector("nav [data-page=charge] > span");
+          if (label.getBoundingClientRect().height > 26) bad.push("wrapped mode label");
+          if (document.querySelector("#sound span").getBoundingClientRect().height > 25)
+            bad.push("wrapped sound label");
+        }
+        for (const link of links) {
+          const b = link.getBoundingClientRect();
+          if (b.width < 40 || b.height < 35 || b.left < 0 || b.right > innerWidth ||
+              b.top < 0 || b.bottom > innerHeight ||
+              document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest("a") !== link)
+            bad.push(link.id + " unreachable");
+        }
+        if (links.length) window.scrollTo(0, 0);
         const label = document.querySelector("section:not([hidden]) .colours span");
         if (!label?.offsetWidth || label.getBoundingClientRect().right > innerWidth)
           bad.push("missing Colours label");
@@ -1080,7 +1105,8 @@ async function layout(browser, kind) {
   const fits = await p.evaluate(() => {
     const input = document.querySelector("#writing").getBoundingClientRect();
     const release = document.querySelector("#cast").getBoundingClientRect();
-    return input.y >= 0 && input.height >= 100 && release.bottom <= innerHeight;
+    const top = document.querySelector("header.online .project-bar")?.getBoundingClientRect().bottom || 0;
+    return input.y >= top && input.height >= 100 && release.bottom <= innerHeight;
   });
   assert(fits, "The typing box and release must fit a simulated short viewport");
   assert.equal(await p.inputValue("#writing"), "Small stage");

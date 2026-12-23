@@ -20,7 +20,7 @@ The app has no account, network client, analytics, crash uploader or automatic u
 
 ## Practice and replays
 
-The browser demo displays what you type in its text box. The hosted page loads artwork, replay clips and optional sounds from the site. The part of the address after the `#` identifies the view, theme and replay. In any theme, **Add colours to the link** also puts three numbers there. Anyone with that link can see the mix. The names you enter under **My palettes** stay in the current page until you leave or reload. Wisp keeps those names, your writing and your sound choices out of the address.
+The browser demo displays what you type in its text box. The hosted page loads artwork, replay clips and optional sounds from the site. Its GitHub and Windows download links open GitHub when you choose them. The offline Spellbook omits those links. The part of the address after the `#` identifies the view, theme and replay. In any theme, **Add colours to the link** also puts three numbers there. Anyone with that link can see the mix. The names you enter under **My palettes** stay in the current page until you leave or reload. Wisp keeps those names, your writing and your sound choices out of the address.
 
 For a fully offline session, open the included Spellbook.html. It briefly lays out the text to locate edits, the caret and selected lines. The effects use positions and sizes. Wisp doesn’t store or transmit the text. **Clear** empties the box. **Escape** stops the effects and leaves your words in place. Use made-up examples. Your browser and keyboard may have their own history or suggestion features.
 

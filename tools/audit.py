@@ -60,6 +60,17 @@ def check():
     problems = []
     creator = "mattd333"
     support = f"https://ko-fi.com/{creator}"
+    project = "https://github.com/Matt-D333/wisp-effects"
+    # Only allow the public Windows asset linked by the project page.
+    # The demo can be ahead of the download while a draft is tested.
+    release = re.findall(
+        re.escape(project) + r'/releases/download/v(\d+\.\d+\.\d+)/Wisp-\1-win-x64\.zip"',
+        sources["README.md"].read_text(encoding="utf-8"),
+    )
+    if len(release) != 1:
+        problems.append("README.md: expected one Windows download with a matching version and tag")
+    version = release[0] if release else ""
+    download = f"{project}/releases/download/v{version}/Wisp-{version}-win-x64.zip"
     funding = sources.get(".github/FUNDING.yml")
     if not funding or funding.read_text(encoding="utf-8").strip() != f"ko_fi: {creator}":
         problems.append("GitHub sponsorship must point to the same creator as the demo")
@@ -123,7 +134,8 @@ def check():
         if name.endswith((".html", ".html.in")):
             if name == "docs/index.html":
                 for label, url in (
-                    ("windows", "https://github.com/Matt-D333/wisp-effects/releases"),
+                    ("windows", download),
+                    ("github", project),
                     ("support", support),
                 ):
                     link = f'<a id="{label}" href="{url}" target="_blank" rel="noopener noreferrer">'
