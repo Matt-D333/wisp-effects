@@ -183,7 +183,14 @@ async function links(browser, kind) {
     assert.equal(url.href, "https://matt-d333.github.io/wisp-effects/showcase/Wisp-card.jpg");
     assert(fs.existsSync(path.join(root, "docs/showcase/Wisp-card.jpg")));
     assert(!traffic.includes("showcase/Wisp-card.jpg"), "The writing screen loaded a link preview");
+    const announcement = p.locator(".yuletide");
+    assert(await announcement.isVisible());
+    assert.match(await announcement.innerText(), /windows/i);
+    assert.equal(await announcement.locator("a, button").count(), 0);
+    assert.equal(await p.locator("#themes button").count(), themes.length);
   } else {
+    assert(await p.locator(".yuletide").isHidden());
+    assert(!traffic.includes("showcase/Yuletide-card.jpg"));
     assert.equal(await card.count(), 0);
   }
   const historySize = await p.evaluate(() => history.length);
@@ -196,6 +203,7 @@ async function links(browser, kind) {
   await address("write/blossom");
   await mode("charge");
   await address("charge/blossom");
+  assert(await p.locator(".yuletide").isHidden());
   await mode("book");
   await address("book/blossom/letters");
   await click("#tryLive");

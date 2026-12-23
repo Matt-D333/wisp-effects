@@ -15,6 +15,12 @@
 </p>
 
 <p align="center">
+  <picture>
+    <img src="docs/showcase/Yuletide.jpg" alt="Yuletide is here! New Christmas theme on Windows." width="100%">
+  </picture>
+</p>
+
+<p align="center">
   Type a line, then hold <kbd>Backspace</kbd> to turn it into stardust.
 </p>
 

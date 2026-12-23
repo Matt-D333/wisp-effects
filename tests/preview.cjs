@@ -18,7 +18,10 @@ const local = (p) => pathToFileURL(p).href;
     executablePath: process.env.WISP_CHROMIUM || undefined,
   });
   try {
-    const p = await browser.newPage({ viewport: { width: 1500, height: 504 }, reducedMotion: "reduce" });
+    const p = await browser.newPage({
+      viewport: { width: 1500, height: 504 }, reducedMotion: "reduce",
+      deviceScaleFactor: process.argv.includes("--yuletide") ? 3 : 1,
+    });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     await p.route("**/*", (r) => {
@@ -26,6 +29,20 @@ const local = (p) => pathToFileURL(p).href;
       errors.push("External request");
       return r.abort();
     });
+    if (process.argv.includes("--yuletide")) {
+      // Capture the hosted announcement at print size for the static README.
+      await p.setViewportSize({width: 560, height: 770});
+      await p.goto(local(path.join(root, "docs", "index.html")));
+      await p.addStyleTag({content:
+        ".online + main .yuletide {border-radius:0;padding:.7rem 0}" +
+        ".yuletide > span {font-size:.75rem;letter-spacing:.09em}" +
+        ".yuletide strong {font-size:2rem}"});
+      await p.locator(".yuletide").screenshot({
+        path: path.join(root, "docs", "showcase", "Yuletide.jpg"), quality: 96
+      });
+      assert.deepEqual(errors, []);
+      return;
+    }
     if (process.argv.includes("--colours")) {
       // The README uses the same still, filter and preset names as the live mixer.
       await p.goto(local(path.join(root, "docs", "index.html")) + "#write/warlord");

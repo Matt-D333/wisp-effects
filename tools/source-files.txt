@@ -229,6 +229,8 @@ docs/showcase/Wildfire.png
 docs/showcase/Wisp-card.jpg
 docs/showcase/Wisp-motion.webp
 docs/showcase/Wisp.png
+docs/showcase/Yuletide-card.jpg
+docs/showcase/Yuletide.jpg
 docs/showcase/blossom.png
 docs/showcase/glitch.png
 docs/showcase/kaleidoscope.png
