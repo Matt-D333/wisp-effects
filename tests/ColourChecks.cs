@@ -93,6 +93,29 @@ namespace WispDesktop
             }
         }
 
+        static void FirstPalette(Theme fire, ColourRecipe trial, string path)
+        {
+            Themes.Use(ThemeId.Magic);
+            using (var studio = new Studio())
+            {
+                studio.Pick(fire.Id);
+                studio.Options.SetColours(fire, trial);
+                ColourCheck(!studio.Accept(path, DialogResult.Cancel) && !File.Exists(path),
+                            "unconfirmed welcome saved a draft");
+                ColourCheck(studio.Accept(path, DialogResult.OK), "welcome refused confirmed palette");
+            }
+            // Drop all in-memory state before reading back what Start Wisp saved.
+            Themes.Use(ThemeId.Magic);
+            fire.SetColours(ColourRecipe.Original);
+            using (var app = OfflineTray(path))
+            {
+                ColourCheck(Themes.Current == fire && fire.Design.Colours.Matches(trial) &&
+                            !app.options.Enabled, "first launch lost colours or enabled audio");
+                app.options.SetColours(fire, ColourRecipe.Original);
+                ColourCheck(!File.ReadAllText(path).Contains("Colour."), "Original left a stale mix");
+            }
+        }
+
         internal static void VerifyColours(string folder)
         {
             var before = Themes.Current;
@@ -127,6 +150,8 @@ namespace WispDesktop
                     ColourCheck(fire.Design.Colours.Matches(ColourRecipe.Original), "editing affected the desktop");
                     ((Button)page.CancelButton).PerformClick();
                 }
+
+                FirstPalette(fire, trial, source);
 
                 // Start with the previous public format and deliberately disabled navigation.
                 Welcome.Write(source, new[] { "Theme=Warlord", "Silent text navigation=0", "Intensity=2",
@@ -174,7 +199,7 @@ namespace WispDesktop
                     ColourCheck(initial.Matches(fire.Design.Colours) && app.focusRules.Rule("other") == 1,
                                 "invalid palette disturbed other settings");
                 ColourFrames(fire, folder);
-                Console.WriteLine("Wildfire: 13 scenes recoloured and reset, slider preview, cancellation, old and copied profiles passed");
+                Console.WriteLine("Wildfire: 13 scenes recoloured and reset, slider preview, cancellation, first, old and copied profiles passed");
             }
             finally
             {
