@@ -359,7 +359,9 @@ namespace WispDesktop
                 {
                     var state = g.Save();
                     g.SetClip(frame);
-                    artist.DrawChargeBand(band, g, ClientRectangle, 2, unit * 1.12f, time, 1, .7, false, 0);
+                    // Keep the crest below the palette name on short work areas.
+                    float scale = Math.Min(unit * 1.12f, Height / 103f);
+                    artist.DrawChargeBand(band, g, ClientRectangle, 2, scale, time, 1, .7, false, 0);
                     var box = new Rectangle(0, 0, Width, (int)(Height * .59));
                     TextRenderer.DrawText(g, Text, display, box, StudioArt.Text,
                         TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
