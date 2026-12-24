@@ -1,9 +1,14 @@
 # What’s next
 
+## In the [2.2.2 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.2)
+
+- Already using 2.2.1? You can keep it. This release changes the version number for the Microsoft Store submission. The effects, settings and cursors are unchanged.
+- We submitted Wisp Effects 2.2.2.0 for [Store certification](STORE.md). We plan to test installation, saved settings and removal with a private group before a wider release.
+- The Store upload and portable ZIP contain identical copies of `Wisp.exe`. Each edition keeps its own preferences and asks separately before enabling desktop effects.
+
 ## In the [2.2.1 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.1)
 
 - The taskbar artwork stays in place during brief switches between apps. Typing effects and sound still stop when you leave an app.
-- The [Store package](STORE.md) uses the same executable as the portable ZIP. Each copy keeps its own settings and asks separately before enabling desktop effects. Store testing and certification are still ahead.
 
 ## In the 2.2.0 preview
 
