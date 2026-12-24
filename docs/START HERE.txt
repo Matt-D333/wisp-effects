@@ -1,4 +1,4 @@
-WISP   ·   2.2.1 preview   ·   Windows 11 x64   ·   @Matt-D333
+WISP   ·   2.2.2 preview   ·   Windows 11 x64   ·   @Matt-D333
 
 Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
