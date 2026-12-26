@@ -97,8 +97,10 @@
     c.save();
     c.translate(.5, .5);
     c.lineCap = "round";
-    const a = theme === "magic" ? power : power * ease((t + .075) / .18) * (1 - ease((t - .17) / .83));
-    Wisp.themes[theme].ink(c, p, t, a, ease(t), light);
+    const artist = Wisp.themes[theme];
+    const a = theme === "magic" || artist.ownFade ? power :
+        power * ease((t + .075) / .18) * (1 - ease((t - .17) / .83));
+    artist.ink(c, p, t, a, ease(t), light);
     c.restore();
   }
   Wisp.themes = Object.create(null);

@@ -1189,7 +1189,7 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
-        if (id === "magic" && u === 0) {
+        if (["magic", "blossom"].includes(id) && u === 0) {
           // Follow each strand across the join, including fractional scales.
           const {width:cols, height:rows} = c.canvas;
           for (const top of [true, false]) for (const left of [true, false]) {
@@ -1212,7 +1212,7 @@ async function edges(browser, kind) {
             }
           }
         }
-        const rooted = ["glitch", "warlord", "kaleidoscope"].includes(id);
+        const rooted = ["glitch", "warlord", "kaleidoscope", "blossom"].includes(id);
         if (id === "kaleidoscope" && u === .18) {
           // The top and bottom folds share the same geometry before rotation.
           const side = edge => {
@@ -1224,7 +1224,7 @@ async function edges(browser, kind) {
           if (!top.some(x => x) || top.some((x, i) => x !== bottom[i]))
             failures.push([id, u, "prism folds lost symmetry"]);
         } else if (rooted && u === .18) {
-          // Parallel glyphs and flame fronts stay anchored to the edge.
+          // Glyphs, flame fronts and branches stay anchored to the edge.
           if (!fresh.subarray(0, 4 * c.canvas.width).some((v, i) => i % 4 === 3 && v > 8))
             failures.push([id, u, "lost the original edge"]);
         }

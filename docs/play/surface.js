@@ -199,6 +199,25 @@
     return s;
   }
 
+  // Letter effects use a 22-unit cell in both renderers. A taller tile
+  // above a deletion gives airborne droplets and petals room to settle.
+  // Reuse one tile per action so fast alternation never resizes a canvas.
+  function letterTile(half, top, eraseHalf, paint) {
+    let writing, erasing;
+    return function(c, p, u, a, _rise, light) {
+      const scale = p.h / 22;
+      if (scale <= 0 || a < .004) return;
+      const s = p.back ? (erasing ||= new Surface()) : (writing ||= new Surface());
+      const x = p.back ? eraseHalf : half, y = p.back ? 43 : top, extra = p.back ? 16 : 0;
+      s.start(x * 2, y * 2, min(4, max(2, ceil(scale))));
+      paint(s, x, y + extra, p.w / scale, p.salt, !p.back, u, a, light);
+      c.translate(p.x - x * scale, p.y - (y + extra) * scale);
+      c.scale(scale, scale);
+      s.present(c);
+    };
+  }
+
+  Wisp.letterTile = letterTile;
   Wisp.Surface = Surface;
   Wisp.strip = strip;
 })();
