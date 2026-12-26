@@ -112,12 +112,14 @@ namespace WispDesktop
             using (var practice = new Headless(true))
             {
                 string path = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".preferences");
+                Require(practice.Text == "Wisp    ·    Theme practice", "practice labelled as a release");
                 Require(practice.Controls["Desktop"].Text == "Done" && !practice.Options.Enabled &&
                         !practice.Stage.AudioStarted && !practice.Accept(path, DialogResult.OK) &&
                         !File.Exists(path) && practice.TakeLease() == null, "practice can start or save");
             }
             using (var studio = new Headless())
             {
+                Require(studio.Text.Contains(Installation.Current.Label), "missing edition on first launch");
                 studio.StartPosition = FormStartPosition.Manual;
                 studio.ShowInTaskbar = false;
                 studio.Location = new Point(-16500, -16500);
