@@ -704,7 +704,7 @@ window.Wisp = { catalog: {
         "name": "Pointer trail",
         "caption": "Pollen trail",
         "trigger": "Move the mouse",
-        "note": "Leaves settle behind you. The flower panel shows example readings.",
+        "note": "Petals and fine gold pollen drift behind you. The panel shows sample readings.",
         "width": 476,
         "height": 384
       },
@@ -726,7 +726,7 @@ window.Wisp = { catalog: {
         "name": "Drag trail",
         "caption": "Leaf trail",
         "trigger": "Hold and move",
-        "note": "Tender leaves open on the winding tip of your trail.",
+        "note": "Drag to grow a flowering vine along the path of the pointer.",
         "width": 568,
         "height": 308
       },
@@ -738,8 +738,8 @@ window.Wisp = { catalog: {
         "caption": "Petal drift",
         "trigger": "Wheel or two fingers",
         "note": "A breeze carries petals in the direction you scroll. Trackpad support varies.",
-        "width": 348,
-        "height": 636
+        "width": 356,
+        "height": 580
       },
       {
         "key": "portal",
@@ -748,9 +748,9 @@ window.Wisp = { catalog: {
         "name": "Cross displays",
         "caption": "Crossing",
         "trigger": "Cross displays",
-        "note": "A flowering arch opens as petals cross the seam.",
-        "width": 508,
-        "height": 380
+        "note": "A silk moth flies through a flowering arch between your displays.",
+        "width": 560,
+        "height": 360
       },
       {
         "key": "transfer",
@@ -760,8 +760,8 @@ window.Wisp = { catalog: {
         "caption": "Pollen",
         "trigger": "Ctrl+C and Ctrl+V",
         "note": "Copy gathers pollen in a bud. Paste scatters it. No clipboard access.",
-        "width": 600,
-        "height": 420
+        "width": 512,
+        "height": 272
       },
       {
         "key": "rewind",
@@ -771,8 +771,8 @@ window.Wisp = { catalog: {
         "caption": "Return",
         "trigger": "Ctrl+Z",
         "note": "Petals return to the stem and close.",
-        "width": 252,
-        "height": 256
+        "width": 364,
+        "height": 304
       },
       {
         "key": "seal",
@@ -782,8 +782,8 @@ window.Wisp = { catalog: {
         "caption": "Pressed flower",
         "trigger": "Ctrl+S",
         "note": "Ctrl+S presses a tiny flower. Check the app itself to confirm the save.",
-        "width": 224,
-        "height": 240
+        "width": 308,
+        "height": 292
       },
       {
         "key": "rift",
@@ -803,7 +803,7 @@ window.Wisp = { catalog: {
         "name": "Taskbar artwork",
         "caption": "Orchard",
         "trigger": "Look along the taskbar",
-        "note": "A fine branch follows the gaps, carrying scattered buds.",
+        "note": "Flowering stems wind through the gaps. A moth settles on longer branches.",
         "width": 528,
         "height": 308
       }
