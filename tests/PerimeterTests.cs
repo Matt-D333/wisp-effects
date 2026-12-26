@@ -32,23 +32,31 @@ namespace WispDesktop
                     {
                         var test = new Rectangle(-11000 - size.w, -10240 - size.h, size.w, size.h);
                         float dpi = size.scale;
-                        foreach (double u in new[] { -1.0, 0, .117, .309, .586, .823 })
+                        // Cross the old scheduling cut-offs. Resume typing
+                        // first on two edges, then on all four.
+                        foreach (double power in size.w >= 3000 ? new[] { .52, .64, 1 } : new[] { 1.0 })
+                        foreach (double u in new[] { -1.0, 0, .117, .309, .586, .74, .823 })
                         {
                             bool cast = u >= 0;
-                            double fresh = u > .5 ? .16 : 0;
-                            rim.Frame(panels, test, dpi, 2.46, 1, .8, false, u, fresh, 5.16, .8);
+                            double fresh = u > .7 ? .34 : u > .5 ? .16 : 0;
+                            rim.Frame(panels, test, dpi, 2.46, power, .8, false, u, fresh, 5.16, .8);
                             for (int i = 0; i < 4; i++)
                             {
                                 if (panels[i] == null || !panels[i].Displayed)
                                     return 371;
                                 var baseBand = ChargeDisplay.Band(test, i, dpi);
-                                var box = cast ? ChargeDisplay.ReleaseBand(test, i, dpi, 1, false) : baseBand;
+                                var box = cast ? ChargeDisplay.ReleaseBand(test, i, dpi, power, false) : baseBand;
+                                // Keep the real layer at a negative screen origin.
+                                // Large GDI+ translations can drop a boundary
+                                // column, so draw the reference in local pixels.
+                                baseBand.Offset(-box.X, -box.Y);
+                                box.Location = Point.Empty;
                                 var g = reference.Begin(box);
                                 if (cast)
-                                    EdgeRenderer.ReleaseEdge(g, box, i, dpi, u, 1, false, 2.46, .8);
+                                    EdgeRenderer.ReleaseEdge(g, box, i, dpi, u, power, false, 2.46, .8);
                                 else
-                                    EdgeRenderer.Paint(g, box, i, dpi, 2.46, 1, .8, false);
-                                if (fresh > 0)
+                                    EdgeRenderer.Paint(g, box, i, dpi, 2.46, power, .8, false);
+                                if (fresh > 0 && ((i & 1) == 0 || fresh >= .17))
                                     EdgeRenderer.Paint(g, baseBand, i, dpi, 5.16, fresh, .8, false);
                                 int[] a = panels[i].TestPixels(box.Size), b = reference.TestPixels(box.Size);
                                 for (int j = 0; j < a.Length; j++)

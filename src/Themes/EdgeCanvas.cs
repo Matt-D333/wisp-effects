@@ -81,8 +81,12 @@ namespace WispDesktop
 
         internal static int PartCount(int width, bool active, double strength, double release)
         {
-            if (!active || width < 1600 || strength <= .65 || release <= 0 || release >= .66 ||
-                Environment.ProcessorCount < 8)
+            // A long strip starts paying for parallel work when a cast
+            // grows beyond the resting band, even before two-thirds charge.
+            if (!active || width < 1600 || release <= 0 || Environment.ProcessorCount < 8)
+                return 1;
+            bool wide = width >= 2880;
+            if (strength <= (wide ? .35 : .65) || release >= (wide ? .82 : .66))
                 return 1;
             if (width > 3200 && Environment.ProcessorCount >= 16)
                 return MaxParts;

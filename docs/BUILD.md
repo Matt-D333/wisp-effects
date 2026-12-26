@@ -49,13 +49,19 @@ Close the old Studio before building it again. A Windows-only change needs no br
 | `test --ci` | Windows or WSL. Check theme registration, practice editing, portable settings and synthetic desktop behaviour. Check native cursor loading when present. |
 | `test` | Windows desktop or WSL. Add actual window, display, input registration and pacing checks. |
 | `compare` | WSL with Node.js. Feed identical timing samples to the desktop and browser charge models. |
-| `profile` | Measure synthetic scene timings offscreen. These exclude the foreground app and hardware input. |
+| `profile` | Measure offscreen frames at 1080p and 4K. The extra 4K cases combine scrolling and typing at 52% and full charge. |
 | `preview` | Collect both galleries into `.build/preview` with a single `START HERE.html` entry point. |
 | `galleries` | Run optional offline browser checks on both galleries and the preview. |
 | `pack` | Check source and output hashes against the last build, then assemble and verify only the allowlisted files. Requires both app and cursor outputs. |
 | `all` | Run art, cursors, build, test and pack in sequence. Browser checks are separate. |
 
 With separate Linux and Windows machines, run `art` and `cursors` on Linux. Copy only `.build/assets` to the same location in the same source revision on Windows, then run `py -3 -B tools/build.py build`, `test --ci` and `pack` in that order. Run the full desktop test before distributing.
+
+The optional `profile` step writes `.build/tests/frame-times.csv` and prints median and
+95th percentile times. Each case has 32 warm-up frames and 240 timed frames. The edge
+time includes the Windows layer upload. The busy time also includes the simulated pointer,
+drag, clicks, typing, corrections and optional scrolling. Compare runs on the same machine
+under similar load. These figures exclude input, focus checks and the foreground app.
 
 ## Optional browser checks
 

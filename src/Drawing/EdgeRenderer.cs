@@ -99,6 +99,31 @@ namespace WispDesktop
                 }
             }
 
+            // A new paragraph can begin before the last embers go out.
+            // Source-over on premultiplied channels. The smaller band sits
+            // inside the release. Its transparent pixels leave the cast intact.
+            internal void BlendOver(ChargeBand ground, int x, int y)
+            {
+                for (int row = 0, i = 0; row < rows; row++)
+                {
+                    int target = (y + row) * ground.stride + x;
+                    int stop = i + stride;
+                    for (; i < stop; i++, target++)
+                    {
+                        uint source = (uint)px[i];
+                        if (source == 0)
+                            continue;
+                        uint back = (uint)ground.px[target], inv = 255 - (source >> 24);
+                        // Multiply pairs of lanes, rounding each product / 255.
+                        uint rb = (back & 0xff00ff) * inv + 0x800080;
+                        uint ag = ((back >> 8) & 0xff00ff) * inv + 0x800080;
+                        rb += (rb >> 8) & 0xff00ff;
+                        ag += (ag >> 8) & 0xff00ff;
+                        ground.px[target] = (int)(source + ((rb >> 8) & 0xff00ff) + (ag & 0xff00ff00));
+                    }
+                }
+            }
+
             internal void Show(Layer dest, Rectangle area)
             {
                 dest.Upload(area, px, stride);
@@ -167,9 +192,14 @@ namespace WispDesktop
         internal sealed class Perimeter : IDisposable
         {
             readonly ChargeBand[] canvas = { new ChargeBand(), new ChargeBand(), new ChargeBand(), new ChargeBand() };
+            // Allocate one narrow scratch strip per edge only if typing
+            // resumes during a cast. Workers never share writable pixels.
+            readonly ChargeBand[] paragraph = new ChargeBand[4];
             readonly Rectangle[] strips = new Rectangle[4];
             readonly Action<int> worker;
+            Rectangle screen;
             double clock, charge, beat, release;
+            double following, followingPhase, followingBeat;
             float scale;
             bool subtle;
 
@@ -182,9 +212,15 @@ namespace WispDesktop
             {
                 var target = canvas[i];
                 var box = strips[i];
-                if (box.IsEmpty)
+                if (box.Width <= 0 || box.Height <= 0)
                     return;
                 DrawBand(null, target, box, i, scale, clock, charge, beat, subtle, Math.Max(0, release));
+                if (following < .012 || !Active(i, following))
+                    return;
+                Rectangle area = ChargeDisplay.Band(screen, i, scale);
+                var layer = paragraph[i] ?? (paragraph[i] = new ChargeBand());
+                DrawBand(null, layer, area, i, scale, followingPhase, following, followingBeat, subtle, 0);
+                layer.BlendOver(target, area.Left - box.Left, area.Top - box.Top);
             }
 
             internal void Frame(Layer[] edges, Rectangle screen, float dpi, double phase, double level,
@@ -197,10 +233,14 @@ namespace WispDesktop
                 subtle = quiet;
                 scale = dpi;
                 release = u;
-                Raster(edges, screen, dpi, level, u);
+                this.screen = screen;
+                following = newLevel;
+                followingPhase = newPhase;
+                followingBeat = newBeat;
+                Raster(edges);
                 if (edges == null)
                     return;
-                Present(edges, screen, dpi, newLevel, newPhase, newBeat, quiet);
+                Present(edges);
             }
 
             static bool Active(int edge, double level)
@@ -208,12 +248,12 @@ namespace WispDesktop
                 return (edge & 1) == 0 || level >= .17;
             }
 
-            void Raster(Layer[] edges, Rectangle screen, float dpi, double level, double u)
+            void Raster(Layer[] edges)
             {
-                bool casting = u >= 0;
+                bool casting = release >= 0;
                 for (int i = 0; i < 4; i++)
                 {
-                    if (!Active(i, level))
+                    if (!Active(i, charge))
                     {
                         strips[i] = Rectangle.Empty;
                         if (edges != null && edges[i] != null)
@@ -222,10 +262,14 @@ namespace WispDesktop
                     }
                     if (edges != null && edges[i] == null)
                         edges[i] = new Layer("Wisp Aurora " + i);
-                    strips[i] = casting ? ChargeDisplay.ReleaseBand(screen, i, dpi, level, subtle)
-                                        : ChargeDisplay.Band(screen, i, dpi);
+                    strips[i] = casting ? ChargeDisplay.ReleaseBand(screen, i, scale, charge, subtle)
+                                        : ChargeDisplay.Band(screen, i, scale);
                 }
-                if (level > .52 && Environment.ProcessorCount >= 4 && screen.Width + screen.Height >= 2550)
+                // At 4K a partially charged frame can cost more on one thread
+                // than a full release across four. Leave the quiet path alone.
+                int size = screen.Width + screen.Height;
+                bool large = size >= 4500 && !subtle && Environment.ProcessorCount >= 8;
+                if (size >= 2550 && Environment.ProcessorCount >= 4 && charge > (large ? .25 : .52))
                     System.Threading.Tasks.Parallel.For(0, 4, worker);
                 else
                     for (int i = 0; i < 4; i++)
@@ -241,8 +285,7 @@ namespace WispDesktop
                         canvas[i].CopyTo(g, strips[i]);
             }
 
-            void Present(Layer[] edges, Rectangle screen, float dpi, double newLevel, double newPhase,
-                         double newBeat, bool quiet)
+            void Present(Layer[] edges)
             {
                 for (int i = 0; i < 4; i++)
                 {
@@ -251,19 +294,15 @@ namespace WispDesktop
                         continue;
                     Layer dest = edges[i];
                     canvas[i].Show(dest, area);
-                    if (newLevel >= .012 && Active(i, newLevel))
-                    {
-                        // A new paragraph can begin before the last embers go out.
-                        Graphics g = dest.Composite(area);
-                        Rectangle next = ChargeDisplay.Band(screen, i, dpi);
-                        Paint(g, next, i, scale, newPhase, newLevel, newBeat, quiet);
-                    }
                     dest.Present(area);
                 }
             }
 
             public void Dispose()
             {
+                foreach (var item in paragraph)
+                    if (item != null)
+                        item.Dispose();
                 foreach (var band in canvas)
                     band.Dispose();
             }

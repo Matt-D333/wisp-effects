@@ -100,14 +100,6 @@ namespace WispDesktop
             return canvas;
         }
 
-        internal Graphics Composite(Rectangle area)
-        {
-            canvas.ResetTransform();
-            canvas.TranslateTransform(-area.X, -area.Y);
-            canvas.CompositingMode = CompositingMode.SourceOver;
-            return canvas;
-        }
-
         internal void Upload(Rectangle area, int[] pixels, int stride)
         {
             // A tall, narrow edge can otherwise require thousands of separate row copies.
