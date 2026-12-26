@@ -1,6 +1,6 @@
 # What’s next
 
-## Preparing 2.3.0
+## In the [2.3.0 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.3.0)
 
 - All seven Windows themes have new scroll artwork. Change direction to turn the trails around.
 - Blossom grows a flowering canopy. Monsoon carries each splash along a moving shoreline. Try typing, correcting a word, then releasing a full charge.
@@ -11,7 +11,7 @@
 ## In the [2.2.2 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.2)
 
 - Already using 2.2.1? You can keep it. This release changes the version number for the Microsoft Store submission. The effects, settings and cursors are unchanged.
-- Microsoft certified Wisp Effects 2.2.2.0 for a [private Store audience](STORE.md#testing-a-private-store-update). Wider availability depends on testing installation, updates and removal.
+- Microsoft certified Wisp Effects 2.2.2.0 for a [private Store audience](STORE.md#testing-a-private-store-update). One installation passed first launch, palette, mute and pause checks. The five shared files, including the executable, matched the verified Store upload.
 - The Store upload and portable ZIP contain identical copies of `Wisp.exe`. Each edition keeps its own preferences and asks separately before enabling desktop effects.
 
 ## In the [2.2.1 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.1)
