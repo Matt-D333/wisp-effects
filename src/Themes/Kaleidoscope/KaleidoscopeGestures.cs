@@ -10,6 +10,10 @@ namespace WispDesktop
     {
         internal static void Gesture(Marks m, Graphics g, GestureKind kind, double u, double a, float scale)
         {
+            // Extinguish the glass faces and their glints together before
+            // the next pass takes this slot during continuous scrolling.
+            if (kind == GestureKind.Scroll)
+                a *= 1 - EdgeCanvas.Smooth((u - .675) / .266);
             if (kind == GestureKind.Copy)
                 g.ScaleTransform(-1, 1);
             if (kind != GestureKind.Copy && kind != GestureKind.Paste && kind != GestureKind.CopyHold)

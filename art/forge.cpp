@@ -661,7 +661,8 @@ void Paint::enchant()
 void Paint::lightning()
 {
     innerGap = 3.6f;
-    fade = .96f * pulse(t, 0, .104f, .64f, .985f);
+    // Continuous scrolling renews this pass just before its last frame.
+    fade = .96f * pulse(t, 0, .104f, .64f, .941f);
     for (int side : {-1, 1})
     {
         int seed = side < 0 ? 19 : 71;

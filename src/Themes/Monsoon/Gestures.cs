@@ -19,13 +19,11 @@ namespace WispDesktop
         {
             for (int side = -1; side <= 1; side += 2)
             {
-                double t = Clamp((u - (side > 0 ? .098 : 0)) / .85);
+                double start = side > 0 ? .098 : 0;
+                double t = Clamp((u - start) / .85);
                 double y = -64 + 151 * (.46 * t + .54 * Ease(t));
                 double x = 34 + Runoff(side, y, t);
-                double show = a * Ease((t + .04) * 8) * (1 - Ease((t - .72) / .28));
-                if (show < .004)
-                    continue;
-
+                double show = a * Ease((u - start + .034) / .106) * (1 - Ease((t - .72) / .28));
                 // Fine rain behind the fast surface flow. The small streaks
                 // vary in speed with depth and always move with the gesture.
                 for (int j = 0; j < 26; j++)
@@ -34,7 +32,8 @@ namespace WispDesktop
                     double depth = R(id + 93);
                     double py = (R(id) - .56) * 137 + (t - .38) * (58 + 96 * depth);
                     double px = 34 + side * (8.3 + 18.4 * R(id + 32));
-                    double opacity = a * (.24 + .51 * depth) * Ease((94 - Math.Abs(py)) / 23);
+                    double onset = Ease((u + .021 - .043 * R(id + 94)) / .143);
+                    double opacity = a * onset * (.24 + .51 * depth) * Ease((94 - Math.Abs(py)) / 23);
                     double trail = Math.Min(py + 93, 2 + 22 * depth * depth);
                     if (opacity < .01)
                         continue;
@@ -45,6 +44,11 @@ namespace WispDesktop
                     else
                         Bead(c, px, 101 + py, .63 + .58 * depth, opacity);
                 }
+                // The second leader leaves later. Its background drops have
+                // their own onset, so keep them independent of that delay.
+                if (show < .004)
+                    continue;
+
                 // A single stream, with a shallow side channel pinching off
                 // into droplets. The speed of the current depends on depth.
                 double length = Math.Min(y + 94, 85);

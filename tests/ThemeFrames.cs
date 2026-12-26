@@ -102,8 +102,8 @@ namespace WispDesktop
             foreach (float scale in new[] { 1, 1.5f })
             foreach (int sign in new[] { 1, -1 })
             {
-                double start = 0;
-                foreach (double u in new[] { .20, .47, .74 })
+                double start = 0, middle = 0;
+                foreach (double u in new[] { .20, .47, .74, .87 })
                 {
                     g.Clear(Color.Transparent);
                     if (style.Design.Vectors == null)
@@ -123,6 +123,15 @@ namespace WispDesktop
                         moment += alpha * y;
                         mass += alpha;
                     }
+                    // At 60 Hz the old pass is near .87 when a continuous
+                    // scroll replaces it. A bright tail here looks like a cut.
+                    if (u == .87)
+                    {
+                        Check(mass < middle * .15, "scroll tail cut off during continuous motion");
+                        continue;
+                    }
+                    if (u == .47)
+                        middle = mass;
                     Check(mass > 0, "missing scroll frame");
                     double position = sign * moment / (mass * scale);
                     if (u == .20)

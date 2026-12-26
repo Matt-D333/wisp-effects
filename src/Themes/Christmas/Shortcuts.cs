@@ -1056,6 +1056,7 @@ namespace WispDesktop
             internal static void Scroll(Marks m, double u, double a, float scale)
             {
                 var c = Sheet(34, 101, scale);
+                a *= 1 - Smooth((u - .769) / .19);
                 for (int k = 0; k < 42; k++)
                 {
                     int side = (k & 1) == 0 ? -1 : 1, id = k * 13 + 4100;
