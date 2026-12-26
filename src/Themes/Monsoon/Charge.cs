@@ -89,16 +89,19 @@ namespace WispDesktop
                 surface += (15.4 * size - surface) * coast;
                 double water = (.64 + .39 * glint + .09 * fold) * (1 - coast) + coast;
                 double crest = surface + 3 * weight * burst;
-                double space = Math.Max(0, c.Depth - crest - 6);
+                double peel = Ease(u / .115) * (3 + 3 * q) * size;
+                // Leave space above the lip for the smallest beads and
+                // specular rays even when the band cannot grow on Enter.
+                double clearance = Math.Min(9.6, c.Depth * .35);
+                double space = Math.Max(0, c.Depth - crest - peel - clearance);
                 double ride = surge == 0 ? 0 : .53 + .165 * swellHeight + .051 * shortWave +
                               .125 * Math.Sin(.0122 * drift - .88 * t + .31 * longWave);
                 double lift = space * surge * (.44 + .56 * q) * ride * (1 + .09 * wash);
                 // A tight roll shoots out ahead of the sheet, which then
                 // thins to a broken silver line. No time step depends on q.
-                double peel = Ease(u / .115) * (3 + 3 * q) * size;
                 double width = surface * (.8 + .14 * water) * (1 - .58 * wash);
                 width += 3.3 * burst * water + .15 * lift * (1 - wash);
-                crest = Math.Min(c.Depth - 4, crest + peel + lift);
+                crest = Math.Min(c.Depth - clearance, crest + peel + lift);
                 double floor = Math.Max(.28 * peel, crest - width);
                 double salt = .5 + .5 * Math.Sin(.218 * drift + .79 * fold + 1.37 * t + .27 * fringe);
                 return new Section {

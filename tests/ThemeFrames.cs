@@ -89,40 +89,41 @@ namespace WispDesktop
             }
         }
 
-        static void BlossomSeams()
+        static void EdgeSeams()
         {
             const int width = 759, depth = 183;
             var band = new EdgeCanvas();
             var pixels = new int[width * depth];
-            foreach (double cast in new[] { 0, .22, .46 })
+            foreach (double cast in new[] { 0, .12, .22, .46, .72 })
             {
                 band.Bind(pixels, 1, width, 0, width, depth, 2, 1.375, 1.83, 1, .81, false, cast);
                 Array.Clear(pixels, 0, pixels.Length);
-                band.Paint(Themes.All[(int)ThemeId.Blossom].Design.Vectors);
+                band.Paint(Themes.Current.Design.Vectors);
                 var expected = (int[])pixels.Clone();
-                Check(Array.Exists(expected, p => p != 0), "empty blossom reference");
+                Check(Array.Exists(expected, p => p != 0), "empty edge reference");
                 Array.Clear(pixels, 0, pixels.Length);
-                // Split through flowers even on machines that use only one worker.
+                // Split through flowers and breaking waves even on a single worker.
                 for (int x = 0; x < width; x += 37)
-                    band.Clip(x, Math.Min(width, x + 37)).Paint(Themes.All[(int)ThemeId.Blossom].Design.Vectors);
-                Check(pixels.SequenceEqual(expected), "a split petal changed colour at its seam");
+                    band.Clip(x, Math.Min(width, x + 37)).Paint(Themes.Current.Design.Vectors);
+                Check(pixels.SequenceEqual(expected), "split edge changed a pixel at release " + cast);
             }
         }
 
-        static void ReleaseMargins(double power, bool whisper)
+        static void ReleaseMargins(double power, bool whisper, bool compact = false)
         {
-            var desktop = new Rectangle(0, 0, 1440, 960);
-            var band = ChargeDisplay.ReleaseBand(desktop, 2, 1, power, whisper);
+            var desktop = compact ? new Rectangle(0, 0, 343, 225) : new Rectangle(0, 0, 1440, 960);
+            float dpi = compact ? 1.75f : 1;
+            var band = ChargeDisplay.ReleaseBand(desktop, 2, dpi, power, whisper);
             band.Location = Point.Empty;
             using (var image = new Bitmap(band.Width, band.Height, PixelFormat.Format32bppPArgb))
             using (var draw = Graphics.FromImage(image))
-                foreach (double u in new[] { .42, .60, .64, .78 })
+                foreach (double u in new[] { .26, .34, .42, .60, .64, .78 })
                 {
                     draw.Clear(Color.Transparent);
-                    EdgeRenderer.ReleaseEdge(draw, band, 2, 1, u, power, whisper, whisper ? 5.17 : .32, .72);
+                    EdgeRenderer.ReleaseEdge(draw, band, 2, dpi, u, power, whisper, whisper ? 5.17 : .32, .72);
                     var pixels = Read(image);
                     for (int x = 0; x < band.Width; x++)
-                        Check(((uint)pixels[x] >> 24) < 32, "release clipped at the inner edge");
+                        Check(((uint)pixels[x] >> 24) < 32, "release clipped at " + u + ", scale " + dpi);
                 }
         }
 
@@ -532,8 +533,12 @@ namespace WispDesktop
                     Themes.Use(style.Id);
                     if (style.Id == ThemeId.Christmas)
                         ReleaseLightChecks.Run(style);
-                    if (style.Id == ThemeId.Blossom)
-                        BlossomSeams();
+                    if (style.Id == ThemeId.Blossom || style.Id == ThemeId.Monsoon)
+                    {
+                        EdgeSeams();
+                        ReleaseMargins(.81, false, true);
+                        ReleaseMargins(1, true, true);
+                    }
                     if (style.Id == ThemeId.Warlord)
                         FireTravel();
                     if (!style.Design.LiftInWaves)
@@ -557,7 +562,7 @@ namespace WispDesktop
                             style.SetColours(normal);
                         }
                     }
-                    if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom)
+                    if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom || style.Id == ThemeId.Monsoon)
                     {
                         ReleaseMargins(.61, false);
                         ReleaseMargins(1, true);
