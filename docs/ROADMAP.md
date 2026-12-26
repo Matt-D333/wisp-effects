@@ -1,15 +1,17 @@
 # What’s next
 
-## In development
+## Preparing 2.3.0
 
 - All seven Windows themes have new scroll artwork. Change direction to turn the trails around.
 - Blossom grows a flowering canopy. Monsoon carries each splash along a moving shoreline. Try typing, correcting a word, then releasing a full charge.
 - The [browser preview](index.html) includes Monsoon alongside the new Blossom artwork. Each of the six themes has 13 replays.
+- The Studio and Settings title bars show the edition and version. Look for **Portable ZIP** or **Microsoft Store** before moving any settings.
+- On large displays with at least eight logical processors, Wisp can split the drawing work earlier in a charge. The [offscreen profile](BUILD.md) now includes scrolling at partial and full charge. Busy 4K scenes can still drop frames.
 
 ## In the [2.2.2 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.2)
 
 - Already using 2.2.1? You can keep it. This release changes the version number for the Microsoft Store submission. The effects, settings and cursors are unchanged.
-- We submitted Wisp Effects 2.2.2.0 for [Store certification](STORE.md). We plan to test installation, saved settings and removal with a private group before a wider release.
+- Microsoft certified Wisp Effects 2.2.2.0 for a [private Store audience](STORE.md#testing-a-private-store-update). Wider availability depends on testing installation, updates and removal.
 - The Store upload and portable ZIP contain identical copies of `Wisp.exe`. Each edition keeps its own preferences and asks separately before enabling desktop effects.
 
 ## In the [2.2.1 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.1)
@@ -25,11 +27,10 @@
 
 ## Next up
 
-- **4K performance.** Busy releases can still drop frames. In 2.3, compare frame times and artwork across themes before changing the shared renderer.
 - **Theme polish.** Review Matrix Glitch next. Compare typing and deletion first, then the other effects and optional sounds.
 - **Browser.** Explore adding Yuletide to the playground.
 - **Startup.** Today, **Settings → Workspace → Startup help** explains how to make a shortcut. Plan an optional **Start Wisp when I sign in** switch, off by default. Preserve pauses and handle moved or updated folders.
-- **Updates.** Test how Windows handles Store updates, saved palettes, pauses and app rules. Keep the portable ZIP available for manual updates.
+- **Updates.** Test an in-place Store update from 2.2.2.0 with a saved palette, mute, pause and app exclusion. Keep the portable ZIP available for manual updates.
 
 ## In the Windows 2.1.0 preview
 
