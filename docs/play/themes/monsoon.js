@@ -281,14 +281,17 @@
     const rimDepth = min(b.depth, Math.ceil(62 * b.scale) / b.scale);
     const time = phase + edge * 1.37 + u * 2.34;
     const half = length * .5;
-    const reach = min(85, half) + half * ease(q / .80);
+    const reach = min(85, half) + max(85, half) * ease(q / .80);
     const size = min(1, rimDepth / 42);
     const power = light * (.46 + .54 * q);
-    const turn = vertical ? 0 : min(42, rimDepth * .78);
-    const close = ease((reach - half) / 62) * ease((q - .57) / .22);
-    const curl = close * (1 - ease(u / .185));
     const burst = ease(u / .09) * (1 - ease((u - .13) / .34));
     const surge = ease(u / .39);
+    // Both strips ease into the same turning crest as the tide lifts.
+    const bendRadius = min(42 + 16 * surge, rimDepth * (.78 + .16 * surge));
+    const close = ease((reach - half) / 62) * ease((q - .57) / .22);
+    const turn = vertical ? 0 : bendRadius * close;
+    const extra = ease((b.depth - rimDepth) / 15);
+    const curl = close * (1 - ease((u - .05 - extra * .17) / (.15 + extra * .28)));
     const wash = ease((u - .18) / .65);
     const wind = sin(time * .79 + edge * .8);
     const weight = size;
@@ -297,7 +300,7 @@
     function strength(x) {
       const d = min(x, length - x);
       const visible = ease((d + reach - half) / 61);
-      const fade = ease(d / (34 + 58 * surge));
+      const fade = ease((d - turn) / (34 + 48 * surge));
       return visible * (fade + (1 - fade) * curl);
     }
 
@@ -306,7 +309,7 @@
     const here = {}, beside = {};
     function sample(x, section = here) {
       const d = min(x, length - x);
-      const coast = close * (1 - ease((d - turn) / 38));
+      const coast = close * (1 - ease((d - turn) / (38 + 48 * surge)));
       const t = time, drift = x - 23 * t;
       const longWave = sin(.032 * drift - .77 * t + .54 * sin(.017 * x + .81 * t));
       const shortWave = sin(.076 * x + t * 2.17 + longWave * .91);
@@ -327,7 +330,11 @@
       const space = max(0, b.depth - crest - peel - clearance);
       const ride = surge === 0 ? 0 : .53 + .165 * swellHeight + .051 * shortWave +
              .125 * sin(.0122 * drift - .88 * t + .31 * longWave);
-      const lift = space * surge * (.44 + .56 * q) * ride * (1 + .09 * wash);
+      let lift = space * surge * (.44 + .56 * q) * ride * (1 + .09 * wash);
+      if (coast > 0 && surge > 0) {
+        const rise = max(0, bendRadius * .68 - crest - peel) * surge;
+        lift += (rise - lift) * coast;
+      }
       // A tight roll shoots out ahead of the sheet, which then
       // thins to a broken silver line. No time step depends on q.
       let width = surface * (.8 + .14 * water) * (1 - .58 * wash);
@@ -340,7 +347,7 @@
       section.shine = glint * (1 - coast) + .59 * coast;
       section.flux = strength * (1 - coast) + .38 * coast;
       section.salt = salt * (1 - coast) + .57 * coast;
-      section.veil = wash > 0 ? .55 + .45 * sin(x * .019 - time * 2.4 + 1.8 * fold) : 1;
+      section.veil = wash > 0 ? .55 + .45 * (1 - coast) * sin(x * .019 - time * 2.4 + 1.8 * fold) : 1;
       return section;
     }
 
@@ -404,20 +411,57 @@
 
     function columns(start, end) {
       const inv = 1 / b.scale;
-      const radius = turn * curl;
       for (let i = start; i < end; i++) {
         const x = (i + .5) * inv, d = min(x, length - x);
         const a = strength(x) * power;
         if (a < .006) continue;
         const s = sample(x);
-        if (d < radius) {
-          bend(i, d, radius, s, a);
+        if (d < turn) {
+          bend(i, d, turn, s, a);
           continue;
         }
         const first = max(0, floor((s.floor - 1.7) * b.scale));
         const last = min(b.height, 1 + floor((s.crest + 3.5) * b.scale));
         const offset = i + first * b.width;
         water(offset, (first + .5) * inv, inv, last - first, b.width, s, a);
+      }
+    }
+
+    function clearance(x) {
+      return ease((min(x, length - x) - turn - 1.2) / 13);
+    }
+
+    function eddy(last) {
+      const a = light * curl * ease((turn - 23) / 17);
+      if (a < .004) return;
+      const centre = last ? length - turn : turn;
+      const lip = turn - sample(centre).crest;
+      const sign = last ? 1 : -1;
+      const t = time * (last ? .79 : .92) + sign * .81;
+      for (let j = 0; j < 2; j++) {
+        let px = 0, py = 0;
+        for (let i = 0; i <= 23; i++) {
+          const f = i / 23, angle = 1.571 * f;
+          const roll = sin(f * 11 - 4 * t + j * 2.1);
+          const swell = sin(3.142 * f);
+          const r = lip + .65 + 4.1 * j - swell * (1.45 + 1.71 * roll + burst * 2.7);
+          const x = centre + sign * r * sin(angle);
+          const y = turn - r * cos(angle);
+          const flare = a * swell * (.61 + .39 * roll);
+          if (i > 0) {
+            b.line(px, py, x, y, 2.81, 0x268bdb, flare * .26);
+            b.line(px, py, x, y, .84, j === 0 ? 0xedffff : 0x96f5f8, flare);
+          }
+          px = x;
+          py = y;
+          if (j === 0 && (i & 1) !== 0) {
+            const h = swell * (1.74 + 4.11 * rand(i + edge) + 3.2 * burst + 1.37 * roll);
+            const xx = x - sign * h * sin(angle);
+            const yy = y + h * cos(angle);
+            bead(b, xx, yy, .79 + .37 * roll, flare);
+            if (i === 9 || i === 15) gleam(b, xx, yy, 5.4, flare * flare, i === 9 ? 0xffd9a0 : 0x96f5f8);
+          }
+        }
       }
     }
 
@@ -460,7 +504,7 @@
         const path = .146 + wind * .094 + .074 * depth;
         const px = x + path * dist, py = y + dist;
         const length = (2 + 8.1 * depth) * p;
-        const k = rain * ease(p * 4.1) * ease((b.depth - py - 1.3) / 9);
+        const k = rain * ease(p * 4.1) * ease((b.depth - py - 1.3) / 9) * clearance(px);
         b.line(px, py, px + path * length, py + length, .85, 0x268bdb, .71 * k);
         b.line(px, py, px + path * length * .55, py + length * .55, .57, 0xc5fbff, k);
         if (depth > .68)
@@ -493,7 +537,7 @@
       const dy = arc * h * (.07 + .69 * r * r);
       const dx = (rand(seed + 3) - .41) * (23 + 104 * q) * t;
       const y = s.crest, px = x + dx, py = y + dy;
-      const alpha = a * ease(t / .13) * (1 - ease((t - .46) / .54));
+      const alpha = a * clearance(px) * ease(t / .13) * (1 - ease((t - .46) / .54));
       const tail = (.36 + .38 * s.flux) * (1 - ease((t - .13) / .38));
       const radius = (1.1 + 1.79 * rand(seed + 9)) * (1 - t * .62);
       if (tail > .01) {
@@ -528,7 +572,7 @@
         const x = length * (i + .18 + .56 * rand(key + 3)) / count + (t - .5) * dir * 93;
         const d = min(x, length - x);
         const crest = ease(t / .41) * (1 - ease((t - .45) / .55));
-        const a = ease((d - turn * curl) / 49) * strength(x) * active * crest;
+        const a = ease((d - turn) / 49) * strength(x) * active * crest;
         if (a < .01) continue;
         const head = sample(x);
         const r = .53 + .47 * rand(key + 4), slope = rand(key + 8);
@@ -558,7 +602,7 @@
             const pos = x + width * ax;
             const anchor = foot + (near - foot) * ease(z * 2.51);
             depth = y + h * ay - .61 * f + anchor * (1 - ease(z * 1.21));
-            const opacity = a * ease(p * 6) * (1 - ease((p - .69) / .31));
+            const opacity = a * min(clearance(pos), clearance(px)) * ease(p * 6) * (1 - ease((p - .69) / .31));
             const shade = .75 + .25 * cos(p * 21 + trail * 1.4);
             const wide = .72 + .15 * h * (1 - p);
             b.line(px, py, pos, depth, wide * 1.9, 0x124b82, opacity * .32);
@@ -575,7 +619,7 @@
           const xx = x + width * (tip + .77 * z - .31 * distance);
           const yy = y + rise * (1.03 + distance * (.64 + burst * .71) * sin(z * PI)
                       - 1.11 * z * z);
-          const vis = a * (1 - z * z) * ease((b.depth - yy - 2) / 3);
+          const vis = a * clearance(xx) * (1 - z * z) * ease((b.depth - yy - 2) / 3);
           bead(b, xx, yy, .57 + 1.06 * rand(key + k), vis);
           if (k % 4 === 0)
             b.line(xx, yy, xx - width * .083, yy - .6, .61, 0x96f5f8, vis);
@@ -586,6 +630,8 @@
     const from = max(0, floor((half - reach) * b.scale));
     const to = min(b.width, 1 + floor((half + reach) * b.scale));
     columns(from, to);
+    eddy(false);
+    eddy(true);
     rollers();
     const rain = 1 - ease(u / .153), white = 1 - ease((u - .32) / .49);
     const count = floor(length / 6.1) + 1;
@@ -593,7 +639,7 @@
       const seed = 37 * i + 331 * edge;
       const x = (i + .09 + .82 * rand(seed)) * length / count;
       const d = min(x, length - x);
-      const a = light * strength(x) * ease((d - turn * curl) / 11);
+      const a = light * strength(x) * ease((d - turn) / 11);
       if (a < .007) continue;
       const s = sample(x);
       const density = ease((q + .2 - .85 * rand(seed + 7)) / .36);

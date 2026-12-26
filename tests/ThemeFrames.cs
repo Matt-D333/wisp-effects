@@ -207,15 +207,16 @@ namespace WispDesktop
         // A missing connection can look like four disconnected bars even
         // when Practice and the desktop agree on every pixel. Look for a
         // clear run across the join, allowing small breaks between strokes.
-        static void CheckCorners(Theme style, int[] frame, Rectangle box, float scale)
+        static void CheckCorners(Theme style, int[] frame, Rectangle box, float scale, bool lifting = false)
         {
             int seam = ChargeDisplay.Band(box, 0, scale).Height;
-            int span = Math.Min((int)(38 * scale), seam);
+            int span = lifting ? seam : Math.Min((int)(38 * scale), seam);
+            int start = lifting ? seam - (int)(12 * scale) : Math.Min((int)(18 * scale), seam / 2);
             for (int i = 0; i < 4; i++)
             {
                 int empty = 0;
                 int end = Math.Min(box.Height / 2, seam + (int)(20 * scale));
-                for (int y = Math.Min((int)(18 * scale), seam / 2); y < end; y++)
+                for (int y = start; y < end; y++)
                 {
                     int row = (i < 2 ? y : box.Height - 1 - y) * box.Width;
                     bool visible = false;
@@ -274,6 +275,15 @@ namespace WispDesktop
                         before = data;
                         if (q == 1)
                             CheckCorners(style, data, box, scale);
+                    }
+                    // A full wave stays connected as the water rises. In
+                    // a shallow band the bend disperses after the first lift.
+                    if (style.Id == ThemeId.Monsoon && q == 1)
+                    {
+                        var band = ChargeDisplay.Band(box, 0, scale);
+                        var wave = ChargeDisplay.ReleaseBand(box, 0, scale, q, subtle);
+                        if (u == .13 || (u == .32 && wave.Height - band.Height >= 15 * scale))
+                            CheckCorners(style, data, box, scale, true);
                     }
                     if (u <= .13 && q > .20)
                         Check(sum > 60, "empty edge");
@@ -592,6 +602,8 @@ namespace WispDesktop
                         ReleaseMargins(.81, false, true);
                         ReleaseMargins(1, true, true);
                     }
+                    if (style.Id == ThemeId.Monsoon)
+                        Join(style, new Rectangle(0, 0, 343, 225), 3, 1, true);
                     if (style.Id == ThemeId.Warlord)
                         FireTravel();
                     if (!style.Design.LiftInWaves)

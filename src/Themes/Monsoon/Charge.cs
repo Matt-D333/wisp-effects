@@ -30,7 +30,7 @@ namespace WispDesktop
         sealed class Shore
         {
             readonly EdgeCanvas c;
-            readonly double q, u, time, power, reach, turn, curl, size, light;
+            readonly double q, u, time, power, reach, turn, curl, size, light, bendRadius;
             readonly double swell, surge, wash, burst, wind, weight, close, half;
 
             internal Shore(EdgeCanvas canvas)
@@ -40,17 +40,23 @@ namespace WispDesktop
                 u = c.Release;
                 time = c.Phase + c.Side * 1.37 + u * 2.34;
                 half = c.Length * .5;
-                reach = Math.Min(85, half) + half * Ease(q / .80);
+                // A short vertical strip must still reach both joins at
+                // high DPI. Include the full fade distance at the far end.
+                reach = Math.Min(85, half) + Math.Max(85, half) * Ease(q / .80);
                 size = Math.Min(1, c.Rim / 42);
                 light = c.Show * (1 - Ease((u - .29) / .68));
                 power = light * (.46 + .54 * q);
-                turn = (c.Side & 1) == 0 ? Math.Min(42, c.Rim * .78) : 0;
-                // Tuck into the adjoining strip at full tide. The curves turn
-                // to mist as the wave leaves the outside of the screen.
-                close = Ease((reach - half) / 62) * Ease((q - .57) / .22);
-                curl = close * (1 - Ease(u / .185));
                 burst = Ease(u / .09) * (1 - Ease((u - .13) / .34));
                 surge = Ease(u / .39);
+                // The bend follows the tide inland, then breaks up into
+                // spray. The vertical strips share the same crest height.
+                bendRadius = Math.Min(42 + 16 * surge, c.Rim * (.78 + .16 * surge));
+                close = Ease((reach - half) / 62) * Ease((q - .57) / .22);
+                turn = (c.Side & 1) == 0 ? bendRadius * close : 0;
+                // With no extra depth (Whisper or a very small display),
+                // let the corner disperse before the wave reaches the join.
+                double room = Ease((c.Depth - c.Rim) / 15);
+                curl = close * (1 - Ease((u - .05 - room * .17) / (.15 + room * .28)));
                 wash = Ease((u - .18) / .65);
                 wind = Math.Sin(time * .79 + c.Side * .8);
                 weight = (c.Quiet ? .61 : 1) * size;
@@ -61,7 +67,7 @@ namespace WispDesktop
             {
                 double d = Math.Min(x, c.Length - x);
                 double visible = Ease((d + reach - half) / 61);
-                double fade = Ease(d / (34 + 58 * surge));
+                double fade = Ease((d - turn) / (34 + 48 * surge));
                 return visible * (fade + (1 - fade) * curl);
             }
 
@@ -75,7 +81,7 @@ namespace WispDesktop
             Section Sample(double x)
             {
                 double d = Math.Min(x, c.Length - x);
-                double coast = close * (1 - Ease((d - turn) / 38));
+                double coast = close * (1 - Ease((d - turn) / (38 + 48 * surge)));
                 double t = time, drift = x - 23 * t;
                 double longWave = Math.Sin(.032 * drift - .77 * t + .54 * Math.Sin(.017 * x + .81 * t));
                 double shortWave = Math.Sin(.076 * x + t * 2.17 + longWave * .91);
@@ -97,6 +103,13 @@ namespace WispDesktop
                 double ride = surge == 0 ? 0 : .53 + .165 * swellHeight + .051 * shortWave +
                               .125 * Math.Sin(.0122 * drift - .88 * t + .31 * longWave);
                 double lift = space * surge * (.44 + .56 * q) * ride * (1 + .09 * wash);
+                if (coast > 0 && surge > 0)
+                {
+                    // The adjacent edge has its own phase and depth. At the
+                    // seam both sample the same lip, inside the bend radius.
+                    double rise = Math.Max(0, bendRadius * .68 - crest - peel) * surge;
+                    lift += (rise - lift) * coast;
+                }
                 // A tight roll shoots out ahead of the sheet, which then
                 // thins to a broken silver line. No time step depends on q.
                 double width = surface * (.8 + .14 * water) * (1 - .58 * wash);
@@ -109,7 +122,7 @@ namespace WispDesktop
                     Shine = glint * (1 - coast) + .59 * coast,
                     Flux = strength * (1 - coast) + .38 * coast,
                     Salt = salt * (1 - coast) + .57 * coast,
-                    Veil = wash > 0 ? .55 + .45 * Math.Sin(x * .019 - time * 2.4 + 1.8 * fold) : 1
+                    Veil = wash > 0 ? .55 + .45 * (1 - coast) * Math.Sin(x * .019 - time * 2.4 + 1.8 * fold) : 1
                 };
             }
 
@@ -185,7 +198,6 @@ namespace WispDesktop
             void DrawColumns(int start, int end)
             {
                 double inv = 1 / c.Scale;
-                double radius = turn * curl;
                 for (int i = start; i < end; i++)
                 {
                     double x = (i + .5) * inv, d = Math.Min(x, c.Length - x);
@@ -193,15 +205,65 @@ namespace WispDesktop
                     if (a < .006)
                         continue;
                     Section s = Sample(x);
-                    if (d < radius)
+                    if (d < turn)
                     {
-                        Bend(i, d, radius, s, a);
+                        Bend(i, d, turn, s, a);
                         continue;
                     }
                     int first = Math.Max(0, (int)((s.Floor - 1.7) * c.Scale));
                     int last = Math.Min(c.Height, 1 + (int)((s.Crest + 3.5) * c.Scale));
                     int offset = c.Origin + i * c.Along + first * c.Inward;
                     Water(offset, (first + .5) * inv, inv, last - first, c.Inward, s, a);
+                }
+            }
+
+            double Room(double x)
+            {
+                // A jet or a roller can extend well beyond its origin.
+                // Thin its tip as it reaches the strip owned by the bend.
+                return Ease((Math.Min(x, c.Length - x) - turn - 1.2) / 13);
+            }
+
+            // Two currents of foam slide around the bend. Their arcs
+            // begin on the same water surface and spread apart on Enter.
+            void Eddy(bool last)
+            {
+                double a = light * curl * Ease((turn - 23) / 17);
+                if (a < .004)
+                    return;
+                double centre = last ? c.Length - turn : turn;
+                double lip = turn - Sample(centre).Crest;
+                double sign = last ? 1 : -1;
+                double t = time * (last ? .79 : .92) + sign * .81;
+                for (int j = 0; j < 2; j++)
+                {
+                    double px = 0, py = 0;
+                    for (int i = 0; i <= 23; i++)
+                    {
+                        double f = i / 23.0, angle = 1.571 * f;
+                        double eddy = Math.Sin(f * 11 - 4 * t + j * 2.1);
+                        double swell = Math.Sin(3.142 * f);
+                        double r = lip + .65 + 4.1 * j - swell * (1.45 + 1.71 * eddy + burst * 2.7);
+                        double x = centre + sign * r * Math.Sin(angle);
+                        double y = turn - r * Math.Cos(angle);
+                        double flare = a * swell * (.61 + .39 * eddy);
+                        if (i > 0)
+                        {
+                            c.Line(px, py, x, y, 2.81, Blue, flare * .26);
+                            c.Line(px, py, x, y, .84, j == 0 ? Pearl : Foam, flare);
+                        }
+                        px = x;
+                        py = y;
+                        if (j == 0 && (i & 1) != 0)
+                        {
+                            double h = swell * (1.74 + 4.11 * R(i + c.Side) + 3.2 * burst + 1.37 * eddy);
+                            double xx = x - sign * h * Math.Sin(angle);
+                            double yy = y + h * Math.Cos(angle);
+                            Bead(c, xx, yy, .79 + .37 * eddy, flare);
+                            if (i == 9 || i == 15)
+                                Gleam(c, xx, yy, 5.4, flare * flare, i == 9 ? Lamp : Foam);
+                        }
+                    }
                 }
             }
 
@@ -251,7 +313,7 @@ namespace WispDesktop
                     double path = .146 + wind * .094 + .074 * depth;
                     double px = x + path * dist, py = y + dist;
                     double length = (2 + 8.1 * depth) * p;
-                    double k = rain * Ease(p * 4.1) * Ease((c.Depth - py - 1.3) / 9);
+                    double k = rain * Ease(p * 4.1) * Ease((c.Depth - py - 1.3) / 9) * Room(px);
                     c.Line(px, py, px + path * length, py + length, .85, Blue, .71 * k);
                     c.Line(px, py, px + path * length * .55, py + length * .55, .57, Spray, k);
                     if (depth > .68)
@@ -289,7 +351,7 @@ namespace WispDesktop
                 double dy = arc * h * (.07 + .69 * r * r);
                 double dx = (R(seed + 3) - .41) * (23 + 104 * q) * t;
                 double y = s.Crest, px = x + dx, py = y + dy;
-                double alpha = a * Ease(t / .13) * (1 - Ease((t - .46) / .54));
+                double alpha = a * Room(px) * Ease(t / .13) * (1 - Ease((t - .46) / .54));
                 double tail = (.36 + .38 * s.Flux) * (1 - Ease((t - .13) / .38));
                 double radius = (1.1 + 1.79 * R(seed + 9)) * (1 - t * .62);
                 if (tail > .01)
@@ -337,7 +399,7 @@ namespace WispDesktop
                     double x = c.Length * (i + .18 + .56 * R(key + 3)) / count + (t - .5) * dir * 93;
                     double d = Math.Min(x, c.Length - x);
                     double crest = Ease(t / .41) * (1 - Ease((t - .45) / .55));
-                    double a = Ease((d - turn * curl) / 49) * Strength(x) * active * crest;
+                    double a = Ease((d - turn) / 49) * Strength(x) * active * crest;
                     if (a < .01)
                         continue;
                     Section head = Sample(x);
@@ -369,7 +431,7 @@ namespace WispDesktop
                             double pos = x + width * ax;
                             double anchor = foot + (near - foot) * Ease(z * 2.51);
                             depth = y + h * ay - .61 * f + anchor * (1 - Ease(z * 1.21));
-                            double opacity = a * Ease(p * 6) * (1 - Ease((p - .69) / .31));
+                            double opacity = a * Math.Min(Room(pos), Room(px)) * Ease(p * 6) * (1 - Ease((p - .69) / .31));
                             double shade = .75 + .25 * Math.Cos(p * 21 + trail * 1.4);
                             double wide = .72 + .15 * h * (1 - p);
                             c.Line(px, py, pos, depth, wide * 1.9, Lake, opacity * .32);
@@ -387,7 +449,7 @@ namespace WispDesktop
                         double xx = x + width * (tip + .77 * z - .31 * distance);
                         double yy = y + rise * (1.03 + distance * (.64 + burst * .71) * Math.Sin(z * Math.PI)
                                                 - 1.11 * z * z);
-                        double vis = a * (1 - z * z) * Ease((c.Depth - yy - 2) / 3);
+                        double vis = a * Room(xx) * (1 - z * z) * Ease((c.Depth - yy - 2) / 3);
                         Bead(c, xx, yy, .57 + 1.06 * R(key + k), vis);
                         if (k % 4 == 0)
                             c.Line(xx, yy, xx - width * .083, yy - .6, .61, Foam, vis);
@@ -409,6 +471,8 @@ namespace WispDesktop
                 else if (from < to)
                     c.Columns(from, to, DrawColumns);
 
+                Eddy(false);
+                Eddy(true);
                 Rollers();
                 double rain = 1 - Ease(u / .153), white = 1 - Ease((u - .32) / .49);
                 int count = (int)(c.Length / (c.Quiet ? 14 : 6.1)) + 1;
@@ -417,7 +481,7 @@ namespace WispDesktop
                     int seed = 37 * i + 331 * c.Side;
                     double x = (i + .09 + .82 * R(seed)) * c.Length / count;
                     double d = Math.Min(x, c.Length - x);
-                    double a = light * Strength(x) * Ease((d - turn * curl) / 11);
+                    double a = light * Strength(x) * Ease((d - turn) / 11);
                     if (a < .007)
                         continue;
                     Section s = Sample(x);
