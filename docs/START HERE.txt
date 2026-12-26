@@ -3,12 +3,13 @@ WISP   ·   2.2.2 preview   ·   Windows 11 x64   ·   @Matt-D333
 Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
   Try the arrows, Ctrl+Right and Shift+Left. Select a few words.
-  Switch between five themes to see the same words in a new light.
+  Switch from Blossom to Monsoon to see petals turn to rain.
   Open Colours above the writing box or choose a preset dot on a larger
   screen. My palettes keeps names for this visit.
   To keep a mix for later, tick Add colours to the link, choose
   Use colours and bookmark the page.
-  Try Charge & release, or explore all 65 replays in Spellbook.
+  Try Charge & release. In Spellbook, choose Scroll to replay the
+  trails for each theme.
   It works offline. Sound starts off. Some effects flash.
   Press Escape to stop an effect, or Clear to erase the text.
 
@@ -18,8 +19,8 @@ Try the Windows app
 
   1. Quit any running copy of Wisp. Extract All to a fresh folder
      you can write to. Keep the extracted files together.
-  2. Open Wisp.exe. Choose one of seven themes, including Monsoon
-     and Yuletide. Try Colours below the practice box. Type a line,
+  2. Open Wisp.exe. Choose one of seven themes, including Yuletide.
+     Try Colours below the practice box. Type a line,
      press Backspace, then try Full charge and Enter.
      Shift+Enter starts a new line.
      Clear erases your text. Close the studio to leave desktop effects off.
