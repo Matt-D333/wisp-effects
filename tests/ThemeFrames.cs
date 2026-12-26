@@ -89,6 +89,50 @@ namespace WispDesktop
             }
         }
 
+        // Measure the trail by its centre of opacity. A reflected still
+        // can look plausible while travelling against the wheel direction.
+        static void ScrollTravel(Theme style)
+        {
+            const int w = 128, h = 336;
+            const GestureKind kind = GestureKind.Scroll;
+            var centre = new Point(w / 2, h / 2);
+            var pixels = new int[w * h];
+            using (var frame = new Bitmap(w, h, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(frame))
+            foreach (float scale in new[] { 1, 1.5f })
+            foreach (int sign in new[] { 1, -1 })
+            {
+                double start = 0;
+                foreach (double u in new[] { .20, .47, .74 })
+                {
+                    g.Clear(Color.Transparent);
+                    if (style.Design.Vectors == null)
+                        GestureClips.Shared.Proof(g, centre, kind, u, sign, scale);
+                    else
+                        Marks.Gesture(g, kind, u, centre.X, centre.Y, scale, 1, sign, sign < 0);
+                    Read(frame, pixels);
+                    double mass = 0, moment = 0;
+                    for (int i = 0; i < pixels.Length; i++)
+                    {
+                        int alpha = (int)((uint)pixels[i] >> 24);
+                        if (alpha == 0)
+                            continue;
+                        int y = i / w - centre.Y;
+                        if (Math.Abs(y) <= 6 * scale && Math.Abs(i % w - centre.X) <= 2 * scale)
+                            Check(alpha < 64, "scroll obscured the pointer");
+                        moment += alpha * y;
+                        mass += alpha;
+                    }
+                    Check(mass > 0, "missing scroll frame");
+                    double position = sign * moment / (mass * scale);
+                    if (u == .20)
+                        start = position;
+                    else
+                        Check(position > start + (u < .5 ? 10 : 35), "scroll travelled the wrong way");
+                }
+            }
+        }
+
         static void EdgeSeams()
         {
             const int width = 759, depth = 183;
@@ -567,6 +611,7 @@ namespace WispDesktop
                         ReleaseMargins(.61, false);
                         ReleaseMargins(1, true);
                     }
+                    ScrollTravel(style);
                     ClickVariations();
                     TaskbarGaps();
                     LetterMargins();
