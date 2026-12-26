@@ -55,37 +55,6 @@ namespace WispDesktop
             }
         }
 
-        static void Moth(Marks m, double u, double a)
-        {
-            double rise = Ease(u / .9);
-            double x = Math.Sin(u * 5) * 4, y = 1 - 16 * rise;
-            double lift = .5 + .5 * Math.Cos(18 * (u - .34));
-            double wing = .41 + .59 * lift;
-            double span = (8 + 5 * Ease(u / .36)) * wing;
-            m.Light(x, y, 12, Rose, a * .33);
-            for (int sign = -1; sign <= 1; sign += 2)
-            {
-                double theta = -1.64 + sign * (1.12 + .17 * Math.Sin(9 * u));
-                m.Petal(x, y + 1, .81 * span, 3.29 * wing, theta + sign * .94, a, false, .38 * sign, lift, 1);
-                m.Petal(x, y, span, 4.54 * wing, theta, a, false, -.37 * sign, 1 - lift, 2);
-                m.Bend(x, y - 1, x - sign, y - 2, x + 1.2 * sign, y - 3.7, x + 2.4 * sign,
-                       y - 4.8, .48, Copper, .9 * a);
-                double px = x + span * .63 * sign, py = y - span * .27;
-                m.Bend(x, y, x + span * .24 * sign, y - 1, px, py - .67, px + .8 * sign, py,
-                       .43, Berry, .69 * a);
-                m.Point(px, py, 1.12 * wing, Berry, .82 * a);
-                Grain(m, px, py, .73 * wing, a);
-                for (int j = 0; j < 3; j++)
-                {
-                    double f = (rise + j + .25) / 3.25;
-                    Grain(m, x + (9 - j * 2) * sign * f, y + 16 * f * rise, .42 + .32 * f,
-                          a * (.92 - f * .71));
-                }
-            }
-            m.Line(x, y - 1.9, x + .24, y + 3.1, 1.03, Bark, a);
-            m.Line(x - .13, y - 2.1, x + .1, y + 2.2, .72, Pollen, a);
-        }
-
         static void ScatterPetals(Marks m, double u, double a)
         {
             double lift = .48 * u + .52 * Ease(u / .47);
@@ -132,9 +101,7 @@ namespace WispDesktop
 
         static void Click(Marks m, int k, double u, double a)
         {
-            if (k == 1)
-                Moth(m, u, a);
-            else if (k == 3)
+            if (k == 3)
                 ScatterPetals(m, u, a);
             else if (k == 2 || k == 5)
                 BranchTip(m, k, u, a);

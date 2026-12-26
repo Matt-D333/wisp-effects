@@ -52,6 +52,9 @@ namespace WispDesktop
                 new VoiceBalance(.93, .96, .94, 1.02, .92, .95), 142);
         }
 
+        // Stems stay rooted while their own petals detach in the breeze.
+        internal override bool LiftInWaves { get { return false; } }
+
         internal override void DrawCharge(EdgeCanvas canvas)
         {
             Blossom.Paint(canvas);
@@ -80,6 +83,8 @@ namespace WispDesktop
         {
             if (kind == GestureKind.Scroll)
                 Blossom.PetalWind(m, u, a, scale);
+            else if (kind == GestureKind.Click2)
+                Blossom.MothClick(m, u, a, scale);
             else
                 Blossom.Gesture(m, kind, u, a);
         }
