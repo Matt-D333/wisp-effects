@@ -701,9 +701,9 @@ void Paint::lightning()
                 float e = strength(f) * (.36f + .84f * near) * smooth(0, .15f, tip - f);
                 C tint = j < 0 ? colour : mix(sun, pale, .24f);
                 ray(prev, p, .93f, violet, .114f * e);
-                ray(prev, p, .30f, tint, 1.15f * e);
+                ray(prev, p, .30f, tint, 1.39f * e);
                 if (i % 11 == 3)
-                    firefly(p, .74f, tint, e * 1.36f);
+                    firefly(p, .97f, tint, e * 1.36f);
                 prev = p;
             }
         }
@@ -735,19 +735,19 @@ void Paint::lightning()
                 V q = a + V{side * (reach * v + 1.73f * sym(j, i + seed)),
                             v * (8 + 13 * rnd(i, seed + 71)) + 1.13f * sym(i, j)} * spread;
                 float gain = fork * (1.14f - v);
-                ray(p, q, .91f, violet, .28f * gain);
+                ray(p, q, .91f, violet, .47f * gain);
                 ray(p, q, .34f, i % 5 ? colour : pale, 2.56f * gain);
                 if (j == 4)
                     ray(p, p + V{side * 4.3f, -3.8f} * spread, .34f, lavender, gain, 0);
                 p = q;
             }
             dust(p, {.37f * side, 1.8f}, .61f, sun, 1.23f * fork);
-            glint(a, 1.82f + 2.7f * spark, opal, .61f * core, .5f * pi);
+            glint(a, 2.48f + 2.7f * spark, opal, .61f * core, .5f * pi);
         }
         float f = tip - .064f;
         V star = channel(f);
         float light = pulse(f, -.03f, .13f, .83f, 1.04f);
-        glint(star, 7.f, side < 0 ? opal : pale, 1.21f * light, .5f * pi);
+        glint(star, 8.4f, side < 0 ? opal : pale, 1.21f * light, .5f * pi);
         for (int i = 0; i < 43; i++)
         {
             int k = 3 + int(rnd(i, seed + 9) * 56);
@@ -937,6 +937,9 @@ Bytes resolve(Paint &a, float dpi)
     auto halo = wide.half();
     halo.blur();
     halo.blur();
+    // The two narrow scroll channels need a shorter penumbra. A broad
+    // shadow reaches the edge of the tile and reads as a box on white.
+    const bool paired = a.innerGap > 0;
     int outW = roundf(w * dpi / a.dpi), outH = roundf(h * dpi / a.dpi);
     Bytes out(outW * outH * 4);
     for (int y = 0; y < outH; y++)
@@ -948,18 +951,22 @@ Bytes resolve(Paint &a, float dpi)
             C l2 = fringe.bilinear(px / 4 - .5f, py / 4 - .5f);
             C l3 = wide.bilinear(px / 8 - .5f, py / 8 - .5f);
             C l4 = halo.bilinear(px / 16 - .5f, py / 16 - .5f);
-            C light = sharp * .86f + l1 * .41f + l2 * .28f + l3 * .29f + l4 * .31f;
+            C light = paired ? sharp * 1.14f + l1 * .32f + l2 * .22f + l3 * .103f + l4 * .043f
+                             : sharp * .86f + l1 * .41f + l2 * .28f + l3 * .29f + l4 * .31f;
             float peak = max({light.r, light.g, light.b});
             if (peak < .001f)
                 continue;
             // Luminous core, chromatic fringe and cool penumbra, even on white.
-            float b = max(l2.b, l2.r) * .47f + max(l3.b, l3.r) * .38f + max(l4.b, l4.r) * .15f;
+            float b = paired ? max(l1.b, l1.r) * .29f + max(l2.b, l2.r) * .22f + max(l3.b, l3.r) * .13f
+                             : max(l2.b, l2.r) * .47f + max(l3.b, l3.r) * .38f + max(l4.b, l4.r) * .15f;
             float shade = .62f * (1 - expf(-b * 2.5f));
-            float edge = smooth(0, .12f, 2 * min(min(px, w - px) / w, min(py, h - py) / h));
+            float margin = 2 * min(min(px, w - px) / w, min(py, h - py) / h);
+            float edge = smooth(0, paired ? .218f : .12f, margin);
             float fade = edge * a.fade;
             // Leave negative space for the pointer, including the blurred fringe.
-            if (a.innerGap > 0)
-                fade *= smooth(a.innerGap, a.innerGap + 5.8f, fabsf(px - .5f * w) / a.dpi);
+            if (paired)
+                fade *= smooth(.008f, .058f, peak) *
+                        smooth(a.innerGap, a.innerGap + 5.8f, fabsf(px - .5f * w) / a.dpi);
             float alpha = 1 - expf(-peak * 1.66f);
             C haloTint = mix(C{.048f, .017f, .12f}, C{.185f, .036f, .018f}, sat((light.r - light.b) / peak));
             C tonemap{1 - expf(-1.23f * light.r), 1 - expf(-1.23f * light.g), 1 - expf(-1.23f * light.b)};

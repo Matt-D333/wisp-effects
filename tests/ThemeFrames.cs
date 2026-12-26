@@ -479,13 +479,13 @@ namespace WispDesktop
             }
         }
 
-        static void CheckPoster(Bitmap page, int scene)
+        static void CheckView(Bitmap page, int scene, bool poster, int[] data)
         {
             Rectangle view = SpellScenes.View(scene);
             Check(new Rectangle(Point.Empty, page.Size).Contains(view), "preview outside the image");
             Check(((view.X | view.Y | view.Width | view.Height) & 1) == 0, "uneven video crop");
             int visible = 0;
-            int[] data = Read(page);
+            Read(page, data);
             for (int p = 0; p < data.Length; p++)
             {
                 int color = data[p] & 0xffffff;
@@ -495,16 +495,18 @@ namespace WispDesktop
                             Math.Abs((color & 255) - 21);
                 if (light < 10)
                     continue;
-                Check(view.Contains(p % page.Width, p / page.Width), "cropped poster");
+                Check(view.Contains(p % page.Width, p / page.Width), "cropped gallery frame");
                 visible++;
             }
-            Check(visible >= 10, "empty gallery frame " + scene);
+            if (poster)
+                Check(visible >= 10, "empty gallery frame " + scene);
         }
 
         static void Gallery(string folder, Theme style)
         {
             const int size = SpellScenes.Side;
             int frames = 0;
+            var data = new int[size * size];
             using (var page = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
             using (var g = Graphics.FromImage(page))
             using (var sheet = new Bitmap(4 * 320, 4 * 266))
@@ -526,9 +528,15 @@ namespace WispDesktop
                             SpellScenes.Draw(scene, f, g, hud, field);
                             if (f >= 0)
                                 frames++;
-                            if (f == capture)
+                            // A still can fit while either end of the trail
+                            // travels outside the frame during a scroll.
+                            if (f == capture || scene == 11)
                             {
                                 g.Flush(FlushIntention.Sync);
+                                CheckView(page, scene, f == capture, data);
+                            }
+                            if (f == capture)
+                            {
                                 int x = j % 4 * 320, y = j / 4 * 266;
                                 tiles.DrawString((j + 1).ToString("00") + "    " + style.Titles[j], font,
                                                  Brushes.Gainsboro, x + 8, y + 8);
@@ -539,7 +547,6 @@ namespace WispDesktop
                                 fit.Offset(box.Location);
                                 tiles.DrawImage(page, fit);
                                 tiles.Restore(state);
-                                CheckPoster(page, scene);
                             }
                         }
                     }

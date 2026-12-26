@@ -133,7 +133,7 @@ window.Wisp = { catalog: {
         "trigger": "Wheel or two fingers",
         "note": "Thin forks follow the direction of a scroll. Trackpad support varies by device.",
         "width": 380,
-        "height": 464
+        "height": 508
       },
       {
         "key": "portal",
