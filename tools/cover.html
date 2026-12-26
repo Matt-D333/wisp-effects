@@ -21,7 +21,7 @@
     figcaption {
       position: absolute; inset: 0; display: grid; align-items: end; justify-content: center;
       background: linear-gradient(transparent 49%, #0a09154d 61%, #0a0915 78%);
-      font: 39px/1 "Nimbus Roman", "Times New Roman", serif; padding-bottom: 26px;
+      font: 36px/1 "Nimbus Roman", "Times New Roman", serif; padding-bottom: 26px;
     }
     @media (max-width: 900px) {
       #themes { grid-auto-flow: row }
@@ -227,6 +227,7 @@
     glitch: ["#65f6cf", "#103d36", .975, 0],
     blossom: ["#ffbfcc", "#492434", .94, 0],
     kaleidoscope: ["#89f8ff", "#242454", .92, 0],
+    monsoon: ["#83effe", "#0c2d59", .97, 0],
   };
 
   async function readSeal(id) {
@@ -358,7 +359,7 @@
 
   async function seals() {
     const band = document.createElement("canvas");
-    band.width = 1600;
+    band.width = 320 * Object.keys(Wisp.catalog).length;
     band.height = 300;
     const pen = band.getContext("2d");
     for (const [index, id] of Object.keys(Wisp.catalog).entries()) {
@@ -389,7 +390,7 @@
       pen.restore();
     }
     document.body.replaceChildren(band);
-    document.body.style.cssText = "width:1600px;height:300px;background:transparent";
+    document.body.style.cssText = "width:" + band.width + "px;height:300px;background:transparent";
   }
 
   render(101);

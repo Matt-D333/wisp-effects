@@ -7,7 +7,7 @@ const {pathToFileURL, fileURLToPath} = require("node:url");
 const {chromium, firefox} = require(process.env.WISP_PLAYWRIGHT || "playwright");
 const root = path.resolve(__dirname, "..");
 const work = path.join(root, ".build", "checks");
-const themes = [ "magic", "warlord", "glitch", "blossom", "kaleidoscope" ];
+const themes = [ "magic", "warlord", "glitch", "blossom", "kaleidoscope", "monsoon" ];
 const entries = {
   source : "docs/index.html",
   portable : ".build/assets/Spellbook.html"
@@ -838,7 +838,7 @@ async function charge(browser, kind) {
   await finish();
   pass(
       kind +
-      " · five matched releases, charge decay, quick and native pacing, IME and mobile event simulations");
+      " · six matched releases, charge decay, quick and native pacing, IME and mobile event simulations");
 }
 
 
@@ -1189,7 +1189,7 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
-        if (["magic", "blossom"].includes(id) && u === 0) {
+        if (["magic", "blossom", "monsoon"].includes(id) && u === 0) {
           // Follow each strand across the join, including fractional scales.
           const {width:cols, height:rows} = c.canvas;
           for (const top of [true, false]) for (const left of [true, false]) {

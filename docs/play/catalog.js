@@ -1010,5 +1010,207 @@ window.Wisp = { catalog: {
         "height": 308
       }
     ]
+  },
+  "monsoon": {
+    "title": "Monsoon",
+    "motto": "Rain on glass.",
+    "release": "Spring tide",
+    "palette": {
+      "labels": [
+        "Rain",
+        "Spray"
+      ],
+      "choices": [
+        [
+          "Original",
+          227,
+          169,
+          100
+        ],
+        [
+          "Abyss",
+          242,
+          211,
+          95
+        ],
+        [
+          "Reef",
+          181,
+          119,
+          100
+        ],
+        [
+          "Dusk",
+          288,
+          353,
+          98
+        ],
+        [
+          "Honey",
+          19,
+          52,
+          99
+        ],
+        [
+          "Mist",
+          227,
+          169,
+          0
+        ]
+      ]
+    },
+    "gains": [
+      0.88,
+      0.82,
+      0.73,
+      0.81,
+      0.84,
+      0.78
+    ],
+    "scenes": [
+      {
+        "key": "letters",
+        "scene": 4,
+        "frames": 172,
+        "name": "Type and erase",
+        "caption": "First drops",
+        "trigger": "Type, Backspace or Delete",
+        "note": "A drop breaks on the baseline. Erasing pulls the spray back into the air.",
+        "width": 552,
+        "height": 372
+      },
+      {
+        "key": "selection",
+        "scene": 7,
+        "frames": 331,
+        "name": "Text selection",
+        "caption": "Waterline",
+        "trigger": "Drag across text",
+        "note": "A bright bead skims the edge of your selection.",
+        "width": 436,
+        "height": 204
+      },
+      {
+        "key": "starfall",
+        "scene": 2,
+        "frames": 225,
+        "name": "Charge and release",
+        "caption": "Spring tide",
+        "trigger": "Type, then press Enter",
+        "note": "Rain feeds the edges as you type. Enter lifts the water into a rolling wave.",
+        "width": 508,
+        "height": 376
+      },
+      {
+        "key": "hud",
+        "scene": 1,
+        "frames": 176,
+        "name": "Pointer trail",
+        "caption": "Sea mist",
+        "trigger": "Move the mouse",
+        "note": "A wake of mist trails behind the pointer.",
+        "width": 476,
+        "height": 384
+      },
+      {
+        "key": "click",
+        "scene": 0,
+        "frames": 181,
+        "name": "Clicks",
+        "caption": "Crown splash",
+        "trigger": "Left click",
+        "note": "Drops thrown up by the impact settle into ripples.",
+        "width": 512,
+        "height": 376
+      },
+      {
+        "key": "drag",
+        "scene": 5,
+        "frames": 164,
+        "name": "Drag trail",
+        "caption": "Rivulet",
+        "trigger": "Hold and move",
+        "note": "A silver thread splits into two currents around each bend.",
+        "width": 564,
+        "height": 300
+      },
+      {
+        "key": "lightning",
+        "scene": 11,
+        "frames": 91,
+        "name": "Scroll",
+        "caption": "Cloudburst",
+        "trigger": "Wheel or two fingers",
+        "note": "Fine rain runs into two streams on either side of the pointer.",
+        "width": 344,
+        "height": 584
+      },
+      {
+        "key": "portal",
+        "scene": 12,
+        "frames": 56,
+        "name": "Cross displays",
+        "caption": "Undertow",
+        "trigger": "Cross displays",
+        "note": "A crest turns over as the pointer crosses the join between displays.",
+        "width": 596,
+        "height": 264
+      },
+      {
+        "key": "transfer",
+        "scene": 8,
+        "frames": 112,
+        "name": "Copy and paste",
+        "caption": "Condensation",
+        "trigger": "Ctrl+C and Ctrl+V",
+        "note": "Copy gathers a bead of light. Paste lets it fall.",
+        "width": 496,
+        "height": 260
+      },
+      {
+        "key": "rewind",
+        "scene": 9,
+        "frames": 57,
+        "name": "Undo",
+        "caption": "Receding tide",
+        "trigger": "Ctrl+Z",
+        "note": "A broken ripple runs back towards its first drop.",
+        "width": 316,
+        "height": 212
+      },
+      {
+        "key": "seal",
+        "scene": 10,
+        "frames": 61,
+        "name": "Save",
+        "caption": "Sea glass",
+        "trigger": "Ctrl+S",
+        "note": "A lens of water catches the light. Check your app for the save result.",
+        "width": 288,
+        "height": 276
+      },
+      {
+        "key": "rift",
+        "scene": 6,
+        "frames": 96,
+        "name": "Switch apps",
+        "caption": "Horizon",
+        "trigger": "Alt+Tab",
+        "note": "A narrow swell travels to both sides of the new window.",
+        "width": 672,
+        "height": 160
+      },
+      {
+        "key": "taskbar",
+        "scene": 3,
+        "frames": 138,
+        "name": "Taskbar artwork",
+        "caption": "Quiet harbour",
+        "trigger": "Look along the taskbar",
+        "note": "A little harbour reflects the last light of day.",
+        "width": 528,
+        "height": 308
+      }
+    ]
   }
 } };

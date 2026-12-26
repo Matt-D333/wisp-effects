@@ -897,5 +897,5 @@
       petal(c, x, y, r * 3, r * 1.4, angle + .44, a, light);
     }
   };
-  Wisp.themes.blossom = {caret, ownFade : true, ink : Wisp.letterTile(29, 22, 35, blossom), rim : orchard, petal};
+  Wisp.themes.blossom = {caret, ownFade : true, ink : Wisp.letterTile(29, 22, 35, blossom), rim : orchard, petal, silkmoth};
 })();
