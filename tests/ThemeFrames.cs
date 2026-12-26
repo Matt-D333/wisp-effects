@@ -317,6 +317,25 @@ namespace WispDesktop
             }
         }
 
+        // A plate can share its backing array with a much larger previous
+        // gesture. Only the current rectangle can contribute to the clip.
+        static void PlateBounds()
+        {
+            const int w = 136, h = 404;
+            var pixels = new int[w * h + 1];
+            pixels[w * h] = -1;
+            Check(Marks.InkBounds(pixels, w, h).IsEmpty, "empty gesture picked up old pixels");
+            pixels[w * 120 + 90] = 1 << 24;
+            Check(Marks.InkBounds(pixels, w, h) == new Rectangle(86, 116, 9, 9), "faint pixel lost");
+            pixels[w * 135 + 1] = -1;
+            pixels[w * 150 + 115] = -1;
+            pixels[w * 221 + 70] = -1;
+            Check(Marks.InkBounds(pixels, w, h) == Rectangle.FromLTRB(0, 116, 120, 226),
+                  "side strokes between first and last rows were clipped");
+            pixels[0] = pixels[w * h - 1] = -1;
+            Check(Marks.InkBounds(pixels, w, h) == new Rectangle(0, 0, w, h), "outer corners lost");
+        }
+
         static void LetterMargins()
         {
             using (var tile = new Bitmap(260, 260, PixelFormat.Format32bppPArgb))
@@ -597,6 +616,7 @@ namespace WispDesktop
         {
             try
             {
+                PlateBounds();
                 ThemeSwitchDuringFrame();
                 foreach (var style in Themes.All)
                 {

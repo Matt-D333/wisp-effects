@@ -29,6 +29,34 @@ namespace WispDesktop
             return c;
         }
 
+        // Keep the original full-size bitmap and transform. Limit compositing
+        // to the visible strokes plus a filter margin on two-sample plates.
+        internal static Rectangle InkBounds(int[] pixels, int w, int h)
+        {
+            int first = 0, last = w * h - 1;
+            while (first <= last && pixels[first] == 0)
+                first++;
+            if (first > last)
+                return Rectangle.Empty;
+            while (pixels[last] == 0)
+                last--;
+
+            int top = first / w, bottom = last / w;
+            int left = first % w, right = last % w;
+            for (int j = top; j <= bottom; j++)
+            {
+                int row = j * w;
+                for (int i = 0; i < left; i++)
+                    if (pixels[row + i] != 0)
+                        left = i;
+                for (int i = w - 1; i > right; i--)
+                    if (pixels[row + i] != 0)
+                        right = i;
+            }
+            return Rectangle.FromLTRB(Math.Max(0, left - 4), Math.Max(0, top - 4),
+                                      Math.Min(w, right + 5), Math.Min(h, bottom + 5));
+        }
+
         internal void Project(EdgeCanvas c, float magnification = 1)
         {
             int w = c.Width, h = c.Height;
@@ -41,15 +69,35 @@ namespace WispDesktop
             }
             if (Design.Tint != null)
                 Design.Tint.Paint(c.Pixels, w * h);
+            // At other sample ratios GDI+ can choose a different filter
+            // for a clipped image. Keep those and source-copy draws whole.
+            RectangleF bounds = RectangleF.Empty;
+            if (c.Scale == 2 && w <= 512 && h <= 512 && g.CompositingMode == CompositingMode.SourceOver)
+            {
+                var r = InkBounds(c.Pixels, w, h);
+                if (r.IsEmpty)
+                    return;
+                if (r.Width * r.Height < w * h * .78)
+                    bounds = new RectangleF(-x + 2 * x * r.X / w, -y + 2 * y * r.Y / h,
+                                            2 * x * r.Width / w, 2 * y * r.Height / h);
+            }
+            GraphicsState clip = null;
             var pin = GCHandle.Alloc(c.Pixels, GCHandleType.Pinned);
             try
             {
+                if (!bounds.IsEmpty)
+                {
+                    clip = g.Save();
+                    g.SetClip(bounds, CombineMode.Intersect);
+                }
                 using (var image = new Bitmap(w, h, 4 * w, PixelFormat.Format32bppPArgb, pin.AddrOfPinnedObject()))
                     g.DrawImage(image, -x, -y, 2 * x, 2 * y);
             }
             finally
             {
                 pin.Free();
+                if (clip != null)
+                    g.Restore(clip);
             }
         }
 
