@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://matt-d333.github.io/wisp-effects/"><img src="docs/showcase/Try.svg" alt="Try Wisp in your browser. No download needed."></a>
-  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.2.2/Wisp-2.2.2-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.2.2 for Windows 11 x64. Unsigned preview ZIP."></a>
+  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.3.0/Wisp-2.3.0-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.3.0 for Windows 11 x64. Unsigned preview ZIP."></a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@
 
 Click the **star by the clock** to pause or resume. Right-click for Colours, Settings or Quit.
 
-Wisp 2.2.2 is an unsigned preview for Windows 11 x64. If Windows blocks it, keep protections on and try the browser demo.
+Wisp 2.3.0 is an unsigned preview for Windows 11 x64. If Windows blocks it, keep protections on and try the browser demo.
 
 <details>
 <summary>Change themes, colours and sound</summary>
@@ -69,7 +69,7 @@ Right-click the star and choose **Theme studio**. Pick a theme, then **Use this 
 <details>
 <summary>Try the optional cursors</summary>
 
-The [cursor ZIP](https://github.com/Matt-D333/wisp-effects/releases/download/v2.2.2/Moonsteel-2.2.2-cursors.zip) includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to preview both. Your pointers stay the same until you change them in Windows Mouse Properties.
+The [cursor ZIP](https://github.com/Matt-D333/wisp-effects/releases/download/v2.3.0/Moonsteel-2.3.0-cursors.zip) includes **Moonsteel** and **Wildfire**. Open **Moonsteel.html** to preview both. Your pointers stay the same until you change them in Windows Mouse Properties.
 
 <picture>
   <img src="docs/showcase/Moonsteel-strip.webp" alt="Aster wand, orbit, quill, text cursor and pointing hand from the optional Moonsteel pack">

@@ -11,7 +11,7 @@ If all you want is to see the artwork, open the offline Spellbook in a browser. 
 To check for a changed download, compare the resulting SHA-256 with the **same filename** in the release's `SHA256SUMS.txt`. In PowerShell, open the download folder and use the filename for your version.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath '.\Wisp-2.2.2-win-x64.zip'
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Wisp-2.3.0-win-x64.zip'
 ```
 
 A matching hash identifies the bytes in the published list. Someone who controls both files could change both. For additional confidence, inspect the corresponding source, build from a clean checkout and look for build provenance on the release. Only rely on a GitHub attestation when it verifies for the expected repository and tag. [GitHub's guide to artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations) explains the scope of that check.
