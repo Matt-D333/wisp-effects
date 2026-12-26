@@ -276,16 +276,21 @@ namespace WispDesktop
             for (int side = -1; side <= 1; side += 2)
             {
                 Cut head = Strand(u, 0, side);
-                Glitter(m, head.X, head.Y, 4.21, -.71, head.Tone, a);
-                Splinter(m, At(head.X, head.Y - 1), 1.61, 6.4, 1.76, head.Tone, a);
-                for (int j = 0; j < 13; j++)
+                double tilt = side * .34 * Math.Sin(9.5 * u);
+                Glitter(m, head.X, head.Y, 4.24, -.71 + tilt, head.Tone, a * head.Light);
+                Splinter(m, At(head.X, head.Y - 1), 1.57 + tilt, 7.4, 2.38, head.Tone, a * head.Light);
+                for (int j = 0; j < 19; j++)
                 {
-                    double v = (j + .3) / 14.0;
-                    Cut hit = Strand(u, v, side);
-                    double fade = a * (1 - EdgeCanvas.Smooth(v)) * EdgeCanvas.Smooth((hit.Y + 94) / 14);
-                    double dx = 7.25 * Math.Sin(j * 2.1 + u * 5);
-                    Splinter(m, At(hit.X + dx, hit.Y), 1 + dx * .16, 2.43, .91, hit.Tone + .31, fade);
-                    m.Light(hit.X, hit.Y, 7.4, Hue(hit.Tone), fade * .39);
+                    double v = (j + .39) / 20;
+                    Cut hit = Strand(u, v, side, (j & 1) == 0 ? -1 : 1);
+                    double fade = a * hit.Light;
+                    double spin = j * 2.27 + u * 6.36;
+                    double x = hit.X + side * (1.9 + 3.32 * Math.Sin(spin));
+                    double radius = .35 + .85 * Math.Abs(Math.Sin(spin));
+                    Splinter(m, At(x, hit.Y), spin, 2.5 * radius, .93 * radius, hit.Tone + .3, fade);
+                    if (j % 4 == 1)
+                        Glitter(m, hit.X, hit.Y, 2.04, spin, hit.Tone + .17, fade);
+                    m.Light(hit.X, hit.Y, 6.5, Hue(hit.Tone), fade * .39);
                 }
             }
         }

@@ -260,29 +260,37 @@ namespace WispDesktop
             }
         }
 
-        static Cut Strand(double u, double v, int side)
+        // A thin film turns inside out as it travels. The two faces orbit
+        // their own axis on each side of the pointer. A ray near the back
+        // of the fold is thin and dark, lit again as the fold comes round.
+        static Cut Strand(double u, double v, int side, int face = 1)
         {
-            double t = .32 * u + .68 * EdgeCanvas.Smooth(u);
-            double angle = v * 8.7 - t * 4.9;
-            double x = side * (13.2 * Math.Sin(angle) + 3.3 * Math.Cos(2.3 * angle));
-            double width = 3.72 * Math.Sin(1.27 * angle) * (1 - v);
-            double hue = .29 * side + .47 * u + .52 * v;
-            return new Cut(x, -82 + 168 * t - v * (96 + 18 * t), width, hue);
+            double t = EdgeCanvas.Unit((u - (side > 0 ? .056 : 0)) / .922);
+            double along = .56 * t + .44 * EdgeCanvas.Smooth(t);
+            double w = 12.1 * v - 5.6 * t + side * .49;
+            double depth = face * Math.Cos(w), fold = face * Math.Sin(w);
+            double open = .56 + .44 * EdgeCanvas.Smooth(v * 6);
+            double x = side * (15 + 1.88 * Math.Sin(w * .53) + open * fold * 6.88);
+            double y = -69 + 150 * along - v * (93 + 16 * t) + (face - 1) * 2.5;
+            double hue = .19 * side + .54 * u + .56 * v + .16 * depth;
+            double width = (2.63 + 1.67 * depth) * Math.Sin(w * 1.21 + face * .9) * (1 - v);
+            double light = (.79 + .21 * depth) * EdgeCanvas.Smooth((y + 94) / 17)
+                         * (1 - EdgeCanvas.Smooth((v - .07) / .93)) * EdgeCanvas.Smooth((t + .03) * 8);
+            return new Cut(x, y, width, hue, light);
         }
 
         static void Coil(EdgeCanvas c, double u, double a)
         {
             for (int side = -1; side <= 1; side += 2)
-            {
-                for (int i = 0; i <= 44; ++i)
+                for (int face = -1; face <= 1; face += 2)
                 {
-                    double v = i / 44.0;
-                    Cut cut = Strand(u, v, side);
-                    double opacity = a * (1 - EdgeCanvas.Smooth(v)) * EdgeCanvas.Smooth((cut.Y + 96) / 16);
-                    path[i] = new Cut(cut.X, cut.Y, cut.Width, cut.Tone, opacity);
+                    for (int i = 0; i <= 62; ++i)
+                    {
+                        Cut cut = Strand(u, i / 62.0, side, face);
+                        path[i] = new Cut(cut.X, cut.Y, cut.Width, cut.Tone, a * cut.Light);
+                    }
+                    Strip(c, 0, 62);
                 }
-                Strip(c, 0, 44);
-            }
         }
     }
 }
