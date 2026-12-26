@@ -271,8 +271,12 @@
     const light = show * (1 - ease((u - .29) / .68));
     if (light < .003) return;
     const vertical = edge % 2 === 1;
+    // The horizontal surface rounds up to a complete row. Share one
+    // pixel boundary with the side strips even at fractional zoom.
+    const transform = c.getTransform();
+    const pixels = vertical ? Math.hypot(transform.a, transform.b) : Math.hypot(transform.c, transform.d);
+    const join = floor(min(room, 62) * pixels + 1e-6) / pixels;
     if (vertical) {
-      const join = min(room, 62);
       if (length <= join * 2) return;
       c.translate(join, 0);
       length -= join * 2;
@@ -648,6 +652,14 @@
         fall(x, s, seed, a * rain * density);
       if (u > 0)
         leap(x, s, seed, a * density);
+    }
+    if (!vertical && turn > 0) {
+      // Only the straight ends stop at the join. A breaking wave can
+      // still reach the full depth of the band between the bends.
+      c.beginPath();
+      c.rect(0, 0, length, join);
+      if (length > 2 * bendRadius) c.rect(bendRadius, 0, length - 2 * bendRadius, room);
+      c.clip();
     }
     b.present(c);
   }

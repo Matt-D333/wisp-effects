@@ -1249,6 +1249,26 @@ async function edges(browser, kind) {
         if (fresh.some((b, i) => b !== reused[i])) failures.push([id, u]);
       }
     }
+    // The tide turns from one band into the next at 62 design units.
+    // At this fractional scale both used to paint the same physical row.
+    const wide = 1098, high = 332, join = Math.floor(62 * high / 330);
+    c.canvas.width = wide;
+    c.canvas.height = high;
+    for (const u of [0, .08, .17, .24]) {
+      c.clearRect(0, 0, wide, high);
+      Wisp.rim.draw(c, wide, high, "monsoon", {q : 1, phase : 4.135, beat : .55, u}, true, 1, false);
+      for (const top of [true, false]) for (const left of [true, false]) {
+        const pixels = c.getImageData(left ? 0 : wide - 43, top ? join - 1 : high - join - 1, 43, 2).data;
+        const opacity = row => {
+          let total = 0;
+          for (let i = 0; i < 43; i++) total += pixels[4 * (row * 43 + i) + 3];
+          return total;
+        };
+        const before = opacity(0), after = opacity(1);
+        if (!before || Math.abs(after - before) > .2 * before)
+          failures.push(["monsoon", u, "corner overlap or gap", top, left, before, after]);
+      }
+    }
     return failures;
   });
   assert.deepEqual(mismatches, [], "Unexpected motion or pixels retained from a previous charge");
