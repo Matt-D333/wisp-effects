@@ -246,6 +246,7 @@ docs/play/themes/kaleidoscope.js
 docs/play/themes/magic.js
 docs/play/themes/monsoon.js
 docs/play/themes/warlord.js
+docs/showcase/Blossom-Monsoon.jpg
 docs/showcase/Colours.png
 docs/showcase/Download.svg
 docs/showcase/Effects.png
@@ -262,8 +263,6 @@ docs/showcase/Wildfire.png
 docs/showcase/Wisp-card.jpg
 docs/showcase/Wisp-motion.webp
 docs/showcase/Wisp.png
-docs/showcase/Yuletide-card.jpg
-docs/showcase/Yuletide.jpg
 docs/showcase/blossom.png
 docs/showcase/glitch.png
 docs/showcase/kaleidoscope.png

@@ -20,7 +20,7 @@ const local = (p) => pathToFileURL(p).href;
   try {
     const p = await browser.newPage({
       viewport: { width: 1500, height: 504 }, reducedMotion: "reduce",
-      deviceScaleFactor: process.argv.includes("--yuletide") ? 3 : 1,
+      deviceScaleFactor: process.argv.includes("--spotlight") ? 3 : 1,
     });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
@@ -29,16 +29,16 @@ const local = (p) => pathToFileURL(p).href;
       errors.push("External request");
       return r.abort();
     });
-    if (process.argv.includes("--yuletide")) {
+    if (process.argv.includes("--spotlight")) {
       // Capture the hosted announcement at print size for the static README.
-      await p.setViewportSize({width: 560, height: 770});
+      await p.setViewportSize({width: 784, height: 770});
       await p.goto(local(path.join(root, "docs", "index.html")));
       await p.addStyleTag({content:
-        ".online + main .yuletide {border-radius:0;padding:.7rem 0}" +
-        ".yuletide > span {font-size:.75rem;letter-spacing:.09em}" +
-        ".yuletide strong {font-size:2rem}"});
-      await p.locator(".yuletide").screenshot({
-        path: path.join(root, "docs", "showcase", "Yuletide.jpg"), quality: 96
+        "[data-page=write] .online + main .spotlight {border-radius:0;outline:none;padding:.75rem 0}" +
+        ".spotlight > span {font-size:.8rem;letter-spacing:.14em}" +
+        ".spotlight strong {font-size:2.15rem}"});
+      await p.locator(".spotlight").screenshot({
+        path: path.join(root, "docs", "showcase", "Blossom-Monsoon.jpg"), quality: 96
       });
       assert.deepEqual(errors, []);
       return;

@@ -183,14 +183,14 @@ async function links(browser, kind) {
     assert.equal(url.href, "https://matt-d333.github.io/wisp-effects/showcase/Wisp-card.jpg");
     assert(fs.existsSync(path.join(root, "docs/showcase/Wisp-card.jpg")));
     assert(!traffic.includes("showcase/Wisp-card.jpg"), "The writing screen loaded a link preview");
-    const announcement = p.locator(".yuletide");
+    const announcement = p.locator(".spotlight");
     assert(await announcement.isVisible());
-    assert.match(await announcement.innerText(), /windows/i);
+    assert.equal(await announcement.locator("strong").textContent(), "Blossom & Monsoon");
     assert.equal(await announcement.locator("a, button").count(), 0);
     assert.equal(await p.locator("#themes button").count(), themes.length);
   } else {
-    assert(await p.locator(".yuletide").isHidden());
-    assert(!traffic.includes("showcase/Yuletide-card.jpg"));
+    assert(await p.locator(".spotlight").isHidden());
+    assert(!traffic.some(name => name.endsWith("-valley.webp")));
     assert.equal(await card.count(), 0);
   }
   const historySize = await p.evaluate(() => history.length);
@@ -203,7 +203,7 @@ async function links(browser, kind) {
   await address("write/blossom");
   await mode("charge");
   await address("charge/blossom");
-  assert(await p.locator(".yuletide").isHidden());
+  assert(await p.locator(".spotlight").isHidden());
   await mode("book");
   await address("book/blossom/letters");
   await click("#tryLive");
@@ -1059,10 +1059,18 @@ async function layout(browser, kind) {
       const result = await p.evaluate(() => {
         const bad = [];
         for (const el of document.querySelectorAll(
-                 "body,main,header,.top,nav,#themes,button:not([hidden]),.transport,#casting,#practice,footer,footer a,.play-bar,.project-bar,.project-links")) {
+                 "body,main,header,.top,nav,.spotlight,#themes,button:not([hidden]),.transport,#casting,#practice,footer,footer a,.play-bar,.project-bar,.project-links")) {
           if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) bad.push(el.id || el.className || el.nodeName);
         }
         const links = document.querySelectorAll(".project-links a");
+        const banner = document.querySelector(".spotlight");
+        const writing = document.documentElement.dataset.page === "write";
+        if (!!banner.offsetHeight !== (links.length > 0 && writing)) bad.push("banner visibility");
+        if (banner.offsetHeight) {
+          const title = banner.querySelector("strong");
+          if (title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) + 1)
+            bad.push("wrapped banner title");
+        }
         if (links.length) {
           // Exercise the pinned links even far down the replay gallery.
           window.scrollTo(0, document.documentElement.scrollHeight);
