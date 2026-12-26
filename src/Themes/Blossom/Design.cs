@@ -83,10 +83,10 @@ namespace WispDesktop
         {
             if (kind == GestureKind.Scroll)
                 Blossom.PetalWind(m, u, a, scale);
-            else if (kind == GestureKind.Click2)
-                Blossom.MothClick(m, u, a, scale);
+            else if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
+                Blossom.Click(m, kind, u, a, scale);
             else
-                Blossom.Gesture(m, kind, u, a);
+                Blossom.Gesture(m, kind, u, a, scale);
         }
 
         internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
@@ -124,10 +124,14 @@ namespace WispDesktop
 
         internal override Rectangle PreviewBounds(int scene)
         {
-            if (scene == 9)
-                return SpellScenes.Frame(252, 256, 12, 8);
-            if (scene == 10)
-                return SpellScenes.Frame(224, 240);
+            switch (scene)
+            {
+            case 8: return SpellScenes.Frame(512, 272, 18, -20);
+            case 9: return SpellScenes.Frame(364, 304, 0, -24);
+            case 10: return SpellScenes.Frame(308, 292, -8);
+            case 11: return SpellScenes.Frame(356, 580);
+            case 12: return SpellScenes.Frame(560, 360);
+            }
             return Rectangle.Empty;
         }
 

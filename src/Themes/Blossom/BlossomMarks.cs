@@ -8,6 +8,16 @@ namespace WispDesktop
 {
     internal static partial class Blossom
     {
+        static void Grain(Marks m, double x, double y, double r, double a)
+        {
+            if (a < .014)
+                return;
+            m.Light(x, y, r * 3.6, Pollen, .46 * a);
+            m.Point(x, y + r * .37, .96 * r, Copper, .85 * a);
+            m.Point(x, y, .82 * r, Pollen, a);
+            m.Point(x - r * .22, y - r * .25, .42 * r, 0xFFFEE5, .96 * a);
+        }
+
         // A loose spray with a stretched, bowed spine. Count is based on
         // the full width, so no new leaf jumps in as the gust crosses it.
         internal static void Breeze(Marks m, double half, double reach, double u, double fade)

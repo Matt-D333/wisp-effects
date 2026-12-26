@@ -301,6 +301,8 @@ src/Sound/WaveOutput.cs
 src/Themes/Blossom/Blossom.cs
 src/Themes/Blossom/BlossomGestures.cs
 src/Themes/Blossom/BlossomMarks.cs
+src/Themes/Blossom/Botany.cs
+src/Themes/Blossom/Clicks.cs
 src/Themes/Blossom/Design.cs
 src/Themes/Blossom/Flowers.cs
 src/Themes/Blossom/Letters.cs

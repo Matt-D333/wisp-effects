@@ -21,6 +21,20 @@ namespace WispDesktop
             new ColourPalette.Preset("Mist", 227, 169, 0));
         internal override ColourPalette Palette { get { return swatches; } }
 
+        internal override Rectangle PreviewBounds(int scene)
+        {
+            switch (scene)
+            {
+            case 5: return SpellScenes.Frame(564, 300, -24);
+            case 8: return SpellScenes.Frame(496, 260, -10);
+            case 9: return SpellScenes.Frame(316, 212, 0, -28);
+            case 10: return SpellScenes.Frame(288, 276, 0, -16);
+            case 11: return SpellScenes.Frame(344, 584);
+            case 12: return SpellScenes.Frame(596, 264, -6, -64);
+            }
+            return Rectangle.Empty;
+        }
+
         internal override Theme Describe()
         {
             return new Theme(this, ThemeId.Monsoon, "Ripple", "Monsoon", "Rain on glass.",
