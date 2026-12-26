@@ -16,12 +16,12 @@
 
 <p align="center">
   <picture>
-    <img src="docs/showcase/Yuletide.jpg" alt="Yuletide is here! New Christmas theme on Windows." width="100%">
+    <img src="docs/showcase/Blossom-Monsoon.jpg" alt="Two fresh looks in the browser. Blossom and Monsoon." width="100%">
   </picture>
 </p>
 
 <p align="center">
-  Type a line, then hold <kbd>Backspace</kbd> to turn it into stardust.
+  Type a line in <strong>Blossom</strong>, then hold <kbd>Backspace</kbd> to scatter the petals.
 </p>
 
 <p align="center">
@@ -45,7 +45,7 @@
 ## Get started on Windows
 
 1. Right-click the ZIP and choose **Extract All**.
-2. Open the **Wisp** folder and double-click **Wisp.exe**. Try typing in Yuletide.
+2. Open the **Wisp** folder and double-click **Wisp.exe**. Try typing in the studio.
 3. Choose **Start Wisp** to use effects in other apps. Sound starts off.
 
 Click the **star by the clock** to pause or resume. Right-click for Colours, Settings or Quit.
