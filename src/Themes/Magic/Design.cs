@@ -94,7 +94,7 @@ namespace WispDesktop
         internal override Rectangle PreviewBounds(int scene)
         {
             if (scene == 11)
-                return SpellScenes.Frame(380, 464);
+                return SpellScenes.Frame(380, 508);
             if (scene == 12)
                 return SpellScenes.Frame(580, 628, -24);
             return Rectangle.Empty;

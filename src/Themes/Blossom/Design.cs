@@ -29,15 +29,15 @@ namespace WispDesktop
                     new Caption(Effect.Charge, "First bloom",
                                 "Branches spread as you type. Enter opens the remaining buds and sets the petals free."),
                     new Caption(Effect.PointerTrail, "Pollen trail",
-                                "Leaves settle behind you. The flower panel shows example readings."),
+                                "Petals and fine gold pollen drift behind you. The panel shows sample readings."),
                     new Caption(Effect.Click, "Little bud",
                                 "Tiny buds open, petals scatter and a moth takes wing."),
                     new Caption(Effect.Drag, "Leaf trail",
-                                "Tender leaves open on the winding tip of your trail."),
+                                "Drag to grow a flowering vine along the path of the pointer."),
                     new Caption(Effect.Scroll, "Petal drift",
                                 "A breeze carries petals in the direction you scroll. Trackpad support varies."),
                     new Caption(Effect.CrossDisplays, "Crossing",
-                                "A flowering arch opens as petals cross the seam."),
+                                "A silk moth flies through a flowering arch between your displays."),
                     new Caption(Effect.CopyPaste, "Pollen",
                                 "Copy gathers pollen in a bud. Paste scatters it. No clipboard access."),
                     new Caption(Effect.Undo, "Return",
@@ -47,10 +47,13 @@ namespace WispDesktop
                     new Caption(Effect.SwitchApps, "Crosswind",
                                 "A brief breeze catches a spray of leaves."),
                     new Caption(Effect.Taskbar, "Orchard",
-                                "A fine branch follows the gaps, carrying scattered buds.")
+                                "Flowering stems wind through the gaps. A moth settles on longer branches.")
                 },
                 new VoiceBalance(.93, .96, .94, 1.02, .92, .95), 142);
         }
+
+        // Stems stay rooted while their own petals detach in the breeze.
+        internal override bool LiftInWaves { get { return false; } }
 
         internal override void DrawCharge(EdgeCanvas canvas)
         {
@@ -60,8 +63,7 @@ namespace WispDesktop
         internal override void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,
                                       double u, double amount, bool quiet)
         {
-            double a = amount * Marks.Smooth((u + .075) / .18) * (1 - Marks.Smooth((u - .17) / .83));
-            Blossom.Letter(m, at.X, at.Y, w, h, seed, writing, u, a, quiet ? .55 : 1);
+            Blossom.Letter(m, at, w, h, seed, writing, u, amount, quiet);
         }
 
         internal override void DrawPracticeMark(Marks m, int i, double x, double y, double s, double t, bool light)
@@ -79,12 +81,17 @@ namespace WispDesktop
 
         internal override void DrawGesture(Marks m, GestureKind kind, double u, double a, float scale)
         {
-            Blossom.Gesture(m, kind, u, a);
+            if (kind == GestureKind.Scroll)
+                Blossom.PetalWind(m, u, a, scale);
+            else if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
+                Blossom.Click(m, kind, u, a, scale);
+            else
+                Blossom.Gesture(m, kind, u, a, scale);
         }
 
         internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
         {
-            Blossom.Breeze(m, half, reach, u, a);
+            Blossom.Breeze(m, half, reach, u, a, quiet);
         }
 
         internal override void DrawSelectionLine(Marks m, Rectangle b, int i, double age, double s,
@@ -102,12 +109,12 @@ namespace WispDesktop
 
         internal override void DrawDragTrail(Marks m, DragSegment p)
         {
-            Blossom.Sprig(m, p.From, p.To, p.Scale, p.Distance, p.Age, p.Heat, p.Accent, p.Released);
+            Blossom.Sprig(m, p);
         }
 
         internal override void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet)
         {
-            Blossom.Inlay(m, length * .48, time, quiet ? .47 : .86, quiet);
+            Blossom.Inlay(m, length * .48, left, time, quiet);
         }
 
         internal override void DrawPerformanceIcon(Marks m)
@@ -117,10 +124,14 @@ namespace WispDesktop
 
         internal override Rectangle PreviewBounds(int scene)
         {
-            if (scene == 9)
-                return SpellScenes.Frame(252, 256, 12, 8);
-            if (scene == 10)
-                return SpellScenes.Frame(224, 240);
+            switch (scene)
+            {
+            case 8: return SpellScenes.Frame(512, 272, 18, -20);
+            case 9: return SpellScenes.Frame(364, 304, 0, -24);
+            case 10: return SpellScenes.Frame(308, 292, -8);
+            case 11: return SpellScenes.Frame(356, 580);
+            case 12: return SpellScenes.Frame(560, 360);
+            }
             return Rectangle.Empty;
         }
 
@@ -128,41 +139,13 @@ namespace WispDesktop
 
         internal override void DrawCaretLanding(Marks m, CaretLanding p)
         {
-            p.Glow(m, CaretShadow, 0xF26593, 0xFFF0B9);
-            while (p.Next())
-            {
-                if ((p.Index & 1) == 0)
-                    m.Petal(p.Px, p.Py, p.Scale * (3 - p.Phase), 1.12 * p.Scale,
-                            p.Angle + p.Phase * 2.1, p.Fade, false, -.32);
-                else
-                    p.Spark(m);
-            }
+            Blossom.Landing(m, p);
         }
 
         internal override void DrawCaretMovement(Marks m, double x, double y, double nx, double ny, double tail,
                                       double s, double t, double amount, bool page, bool quiet)
         {
-            const int line = 0xEE93A9, tip = 0xFFF2DC;
-            double a = amount * (page ? .74 : 1);
-            var p = new StrokePath(x, y, nx, ny, tail, page);
-            while (p.Next())
-            {
-                double arc = Math.Sin(p.U * Math.PI) * s;
-                p.Bend(arc * Math.Cos(p.U * 4) * 2.4);
-                double fade = a * (1 - p.U);
-                m.Line(p.FromX, p.FromY, p.X, p.Y, 2.8 * s, line, fade * .30);
-                m.Line(p.FromX, p.FromY, p.X, p.Y, .86 * s, p.Index < 4 ? tip : line, fade);
-                m.Line(p.FromX + .31 * s, p.FromY + .43 * s, p.X + .31 * s, p.Y + .43 * s,
-                       1.06 * s, 0xB94E73, .57 * fade);
-                if (p.Index % (page ? 5 : 4) == 1)
-                {
-                    double h = (p.Index % 2 == 0 ? -1 : 1) * s * 2.2;
-                    m.Point(p.X + ny * h, p.Y - nx * h, .83 * s, 0xBA4A61, fade * .91);
-                    m.Point(p.X + ny * h, p.Y - nx * h - .34 * s, .57 * s, 0xFFDF80, fade);
-                }
-            }
-            m.Light(x, y, 7.4 * s, line, a * .75);
-            Blossom.Probe(m, x, y, Math.Atan2(ny, nx), t, s, a);
+            Blossom.Flight(m, x, y, nx, ny, tail, s, t, amount, page, quiet);
         }
     }
 }

@@ -27,7 +27,7 @@
 <p align="center">
   <picture>
     <source media="(max-width: 640px), (min-width: 768px) and (max-width: 919px)" srcset="docs/showcase/Themes-mobile.jpg">
-    <img src="docs/showcase/Themes.jpg" width="100%" alt="Five browser themes. Magic glows with moonlight, Wildfire scatters embers, Matrix Glitch pulses green, Blossom sheds petals and Kaleidoscope folds light into prisms.">
+    <img src="docs/showcase/Themes.jpg" width="100%" alt="Six browser themes. Magic, Wildfire, Matrix Glitch, Blossom, Kaleidoscope and Monsoon.">
   </picture>
 </p>
 
@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  <strong>Five themes in your browser · Seven on Windows</strong><br>
+  <strong>Six themes in your browser · Seven on Windows</strong><br>
   Try <strong>Wildfire → Colours → Glacier</strong> for blue flames.
 </p>
 

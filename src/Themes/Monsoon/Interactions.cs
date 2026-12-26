@@ -1,9 +1,7 @@
 // Wisp by @Matt-D333
 // SPDX-License-Identifier: GPL-3.0-only
 // Preserve the attribution in NOTICE under GPLv3 section 7(b).
-
 using System;
-using System.Drawing;
 
 namespace WispDesktop
 {
@@ -12,110 +10,39 @@ namespace WispDesktop
         internal override void DrawPointerTrail(Marks m, double x, double y, double ox, double oy, double s,
                                                 int kind, double u, double a)
         {
-            double drift = u * u * 9 * s;
-            m.Line(ox, oy, x, y + drift, s, Blue, a * .57);
+            double drift = u * u * 9 * s, f = R(kind * 47 + 2);
+            double px = x + s * (f - .5) * 4 * u, py = y + drift;
+            m.Line(ox, oy, px, py, 1.42 * s, Lake, a * .56);
+            m.Line(ox, oy, px, py, .61 * s, f > .61 ? Foam : Tide, a * .71);
             if ((kind & 1) == 0)
-                m.Light(x, y + drift, s * 4.6, Tide, a * .41);
-            Drop(m, x, y + drift, (.94 + (kind & 3) * .24) * s, a * .82, .32);
+            {
+                m.Light(px, py, s * 4.52, Tide, a * .37);
+                m.Point(x + 4.13 * s * (f - .5), py + 4.67 * u * s, .63 * s, Foam, a * .71);
+            }
+            Drop(m, px, py, (.78 + (kind & 3) * .31) * s, a * .84, .31);
         }
 
         internal override void DrawDragTrail(Marks m, DragSegment p)
         {
             double s = p.Scale, a = p.Heat;
-            m.Line(p.From.X, p.From.Y, p.To.X, p.To.Y, s * 4.5, Lake, .41 * a);
-            m.Line(p.From.X, p.From.Y, p.To.X, p.To.Y, s * 1.24, Pearl, .88 * a);
-            m.Line(p.PreviousA.X, p.PreviousA.Y, p.A.X, p.A.Y, s * .96, Tide, .92 * a);
-            m.Line(p.PreviousB.X, p.PreviousB.Y, p.B.X, p.B.Y, s * .81, Blue, a);
+            double turn = Math.Sin(p.Distance * .11 + 4.7 * p.Age);
+            double wide = 2.12 + 1.17 * turn;
+            m.Line(p.From.X, p.From.Y, p.To.X, p.To.Y, s * (2 + wide), Lake, .43 * a);
+            m.Line(p.From.X, p.From.Y, p.To.X, p.To.Y, s * wide, Blue, a * .83);
+            m.Line(p.From.X, p.From.Y, p.To.X, p.To.Y, s * .78, Foam, .89 * a);
+            m.Line(p.PreviousA.X, p.PreviousA.Y, p.A.X, p.A.Y, 1.69 * s, Lagoon, a * .67);
+            m.Line(p.PreviousA.X, p.PreviousA.Y, p.A.X, p.A.Y, .82 * s, Foam, .91 * a);
+            m.Line(p.PreviousB.X, p.PreviousB.Y, p.B.X, p.B.Y, s * 1.04, Tide, a);
             if (p.Accent)
-                Drop(m, p.A.X, p.A.Y + p.Age * p.Age * s * 7, s * 1.68, a);
-        }
-
-        static void Splash(Marks m, int seed, double u, double a)
-        {
-            // Short jets follow a parabolic arc and rejoin the flattened rings.
-            double lift = 4 * u * (1 - u);
-            double radius = 2 + (18 + seed * 1.4) * Math.Sqrt(u);
-            Ripple(m, 0, 0, radius, .34, .91, a);
-            Ripple(m, 0, 0, radius * .73, .24, .65, a * .63);
-            m.Light(0, -2, 12, Tide, a * (1 - u) * .71);
-            for (int i = 0; i < 8 + seed; i++)
             {
-                double v = Marks.Rand(47 + i * 31 + seed);
-                double x = (i % 2 == 0 ? 1 : -1) * radius * (.16 + v * .91);
-                double y = -lift * (4 + 17 * Marks.Rand(seed + i * 7 + 2));
-                double kick = a * (1 - Marks.Smooth((u - .43) / .51));
-                m.Bend(.49 * x, 0, .81 * x, .04 * y, .72 * x, .42 * y, .94 * x, .82 * y,
-                       .53, i % 3 == 0 ? Tide : Blue, .84 * kick);
-                Drop(m, x, y, .51 + 1.14 * v, a, x * -.022);
+                double fall = p.Age * p.Age * s * (p.Released ? 12 : 6.2);
+                Drop(m, p.A.X, p.A.Y + fall, s * (1.47 + .36 * turn), a);
+                m.Point(p.B.X + s * turn, p.B.Y - s * 1.3 + fall, s * .86, Spray, a);
             }
-        }
-
-        static void Shower(Marks m, double u, double a)
-        {
-            for (int i = 0; i < 20; i++)
+            if (p.Glint)
             {
-                double r = Marks.Rand(i * 7 + 3);
-                double x = (i % 3 - 1) * 12.2 + r * 5 - 2.5;
-                double t = (u * 1.34 - r * .35);
-                if (t < 0 || t >= 1)
-                    continue;
-                double y = 151 * t - 70, flash = Math.Sin(Math.PI * t) * a;
-                m.Line(x, y - 25, x, y, .74, Blue, flash * .7);
-                m.Line(x, y - 8, x, y, .89, Foam, flash * .91);
-                if (i % 4 == 1)
-                    m.Light(x, y, 6, Tide, .65 * flash);
-                Drop(m, x, y, 1.39, flash);
-            }
-        }
-
-        internal override void DrawGesture(Marks m, GestureKind kind, double u, double a, float scale)
-        {
-            if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
-                Splash(m, (int)kind - (int)GestureKind.Click1, u, a);
-            else if (kind == GestureKind.Scroll)
-                Shower(m, u, a);
-            else if (kind == GestureKind.CrossDisplays)
-            {
-                double t = Marks.Smooth(u);
-                double x = -49 + 98 * t, y = -14 * Math.Sin(t * Math.PI);
-                for (int i = 0; i < 4; i++)
-                {
-                    double v = Math.Max(0, t - i * .05);
-                    double px = -49 + 98 * v, py = -14 * Math.Sin(v * Math.PI);
-                    m.Bend(-52, 8, -31, 23 - i * 5, px - 24, py - 18, px, py,
-                           1.37 - .23 * i, i == 0 ? Foam : Blue, a * (1 - i * .16));
-                }
-                m.Light(x, y, 11, Tide, a * .56);
-                Drop(m, x, y, 3.9, a, -.5);
-            }
-            else if (kind == GestureKind.CopyHold)
-            {
-                m.Light(0, 0, 13, Blue, a);
-                Drop(m, 0, 0, 4.9, a, -.28);
-            }
-            else if (kind == GestureKind.Save)
-            {
-                double v = Marks.Smooth(u * 2.23);
-                Ripple(m, 0, 7, 4 + 25 * v, .35, 1.1, a);
-                Drop(m, 0, 4 - 8 * v, 5.2 + 5 * v, a);
-                m.Light(0, -9, 10, Lamp, a * .68);
-                m.Line(-3, -9, 3, -9, 1, Lamp, a);
-                m.Line(0, -12, 0, -6, .66, Pearl, a);
-            }
-            else if (kind == GestureKind.Undo)
-                Splash(m, 2, 1 - u, a);
-            else
-            {
-                double v = kind == GestureKind.Copy ? 1 - u : u;
-                for (int j = 0; j < 13; j++)
-                {
-                    double theta = j * 2.4 - v * 1.5;
-                    double radius = v * (16 + 21 * Marks.Rand(j + 410));
-                    Drop(m, radius * Math.Cos(theta), .75 * radius * Math.Sin(theta),
-                         1 + Marks.Rand(j + 4), a, .24);
-                }
-                m.Light(0, 0, 13, Blue, a * (1 - v));
-                Drop(m, 0, 0, 5 * (1 - v), a);
+                m.Light(p.A.X, p.A.Y, s * 5.1, Foam, a * .37);
+                m.Point(p.A.X, p.A.Y, s * .76, turn > .71 ? Lamp : Pearl, a);
             }
         }
 
@@ -123,39 +50,141 @@ namespace WispDesktop
         {
             for (int dir = -1; dir <= 1; dir += 2)
             {
-                double prev = 0;
-                int n = Math.Min(172, Math.Max(12, (int)(reach / 6)));
+                double py = 0, low = 0;
+                int n = Math.Min(168, Math.Max(12, (int)(reach / 5)));
                 for (int i = 1; i <= n; i++)
                 {
-                    double x = reach * i / n, y = 3 * Swell(x, u * 4);
-                    m.Line(dir * (x - reach / n), prev, dir * x, y, 2.4, Lake, .75 * a);
-                    m.Line(dir * (x - reach / n), prev, dir * x, y, .86, Foam, a);
-                    if (!quiet && i % 5 == 2)
-                        m.Point(x * dir, y + 2, .8, Tide, a);
-                    prev = y;
+                    double x = reach * i / n, px = dir * (x - reach / n);
+                    double pulse = .5 + .5 * Math.Sin(.12 * x + dir - u * 13.4);
+                    double y = (3.62 + 1.5 * pulse) * Swell(x, u * 4) * Ease(x / 25);
+                    double bottom = y * .49 + 2.54 * Math.Sin(.064 * x - u * 7.1) * Ease(x / 48);
+                    double w = a * (.57 + .43 * pulse);
+                    m.Line(px, py, dir * x, y, 2.14 + 1.42 * pulse, Lake, .68 * w);
+                    m.Line(px, py, dir * x, y, .96, Foam, w);
+                    m.Line(px, low, dir * x, bottom, .81, Tide, .81 * w);
+                    if (!quiet && i % 4 == 1)
+                    {
+                        double lift = 1 + 3 * R(i + 7) * pulse;
+                        Drop(m, x * dir, y - lift, .6 + .55 * pulse, w);
+                        m.Point(x * dir + 2, bottom + lift, .62, i % 13 == 1 ? Lamp : Foam, w);
+                    }
+                    py = y;
+                    low = bottom;
                 }
-                m.Light(reach * dir, prev, 6, Foam, a);
+                m.Light(reach * dir, py, 6, Foam, a);
             }
         }
 
+        // At full taskbar width the light on the water reveals a small
+        // lateen sail. The figure is only twelve logical pixels tall.
+        static void Boat(Marks m, double x, double y, int dir, double time, double a)
+        {
+            double bow = x + dir * 9.6, stern = x - dir * 7.99;
+            double lean = x - dir * (.49 + .4 * Math.Cos(time));
+            m.Light(x, y - 3, 9, Blue, .27 * a);
+            m.Facet(stern, y - 1, bow, y - 1.61, x + dir * .71, y + 2.33, Deep, a);
+            m.Line(stern, y - 1, bow, y - 1.61, .92, Ink, a);
+            m.Line(x, y - 1.37, lean, y - 13, .89, Ink, a);
+            m.Facet(x - dir, y - 2, lean, y - 12.62, stern, y - 2.96, Sky, .96 * a);
+            m.Facet(x - dir, y - 3.42, lean, y - 11.9, x - dir * 5.2, y - 3.51, Foam, a);
+            m.Facet(x + dir, y - 2.71, lean, y - 10.4, x + dir * 6.3, y - 3.84, Blue, a);
+            m.Line(stern, y - 2.96, lean, y - 12.62, .77, Ink, .88 * a);
+            m.Line(x + dir * 6.3, y - 3.84, lean, y - 10.4, .75, Foam, a);
+            m.Line(x, y - 2.05, lean, y - 12.42, .54, Pearl, a);
+            m.Line(stern + dir, y - 1.1, x, y - 1.39, .58, Lamp, a);
+            m.Point(x + dir * 3.94, y - 2.33, .88, Lamp, a);
+            for (int i = 0; i < 6; i++)
+            {
+                double p = y + 1.37 + 1.23 * i, d = 5.7 - i;
+                double mid = x + 1.31 * Math.Sin(1.25 * i - time);
+                m.Line(mid - d, p, mid + d, p, .79, i % 2 == 0 ? Lake : Tide, (.79 - i * .1) * a);
+            }
+        }
+
+        // A miniature coast in the actual empty interval. Small gaps only
+        // get a low sun and its reflection. The hills fade into the horizon.
         internal override void DrawTaskbar(Marks m, float length, bool left, double time, bool quiet)
         {
-            double a = quiet ? .51 : .92;
-            Ripple(m, 0, 3, length * .44, .08, .92, a);
-            Ripple(m, 0, 3, length * .24, .11, .54, a);
-            Drop(m, 0, 0, 3.7, a, .38);
+            double a = quiet ? .53 : .94;
+            double room = length * .47, wide = Ease((room - 16) / 61);
+            int dir = left ? -1 : 1;
+            double x = -dir * wide * room * .17;
+            double r = 3.34 + 3.17 * wide, horizon = 1.41;
+            m.Light(x, -1.9, 2.41 * r, Dawn, .68 * a);
+            m.Point(x, -.64, r, Lake, .88 * a);
+            m.Point(x, -.91, r - .34, Dawn, a);
+            m.Point(x, -1.32, r - .68, Lamp, a);
+            m.Point(x - r * .25, -.54, r * .51, Pearl, .72 * a);
             for (int side = -1; side <= 1; side += 2)
             {
-                double x = side * length * .18;
-                m.Light(x, .8, 4.2, Lamp, .5 * a);
-                m.Point(x, .8, .96, Lamp, a);
+                double extent = room - side * x, px = x, py = horizon;
+                int count = (int)(extent / 3) + 6;
+                double previous = horizon;
+                for (int i = 1; i <= count; i++)
+                {
+                    double f = i / (double)count, dx = side * extent * f;
+                    double wind = Math.Sin(dx * .26 + side + time * .45);
+                    double height = wide * Math.Sin(f * Math.PI);
+                    double y = horizon + height * (1 + .35 * wind) * Math.Sin(dx * .16);
+                    double tide = a * (1 - Ease((f - .65) / .35));
+                    double hill = height * Ease((f - .37) * 3.1);
+                    double ridge = hill * (7.5 + 3.12 * Math.Sin(.56 * i + side) + 4.16 * R(52 + side * i));
+                    double peak = y - ridge;
+                    if (hill > .01)
+                    {
+                        m.Facet(px, previous, px, py, x + dx, y, Ink, tide * .79);
+                        m.Facet(px, previous, x + dx, y, x + dx, peak, Ink, tide * .79);
+                        m.Line(px, previous, x + dx, peak, .83, Blue, tide);
+                        m.Facet(px, previous, x + dx, y - 2.47 * hill, x + dx, peak, Sky, tide * .46);
+                        if (i % 4 == 1)
+                        {
+                            m.Point(x + dx, y - .93, .62, Lamp, tide);
+                            m.Line(x + dx, y + 2.3, x + dx + .7, y + 2.3, .6, Lamp, .61 * tide);
+                        }
+                    }
+                    m.Line(px, py, x + dx, y, 2.59, Lake, .91 * tide);
+                    m.Line(px, py, x + dx, y, .72, Foam, tide);
+                    if (i % 2 == 1)
+                    {
+                        double low = y + .77 + 2.81 * R(i + 42);
+                        m.Line(px, low, x + dx, low, .71, Tide, .72 * tide);
+                    }
+                    previous = peak;
+                    px = x + dx;
+                    py = y;
+                }
+                if (wide > .12)
+                {
+                    for (int j = 0; j < 4; j++)
+                    {
+                        double y = -7.3 - 6.1 * R(93 + j * side);
+                        double mid = x + side * (.51 * extent + 2 * j);
+                        double span = wide * (1.92 + 6.64 * R(j * 121 + side));
+                        m.Line(mid - span, y, mid + span, y, .87, Sky, a * .56 * wide);
+                    }
+                }
             }
+            for (int i = 0; i < 8; i++)
+            {
+                double pos = x + Math.Sin(2.4 * i + time * .51) * .17 * i, y = horizon + i * 1.08;
+                double width = (r + .84) * (1 - i * .115) * (.71 + .28 * R(i));
+                m.Line(pos - width, y + .48, pos + width, y + .48, 1.04, Lake, .73 * a);
+                m.Line(pos - width, y, pos + width, y, .66, i % 2 == 1 ? Lamp : Pearl, a);
+            }
+            if (wide > .4 && !quiet)
+                Boat(m, x + dir * (.37 * room + 2.1 * Math.Sin(time * .39)),
+                     3 + .74 * Math.Sin(time * 1.22), dir, time, a * Ease((wide - .4) / .6));
         }
 
         internal override void DrawPerformanceIcon(Marks m)
         {
-            m.Light(20, 19, 12, Blue, .67);
-            Drop(m, 20, 20, 4.8, 1, .27);
+            var g = m.Target;
+            var save = g.Save();
+            g.TranslateTransform(20, 20);
+            var c = Marks.Plate(11, 13, 3);
+            SeaGlass(c, 11, 15, 6.38, .27, 1);
+            m.Project(c);
+            g.Restore(save);
         }
     }
 }

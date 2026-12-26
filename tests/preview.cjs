@@ -95,12 +95,12 @@ const local = (p) => pathToFileURL(p).href;
       await p.setViewportSize({ width: 1280, height: 640 });
       await p.evaluate(() => share());
       await p.screenshot({ path: path.join(docs, "Wisp-card.jpg"), quality: 95 });
-      await p.setViewportSize({ width: 1600, height: 300 });
+      await p.setViewportSize({ width: 1920, height: 300 });
       const themes = await p.evaluate(async () => {
         await seals();
         return Object.keys(Wisp.catalog);
       });
-      assert.equal(themes.length, 5);
+      assert.equal(themes.length, 6);
       for (const [i, id] of themes.entries()) {
         await p.screenshot({
           path: path.join(docs, id + ".png"),
@@ -111,7 +111,7 @@ const local = (p) => pathToFileURL(p).href;
       await p.evaluate(() => gallery());
       const titles = await p.evaluate(() => Object.values(Wisp.catalog).map(theme => theme.title));
       assert.deepEqual(await p.locator("figcaption").allTextContents(), titles);
-      for (const [name, width, height] of [["Themes", 1500, 320], ["Themes-mobile", 800, 828]]) {
+      for (const [name, width, height] of [["Themes", 1500, 320], ["Themes-mobile", 800, 994]]) {
         await p.setViewportSize({ width, height });
         assert(await p.locator("figure").evaluateAll(panels =>
           panels.every(panel => panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight)
@@ -125,7 +125,7 @@ const local = (p) => pathToFileURL(p).href;
     await p.goto(home);
     await p.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
     const links = await p.locator("a").evaluateAll((list) => list.map((a) => a.href));
-    assert.equal(links.length, 11);
+    assert.equal(links.length, 12);
     for (const link of links) {
       assert(link.startsWith(local(folder) + "/"));
       assert(fs.statSync(new URL(link)).isFile());
@@ -155,7 +155,7 @@ const local = (p) => pathToFileURL(p).href;
       await p.goto(home);
     }
     const cards = await p.locator(".themes a").evaluateAll(list => list.map(a => a.innerText));
-    assert.equal(new Set(cards).size, 5);
+    assert.equal(new Set(cards).size, 6);
     await p.addInitScript(() => {
       function firstCard() {
         const pressed = document.querySelector('#themes [aria-pressed="true"]');
@@ -193,7 +193,7 @@ const local = (p) => pathToFileURL(p).href;
     }
     assert.deepEqual(errors, []);
     console.log(
-      "Welcome page opened all five themes and the cursor gallery. Eleven widths and no external requests.",
+      "Welcome page opened all six themes and the cursor gallery. Eleven widths and no external requests.",
     );
   } finally {
     await browser.close();

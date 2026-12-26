@@ -1,5 +1,11 @@
 # What’s next
 
+## In development
+
+- All seven Windows themes have new scroll artwork. Change direction to turn the trails around.
+- Blossom grows a flowering canopy. Monsoon carries each splash along a moving shoreline. Try typing, correcting a word, then releasing a full charge.
+- The [browser preview](index.html) includes Monsoon alongside the new Blossom artwork. Each of the six themes has 13 replays.
+
 ## In the [2.2.2 preview](https://github.com/Matt-D333/wisp-effects/releases/tag/v2.2.2)
 
 - Already using 2.2.1? You can keep it. This release changes the version number for the Microsoft Store submission. The effects, settings and cursors are unchanged.
@@ -13,15 +19,15 @@
 ## In the 2.2.0 preview
 
 - Try six presets per theme in the [browser playground](https://matt-d333.github.io/wisp-effects/#write/warlord?colours=226-178-100). Save favourite mixes by name on Windows.
-- Seven Windows themes include Yuletide with a snowy garland, ornaments and optional sound. The browser offers five themes with arrow trails and selection effects.
+- Seven Windows themes include Yuletide with a snowy garland, ornaments and optional sound. The 2.2.0 browser preview offered five themes with arrow trails and selection effects.
 - Wildfire has new flames and an optional cursor set. Matrix Glitch and Wildfire release straight from the edge. Kaleidoscope keeps its folding ribbons.
 - The update fixes a crash when closing Settings and a separate drawing race during gesture playback.
 
 ## Next up
 
 - **4K performance.** Busy releases can still drop frames. In 2.3, compare frame times and artwork across themes before changing the shared renderer.
-- **Theme polish.** Review Matrix Glitch, Blossom and Monsoon one at a time. Compare typing and deletion first, then the rest of the effects and optional sounds.
-- **Browser.** Explore adding Monsoon and Yuletide to the playground.
+- **Theme polish.** Review Matrix Glitch next. Compare typing and deletion first, then the other effects and optional sounds.
+- **Browser.** Explore adding Yuletide to the playground.
 - **Startup.** Today, **Settings → Workspace → Startup help** explains how to make a shortcut. Plan an optional **Start Wisp when I sign in** switch, off by default. Preserve pauses and handle moved or updated folders.
 - **Updates.** Test how Windows handles Store updates, saved palettes, pauses and app rules. Keep the portable ZIP available for manual updates.
 

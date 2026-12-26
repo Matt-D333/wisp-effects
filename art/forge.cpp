@@ -656,77 +656,105 @@ void Paint::enchant()
     dot(o, 11, lavender, .045f * impact);
 }
 
-// Two luminous channels flank the cursor. Split each fork from a real
-// point on the channel. The electrical path is stable as the leader moves,
-// so a flipped frame still runs up or down without lateral judder.
+// A moving pair of leaders. The conducting paths stay put while the
+// light runs through them. Reversing the scroll mirrors only the Y axis.
 void Paint::lightning()
 {
-    innerGap = 2.5f;
-    fade = .94f * pulse(t, 0, .106f, .66f, 1);
+    innerGap = 3.6f;
+    // Continuous scrolling renews this pass just before its last frame.
+    fade = .96f * pulse(t, 0, .104f, .64f, .941f);
     for (int side : {-1, 1})
     {
         int seed = side < 0 ? 19 : 71;
-        float u = (t - (side < 0 ? 0.f : .123f)) / .63f;
+        float u = (t - (side < 0 ? 0.f : .097f)) / .69f;
         if (u <= 0)
             continue;
-        float tip = u * (.98f + .025f * u);
-        auto charge = [&](float f) {
-            return pulse(tip - f, -.014f, .065f, .145f, .68f) *
-                   pulse(f, -.04f, .11f, .84f, 1.025f);
+        float tip = u + .045f * u * u;
+        C colour = side < 0 ? mix(ice, violet, .28f) : mix(violet, lavender, .58f);
+        auto channel = [&](float f) {
+            float sway = sinf(f * 13 + seed + 2.1f * t) + .56f * sinf(f * 26 - 5 * t);
+            return V{side * (13.f + 2.5f * sway), -69.f + 138.f * f};
         };
-        auto arc = [&](int i) {
-            float f = i / 39.f;
-            float bend = 2.55f * sym(i / 5, seed + 3) + 1.86f * sym(i, seed);
-            float swell = sinf(14.f * f + seed * .1f + t * 4.2f);
-            float x = side * (11.7f + 1.78f * swell + bend + .71f * sinf(58 * f + 13 * t));
-            return V{x, -57.f + 114.f * f + .77f * sym(i, 241 + seed)};
+        auto leader = [&](int i) {
+            V p = channel(i / 64.f);
+            float coarse = sym(i / 4, seed + 3), fine = sym(i, seed);
+            return p + V{side * (1.89f * coarse + 1.67f * fine), .75f * sym(i, 241 + seed)};
         };
-        C colour = side < 0 ? mix(ice, violet, .44f) : mix(violet, lavender, .52f);
-        float heat = side < 0 ? 1.f : .77f;
-        for (int i = 0; i < 39; i++)
+        auto strength = [&](float f) {
+            return pulse(tip - f, -.016f, .051f, .18f, .67f) *
+                   pulse(f, -.05f, .102f, .85f, 1.015f);
+        };
+
+        // Two ribbons unravel behind the white core. Their shadows and
+        // little glints make the twist visible against a light document.
+        for (int j : {-1, 1})
         {
-            float f = (i + .5f) / 39;
-            float e = charge(f) * heat, age = tip - f;
+            auto winding = [&](float f) {
+                float a = f * 21.1f - tip * 6.f + seed;
+                return channel(f) + V{side * (2.5f + j * 6.4f * sinf(a)), 3.2f * j * cosf(a)};
+            };
+            V prev = winding(0);
+            for (int i = 1; i <= 80; i++)
+            {
+                float f = i / 80.f, near = .5f + .5f * j * cosf(f * 21.1f - tip * 6.f + seed);
+                V p = winding(f);
+                float e = strength(f) * (.36f + .84f * near) * smooth(0, .15f, tip - f);
+                C tint = j < 0 ? colour : mix(sun, pale, .24f);
+                ray(prev, p, .93f, violet, .114f * e);
+                ray(prev, p, .30f, tint, 1.39f * e);
+                if (i % 11 == 3)
+                    firefly(p, .97f, tint, e * 1.36f);
+                prev = p;
+            }
+        }
+        for (int i = 0; i < 64; i++)
+        {
+            float f = (i + .5f) / 64.f;
+            float e = strength(f), age = tip - f;
             if (e < .001f)
                 continue;
-            V a = arc(i), b = arc(i + 1);
-            float spark = bell(age, .106f, .076f);
-            float core = e * (.61f + 1.23f * spark + .34f * bell(age, .355f, .04f));
-            float trail = e * (.55f + .45f * sq(sinf(f * 17 + t * 8)));
-            ray(a, b, 3.6f, violet, .082f * trail);
-            ray(a, b, 1.32f, colour, .31f * e);
-            ray(a, b, .61f, colour, 1.87f * core);
-            ray(a, b, .31f, opal, 2.1f * core);
-            if (i % 4 != 2)
+            V a = leader(i), b = leader(i + 1);
+            float spark = bell(age, .081f, .08f);
+            float core = e * (.53f + 1.18f * spark + .29f * bell(age, .35f, .07f));
+            ray(a, b, 3.24f, violet, .061f * e);
+            ray(a, b, 1.27f, colour, .33f * e);
+            ray(a, b, .56f, colour, 1.86f * core);
+            ray(a, b, .29f, opal, 2.4f * core);
+            if (i % 6 != 2)
                 continue;
+
+            // Each fork splits at a real kink. As it drains, the outer
+            // tips shed flecks which trail in the same direction.
+            float reach = 4.5f + 4.5f * rnd(i, seed + 12);
+            float fork = pulse(age, 0, .103f, .24f, .52f) * e;
+            float spread = smooth(-.026f, .176f, age);
             V p = a;
-            float reach = 4 + 5.7f * rnd(i, seed + 12);
-            float split = .1f + .9f * smooth(-.01f, .185f, age);
-            float fork = pulse(age, -.01f, .134f, .22f, .52f) * e;
-            C tint = i % 3 ? lavender : mix(sun, pale, .59f);
-            for (int j = 1; j <= 5; j++)
+            for (int j = 1; j <= 7; j++)
             {
-                float v = j * .2f, gain = fork * (1.11f - v);
-                V q = a + V{side * (reach * v + 1.82f * sym(j, i + seed)),
-                            v * (7 + 8 * rnd(i, seed + 71)) + 1.12f * sym(i, j)} * split;
-                ray(p, q, 1.33f, violet, .16f * gain);
-                ray(p, q, .385f, tint, 1.95f * gain);
+                float v = j / 7.f;
+                V q = a + V{side * (reach * v + 1.73f * sym(j, i + seed)),
+                            v * (8 + 13 * rnd(i, seed + 71)) + 1.13f * sym(i, j)} * spread;
+                float gain = fork * (1.14f - v);
+                ray(p, q, .91f, violet, .47f * gain);
+                ray(p, q, .34f, i % 5 ? colour : pale, 2.56f * gain);
+                if (j == 4)
+                    ray(p, p + V{side * 4.3f, -3.8f} * spread, .34f, lavender, gain, 0);
                 p = q;
             }
-            firefly(p, .48f, tint, .92f * fork);
-            glint(a, 1.85f + 2 * spark, opal, .69f * core, .5f * pi);
+            dust(p, {.37f * side, 1.8f}, .61f, sun, 1.23f * fork);
+            glint(a, 2.48f + 2.7f * spark, opal, .61f * core, .5f * pi);
         }
-        // Charged motes hang by the fading channel, with an occasional gold spark.
-        for (int i = 0; i < 23; i++)
+        float f = tip - .064f;
+        V star = channel(f);
+        float light = pulse(f, -.03f, .13f, .83f, 1.04f);
+        glint(star, 8.4f, side < 0 ? opal : pale, 1.21f * light, .5f * pi);
+        for (int i = 0; i < 43; i++)
         {
-            int knot = 3 + int(rnd(i, seed + 9) * 32);
-            float age = tip - knot / 39.f;
-            float e = pulse(age, .046f, .22f, .36f, .61f);
-            if (e <= 0)
-                continue;
-            V p = arc(knot) + V{side * (1.7f + 12 * age * rnd(i, seed)), 14 * age};
-            dust(p, {.3f * side, 1.1f}, .25f + .34f * rnd(i, seed + 7), i % 3 ? colour : sun,
-                 1.13f * e);
+            int k = 3 + int(rnd(i, seed + 9) * 56);
+            float age = tip - k / 64.f;
+            float e = pulse(age, .02f, .19f, .33f, .68f);
+            V p = leader(k) + V{side * (1.2f + 11 * age * rnd(i, seed)), 17 * age};
+            dust(p, {.3f * side, 2.3f}, .21f + .53f * rnd(i, seed + 7), i % 3 ? colour : sun, 1.4f * e);
         }
     }
 }
@@ -887,7 +915,7 @@ struct Spec
 // Logical width/height and number of frames including the transparent ends.
 const Spec specs[] = {
     {164, 164, 41, "Gather"}, {168, 168, 43, "Scatter"}, {132, 132, 46, "Rewind"}, {148, 148, 49, "Seal"},
-    {64, 152, 47, "Lightning"},  {168, 184, 47, "Gate"},    {64, 64, 122, "Ember"},   {80, 80, 30, "Quill"},
+    {64, 176, 47, "Lightning"},  {168, 184, 47, "Gate"},    {64, 64, 122, "Ember"},   {80, 80, 30, "Quill"},
     {80, 80, 30, "Plume"},    {80, 80, 30, "Wing"},      {80, 80, 30, "Flick"},    {80, 80, 30, "Shard"},
     {80, 80, 30, "Whisper"},
 };
@@ -909,6 +937,9 @@ Bytes resolve(Paint &a, float dpi)
     auto halo = wide.half();
     halo.blur();
     halo.blur();
+    // The two narrow scroll channels need a shorter penumbra. A broad
+    // shadow reaches the edge of the tile and reads as a box on white.
+    const bool paired = a.innerGap > 0;
     int outW = roundf(w * dpi / a.dpi), outH = roundf(h * dpi / a.dpi);
     Bytes out(outW * outH * 4);
     for (int y = 0; y < outH; y++)
@@ -920,18 +951,22 @@ Bytes resolve(Paint &a, float dpi)
             C l2 = fringe.bilinear(px / 4 - .5f, py / 4 - .5f);
             C l3 = wide.bilinear(px / 8 - .5f, py / 8 - .5f);
             C l4 = halo.bilinear(px / 16 - .5f, py / 16 - .5f);
-            C light = sharp * .86f + l1 * .41f + l2 * .28f + l3 * .29f + l4 * .31f;
+            C light = paired ? sharp * 1.14f + l1 * .32f + l2 * .22f + l3 * .103f + l4 * .043f
+                             : sharp * .86f + l1 * .41f + l2 * .28f + l3 * .29f + l4 * .31f;
             float peak = max({light.r, light.g, light.b});
             if (peak < .001f)
                 continue;
             // Luminous core, chromatic fringe and cool penumbra, even on white.
-            float b = max(l2.b, l2.r) * .47f + max(l3.b, l3.r) * .38f + max(l4.b, l4.r) * .15f;
+            float b = paired ? max(l1.b, l1.r) * .29f + max(l2.b, l2.r) * .22f + max(l3.b, l3.r) * .13f
+                             : max(l2.b, l2.r) * .47f + max(l3.b, l3.r) * .38f + max(l4.b, l4.r) * .15f;
             float shade = .62f * (1 - expf(-b * 2.5f));
-            float edge = smooth(0, .12f, 2 * min(min(px, w - px) / w, min(py, h - py) / h));
+            float margin = 2 * min(min(px, w - px) / w, min(py, h - py) / h);
+            float edge = smooth(0, paired ? .218f : .12f, margin);
             float fade = edge * a.fade;
             // Leave negative space for the pointer, including the blurred fringe.
-            if (a.innerGap > 0)
-                fade *= smooth(a.innerGap, a.innerGap + 5.8f, fabsf(px - .5f * w) / a.dpi);
+            if (paired)
+                fade *= smooth(.008f, .058f, peak) *
+                        smooth(a.innerGap, a.innerGap + 5.8f, fabsf(px - .5f * w) / a.dpi);
             float alpha = 1 - expf(-peak * 1.66f);
             C haloTint = mix(C{.048f, .017f, .12f}, C{.185f, .036f, .018f}, sat((light.r - light.b) / peak));
             C tonemap{1 - expf(-1.23f * light.r), 1 - expf(-1.23f * light.g), 1 - expf(-1.23f * light.b)};

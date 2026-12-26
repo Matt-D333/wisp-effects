@@ -1000,44 +1000,86 @@ namespace WispDesktop
 
             // --------------------------------------------------------- snowfall
 
-            // Three depths of the same fall. Far snow is small, slow and out of focus.
-            // Near flakes are few, quick and sharp, and tumble as they come.
+            // Two rising or falling eddies carry the fine powder and the
+            // turning crystals together. The nearest crystal refracts the
+            // coloured lights through the ice as its facet faces the viewer.
+            static double SnowDrift(int side, double y, double u)
+            {
+                return side * (17.6 + 2.3 * Math.Sin(y * .061 - u * 4.9 + side * 1.2)
+                               + 1.63 * Math.Cos(y * .127 - u * 6.7));
+            }
+
+            static void Frost(EdgeCanvas c, int side, double u, double a)
+            {
+                double t = Span(u, side > 0 ? .093 : 0, side > 0 ? .96 : .87);
+                double y = -63 + 144 * (.54 * t + .46 * Smooth(t));
+                double x = SnowDrift(side, y, u);
+                double age = a * Smooth((t + .031) * 7) * (1 - Smooth((t - .8) * 5));
+                if (age < .008)
+                    return;
+                double px = x, py = y;
+                int reflected = Dyed(Worn.Striped ? Berry : Amber);
+                for (int j = 1; j <= 29; j++)
+                {
+                    double v = j / 29.0, ny = y - 81 * v;
+                    if (ny < -93)
+                        break;
+                    double nx = SnowDrift(side, ny, u) + side * (Math.Sin(12.7 * v + 4 * t) * 5.2 * v);
+                    double fade = age * (1 - v) * Smooth((ny + 93) / 17);
+                    c.Line(34 + px, 101 + py, 34 + nx, 101 + ny, 3.16, 0x4E84D2, fade * .28);
+                    c.Line(34 + px, 101 + py, 34 + nx, 101 + ny, .77, 0xDAF5FF, fade * .78);
+                    if (j % 4 == 1)
+                    {
+                        double shine = fade * (.5 + .5 * Math.Cos(t * 9 + j));
+                        c.Dot(34 + nx, 101 + ny, 3.2, reflected, .62 * shine);
+                        c.Dot(34 + nx, 101 + ny, 1.4, Dyed(Glow), shine);
+                    }
+                    px = nx;
+                    py = ny;
+                }
+                double turn = side * (2.91 * t + 1.04);
+                double lean = .79 + .21 * Math.Cos(turn * 2);
+                double size = side < 0 ? 8.15 : 7.65;
+                c.Dot(34 + x, 101 + y, 12, 0x4E9DEF, .39 * age);
+                Flake(c, 34 + x, 101 + y, size, 103 + side, turn, lean, age);
+                for (int k = 0; k < 6; k++)
+                {
+                    double angle = turn + k * Tau / 6, light = .5 + .5 * Math.Cos(angle * 2.0);
+                    double tx = 34 + x + Math.Cos(angle) * size, ty = 101 + y + Math.Sin(angle) * size * lean;
+                    c.Dot(tx, ty, 2.32, reflected, .8 * light * age);
+                    c.Dot(tx, ty, 1.15, Dyed(Glow), light * age);
+                }
+                c.Dot(34 + x, 101 + y, 2.43, reflected, .81 * age);
+                c.Dot(34 + x, 101 + y, 1.15, Dyed(Glow), age);
+            }
+
             internal static void Scroll(Marks m, double u, double a, float scale)
             {
                 var c = Sheet(34, 101, scale);
-                const int far = 24, small = 9, near = 2, all = far + small + near;
-                for (int k = 0; k < all; k++)
+                a *= 1 - Smooth((u - .769) / .19);
+                for (int k = 0; k < 42; k++)
                 {
-                    int depth = k < far ? 0 : k < far + small ? 1 : 2, id = k * 13 + 4100, n = depth == 0 ? k : depth == 1 ? k - far : k - far - small, of = depth == 0 ? far : depth == 1 ? small : near;
-                    // An even share of the height each, then a little disorder.
-                    double share = (n + .15 + .7 * Seed(id)) / of, speed = depth == 0 ? 26 : depth == 1 ? 78 : 168;
-                    double y = 101 + (share - .5) * (depth == 2 ? 96 : 176) - speed * .34 + speed * u;
-                    // The whole fall leans on one slow curl of wind.
-                    double lane = depth == 2 ? (n == 0 ? -.42 : .46) : (n * .618034 + .2) % 1 * 2 - 1;
-                    double x = 34 + lane * (depth == 2 ? 20 : 23) + (2 + 2 * depth) * Math.Sin(y * .034 + u * 1.6 + depth), edge = Smooth((97 - Math.Abs(y - 101)) / 40) * Smooth((33 - Math.Abs(x - 34)) / 5);
-                    double b = a * edge * Smooth((u - .12 * Seed(id + 3)) / .12);
+                    int side = (k & 1) == 0 ? -1 : 1, id = k * 13 + 4100;
+                    bool ice = k < 10;
+                    double depth = Seed(id + 2), travel = ice ? 125 : 71 + depth * 34;
+                    double y = (Seed(id) - .5) * 150 + travel * (u - .43);
+                    double x = SnowDrift(side, y, u) + side * (Seed(id + 3) * 12 - 4);
+                    double edge = Smooth((96 - Math.Abs(y)) / 26) * Smooth((31 - Math.Abs(x)) / 5);
+                    double b = a * edge * Smooth((u - .12 * Seed(id + 4)) / .13);
                     if (b < .02)
                         continue;
-                    if (depth == 0)
-                    {
-                        double r = 1.25 + .55 * Seed(id + 2);
-                        c.Dot(x, y, r + .5, 0x5E9AD8, .34 * b);
-                        c.Dot(x, y, r, 0xD8E9FA, .42 * b);
-                    }
-                    else if (depth == 1)
-                    {
-                        Flake(c, x, y, 2.7 + 1.2 * Seed(id + 2), k, k + u * (n % 2 == 0 ? 1.2 : -1), 1, b);
-                        // Three of the nine turn through the lamplight on their way, or
-                        // catch the red of a candy cane.
-                        if (n != 1 && n != 4 && n != 6)
-                            continue;
-                        double lit = b * (.35 + .65 * Smooth(.5 + .5 * Math.Sin(u * 7 + n * 1.9)));
-                        c.Dot(x, y, 1.9, Dyed(Worn.Striped ? Berry : Amber), (Worn.Striped ? .80 : .55) * lit);
-                        c.Dot(x, y, .9, Dyed(Worn.Striped ? BerryLight : Glow), lit);
-                    }
+                    double px = 34 + x, py = 101 + y;
+                    if (ice)
+                        Flake(c, px, py, 2.42 + 1.78 * depth, k, k + side * u * 2.1, 1, .91 * b);
                     else
-                        Flake(c, x, y, n == 0 ? 10.5 : 8.6, k * 3, k + u * (n == 0 ? 2.3 : -1.9), .80 + .20 * Math.Cos(u * 8 + n * 2.4), b);
+                    {
+                        double r = .83 + depth;
+                        c.Dot(px, py, r + .88, 0x5E9AD8, .37 * b);
+                        c.Dot(px, py, r, k % 5 == 0 ? Dyed(Candle) : 0xD8E9FA, .84 * b);
+                    }
                 }
+                Frost(c, -1, u, a);
+                Frost(c, 1, u, a);
                 m.Project(c);
             }
 

@@ -194,35 +194,81 @@ namespace WispDesktop
         }
 
         // A travelling column carries its neighbours with two different lags.
+        // The advancing scan exposes strokes of synthetic glyphs. Each
+        // column has a fixed pitch. Only the bright head travels at full
+        // speed, leaving a trail of little tears in the phosphor behind it.
         static void Cascade(Marks m, double u, double a)
         {
-            for (int j = -1; j <= 1; j++)
+            var c = Marks.Plate(33, 100, 3);
+            for (int lane = 3; lane >= 0; lane--)
             {
-                double t = EdgeCanvas.Unit((u - .057 * (j + 1)) / .87);
-                double time = .45 * t + .55 * Ease(t);
-                double x = j * 8.1 + 1.8 * Math.Sin(t * 4 + j * 1.2);
-                double y = -59 + 128 * time - (j == 0 ? 0 : 9);
-                int hue = j > 0 ? Plasma : Mint;
-                double intensity = a * (j == 0 ? 1 : .80);
-                double length = Math.Min(46, Math.Max(0, y + 86));
-                m.Line(x, y, x, y - length, 5.16, hue, intensity * .13);
-                m.Light(x, y - 1, 9, Green, .64 * intensity);
-                m.Line(x + 3, y - 1, x + 3, y - length * .69, .63, hue, intensity * .61);
-                m.Line(x + 3, y - 2, x + 3, y - 7, .76, Flash, intensity * .87);
-                Wire(m, x, y, x, y - length, Pool, intensity * .64);
-                for (int k = 0; k < 7; k++)
+                int side = (lane & 1) == 0 ? -1 : 1;
+                bool far = lane >= 2;
+                double t = EdgeCanvas.Unit((u - .051 * lane) / .83);
+                double time = .57 * t + .43 * Ease(t);
+                double x = 33 + side * (far ? 22 : 11), y = 37 + (far ? 132 : 149) * time;
+                double amount = a * (far ? .59 : 1) * Ease(t * 9) * (1 - Ease((t - .73) / .27));
+                if (amount < .005)
+                    continue;
+                double pitch = far ? 6.6 : 9.3, spacing = pitch * .157;
+                int tint = side > 0 && !far ? Plasma : Mint;
+                double tail = Math.Min(81, y - 11);
+                for (int n = 0; n < 8; n++)
                 {
-                    double yy = y - 8.71 * k;
-                    double f = intensity * (1 - .14 * k) * Ease((yy + 87) / 17);
-                    if (f < .01)
-                        continue;
-                    double lean = 3.4 * Ease(1 - Math.Abs(t - .36 - .06 * k) / .097) * j;
-                    m.Symbol(x + lean, yy, 1.49 - .094 * k, j * 57 + k + 43, k == 0 ? Flash : hue, f);
-                    if (k == 1)
-                        Wire(m, x - 1, yy + 2, x + 4 + lean, yy + 2, Shift, f * .48);
+                    double l = n / 8.0, yy = y - tail * l;
+                    double pulse = amount * (1 - l) * (1 - l);
+                    c.Dot(x, yy, pitch * .77, tint, .13 * pulse);
+                    if (n % 3 != 2)
+                        c.Block(x - 3.4 * side, yy - tail * .088, .6, tail * .096, Pool, pulse * .71);
                 }
-                Pin(m, x, y + 3.8, j == 0 ? 1.65 : 1, hue, intensity);
+                int first = Math.Max(0, (int)((y - 18) / pitch) - 10);
+                for (int k = first; k <= first + 11; k++)
+                {
+                    double row = 18 + k * pitch + .31 * pitch * lane;
+                    double q = (y - row) / pitch;
+                    if (q < -.2 || q > 9 || row > 186)
+                        continue;
+                    int id = lane * 47 + k * 31;
+                    double scan = Ease((q + .2) * 1.54);
+                    double ink = amount * scan * (1 - Ease((q - 1) / 8.0));
+                    double offset = side * Ease(1 - Math.Abs(q - 3) / 1.48) * Marks.Rand(id + 5);
+                    double px = x + offset * 3.7, py = row + q * pitch * .19;
+                    double split = Ease(1 - Math.Abs(q - 1.2) * .82);
+                    if (k % 3 == 1)
+                    {
+                        c.Line(px, py + 1, px + side * 4.8, py - 1, .58, tint, ink * split);
+                        c.Block(px + side * 5.54, py - 1.57, 1.2, 1.2, Flash, ink * split);
+                    }
+                    Code(c, px, py, id, (k + lane) % 3 == 0 ? Green : tint, ink, spacing, 0);
+                    if (!far && k % 2 == 0)
+                    {
+                        Code(c, x + 6.1 * side, py - 1.87, id + 7, Mint, ink * .64, spacing * .56, 0);
+                        c.Line(px - side, py - pitch * .44, px + side * 5, py - pitch * .44,
+                               .56, Flash, .63 * ink * split);
+                    }
+                    if (split > .01)
+                        Code(c, px, py, id, Flash, ink * split, spacing, 0);
+                    double phase = .1 + .79 * Marks.Rand(id + 9);
+                    c.Block(px + side * 4, py - pitch * phase, .68, pitch * phase * .8,
+                            tint, ink * (.44 + .56 * split));
+                }
+                // The leading scan line breaks into packets at different depths.
+                double read = Math.Min(tail, pitch * 2.2);
+                c.Block(x + side * 3.4, y - read, .71, read, Flash, amount * .89);
+                c.Block(x - 3, y + .8, 6, 1.82, Grid, amount);
+                c.Block(x - 3.2, y + .08, 6.4, 1.23, tint, amount);
+                c.Dot(x, y, far ? 5.3 : 7.6, Green, amount * .61);
+                c.Dot(x, y, 1.6, Flash, amount);
+                for (int i = 0; i < 7; i++)
+                {
+                    double f = Marks.Rand(412 * lane + i);
+                    double xx = x + side * (1.1 + 5.6 * f);
+                    double yy = y + (4 + 8.4 * f) * (.15 + .78 * Marks.Rand(177 * i));
+                    c.Block(xx, yy, f < .4 ? 1.58 : .89, 1.11 + f * 1.76,
+                            i == 0 ? Flash : tint, (.38 + .44 * f) * amount);
+                }
             }
+            m.Project(c);
         }
 
         static void Bridge(Marks m, double u, double a)

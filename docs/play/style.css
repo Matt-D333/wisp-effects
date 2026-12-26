@@ -22,6 +22,7 @@
 :root[data-style=glitch] { --accent:#73edbe; --wash:30,183,133; --tone:#beffdc; --sheet:#081619 }
 :root[data-style=blossom] { --accent:#ffb7cd; --wash:216,84,134; --tone:#ffd8e3; --sheet:#1e1121 }
 :root[data-style=kaleidoscope] { --accent:#73f5e9; --wash:83,139,244; --tone:#cbfcff; --sheet:#100d25 }
+:root[data-style=monsoon] { --accent:#7ce2ff; --wash:20,158,218; --tone:#c0f6ff; --sheet:#081927 }
 :root.light {
   color-scheme:light;
   --page:#f7f5f2;
@@ -41,6 +42,7 @@
 :root.light[data-style=glitch] { --accent:#056441; --tone:#00513d; --sheet:#fafffc }
 :root.light[data-style=blossom] { --accent:#9c305c; --tone:#852047; --sheet:#fffafc }
 :root.light[data-style=kaleidoscope] { --accent:#5422bb; --tone:#4d21a8; --sheet:#fbfaff }
+:root.light[data-style=monsoon] { --accent:#075c92; --tone:#094265; --sheet:#f7fdff }
 * { box-sizing:border-box }
 body,h1,h2,h3,p,fieldset { margin:0 }
 body {
@@ -163,7 +165,7 @@ nav button:focus-visible { outline-offset:-3px }
   .yuletide span span { display:none }
 }
 #themes {
-  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(.65rem,1.25vw,1rem);
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(.56rem,1vw,.92rem);
   margin:clamp(1.4rem,4vh,2.45rem) auto clamp(1.15rem,3.3vh,2.2rem);
 }
 #themes button {
@@ -412,8 +414,8 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   .brand { font-size:1.82rem; gap:.4rem }
   .brand svg { width:35px; height:35px }
   nav { grid-column:1/-1; height:48px; justify-content:center; gap:clamp(1rem,5vw,2.6rem) }
-  #themes { gap:.6rem }
-  #themes button { aspect-ratio:2.17; padding-left:.48rem; font-size:clamp(.86rem,2.03vw,1rem) }
+  #themes { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem }
+  #themes button { aspect-ratio:3.52; padding-left:.48rem; font-size:clamp(.86rem,2.03vw,1rem) }
   #themes button::before { background:linear-gradient(90deg,#070611dc,#070611ac 40%,transparent 78%) }
   #themes button span { max-width:66% }
   #themes svg { display:none !important }
@@ -427,11 +429,10 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   .cta { padding-inline:.88rem }
 }
 @media (max-width:660px) {
-  #themes { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.64rem; margin:1.25rem auto .8rem }
-  #themes button { grid-column:span 2; aspect-ratio:auto; height:clamp(50px,13.6vw,76px);
+  #themes { gap:.64rem; margin:1.25rem auto .8rem }
+  #themes button { aspect-ratio:auto; height:clamp(50px,13.6vw,76px);
     min-height:3.4em; padding-left:.68rem; border-radius:.67rem; font-size:clamp(.95rem,3.6vw,1.18rem) }
-  #themes button:nth-child(n+4) { grid-column:span 3 }
-  #themes button span { max-width:64% }
+  #themes button span { max-width:68% }
   #themes button::before { background:linear-gradient(90deg,#080713e8,#0f0919b3 44%,transparent 75%) }
   #stage { height:clamp(232px,calc(100svh - 466px),465px); border-radius:.95rem }
   [data-page=charge] .sheet { inset:32px 30px 37px }
@@ -483,6 +484,9 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   #booktitle { font-size:1.36rem }
   #live .title { gap:.5rem }
 }
+@media (min-width:371px) and (max-width:485px) {
+  #themes button { font-size:clamp(.86rem,3.56vw,1.05rem) }
+}
 @media (min-width:661px) and (max-width:940px) {
   #themes button::before { background:linear-gradient(92deg,#070611ec 0%,#0c0a18cc 48%,#0d08143d 76%,transparent) }
   #themes span { max-width:58% }
@@ -492,7 +496,7 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   footer { font-size:.72rem }
   .eyebrow { letter-spacing:.04em }
   #themes { gap:.59rem }
-  #themes button { font-size:.85rem; padding-left:.4rem }
+  #themes button { font-size:.87rem; padding-left:.43rem }
   #clear svg { display:none }
   #clear { padding:0 }
   #practice.busy { gap:.2rem }
@@ -509,6 +513,15 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   #stage { height:clamp(184px,calc(100svh - 394px),280px) }
   #practice, #practice.busy { padding-block:.58rem; gap:.37rem }
   #practice.busy #hint { min-height:0 }
+}
+@media (max-width:370px) {
+  #themes { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.41rem }
+  #themes button { height:43px; min-height:43px }
+}
+@media (max-width:370px) and (max-height:610px) {
+  #themes { margin:.46rem auto .34rem }
+  #themes button { height:39px; min-height:39px }
+  #stage { height:174px }
 }
 @media (max-width:790px) {
   #stage { max-height:var(--editor-room, none) }

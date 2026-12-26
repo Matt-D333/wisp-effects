@@ -351,16 +351,69 @@ function landscape(id, size) {
     rect(x - 3, y - 3, 6, 6, "#e1ffee");
   }
   function orchard() {
+    const joints = [];
+    function hanging(targetX, targetY, h, lean, n) {
+      const score = ([x, y]) => (x - targetX) ** 2 + (y - targetY) ** 2;
+      const [x, y] = joints.reduce((a, b) => score(a) < score(b) ? a : b);
+      let lastX = x, lastY = y;
+      for (let j = 1; j <= n; j++) {
+        const t = j / n;
+        const px = x + h * lean * sin(1.79 * t) + h * .079 * sin(7.7 * t);
+        const py = y + h * t * (.62 + .38 * t);
+        const a = (j % 2 ? 1 : -1) * (.94 - .38 * t) + 1.52 + lean;
+        const size = (8.2 - 5.1 * t + 1.4 * rand(j * 291 + n)) * (tile ? .78 : 1.3);
+        line(c, lastX, lastY, px, py, 1.18 - .67 * t, "#53273b", .97);
+        line(c, lastX + .46, lastY, px + .46, py, .45, "#ffe99e", .91);
+        petal(c, px, py, size, size * .49, a, .94, false, false, .36, .75, j % 2 ? 2 : 1);
+        petal(c, px, py, size * .81, size * .4, a - .54, .96, false, false, -.4, .63, 0);
+        if (j === 1) petal(c, px, py, size * 1.47, size * .57, a + 1.81, .87, false, true, .45);
+        dot(c, px, py, 1.19 - .52 * t, "#ffdb8c", .91);
+        lastX = px;
+        lastY = py;
+      }
+      shimmer(lastX + 1.1, lastY + 7.3, 2.53, "#ffba58", .96);
+    }
+    function moth(x, y, radius, tilt) {
+      glow(c, x, y, 3.5 * radius, "#ff8d69", .32);
+      const s = new Wisp.Surface(), half = Math.ceil(radius * 1.7);
+      s.start(half * 2, half * 2, 3);
+      Wisp.themes.blossom.silkmoth(s, half, half, tilt, radius, .91, .17, 1);
+      c.save();
+      c.translate(x - half, y - half);
+      c.globalAlpha = 1;
+      s.present(c);
+      c.restore();
+    }
+
     if (tile) {
-      rect(0, 0, W, H, gradient(0, 0, W, H, "#180f27", "#462339", "#7a334b", "#3c1735"));
-      glow(c, 226, 53, 77, "#fe8d99", .74);
-      dot(c, 226, 53, 31, "#ffe9e4", .91);
-      glow(c, 226, 46, 35, "#fff7eb", .97);
-      arc(226, 53, 34, 0, PI * 2, .5, "#ffcca3", .96);
+      rect(0, 0, W, H, gradient(0, 0, W, H, "#120e28", "#321937", "#882f54", "#421332"));
+      glow(c, 226, 51, 83, "#ffa292", .91);
+      dot(c, 226, 51, 31, gradient(226, 18, 226, 82, "#fff8e4", "#ffded8"), .98);
+      arc(226, 51, 34, 0, PI * 2, .61, "#ffcca3", 1);
+      arc(226, 51, 36.6, .1, 5.81, .21, "#ffdfc7", 1);
+      for (let k = 0; k < 51; k++) {
+        const a = k * 2 * PI / 51, len = k % 3 === 0 ? 40 : 38.2;
+        line(c, 226 + 36.6 * cos(a), 51 + 36.6 * sin(a), 226 + len * cos(a), 51 + len * sin(a),
+             .37, "#ffcca3", .8);
+      }
     } else {
+      // Far hills fall below the empty writing area. Only the two near
+      // banks carry the long drooping sprays and gilded branch tips.
       for (let i = 0; i < 34; i++) {
         const x = random() * W;
         glow(c, x, H - 57 * abs(x / W - .5), range(20, 135), "#d04078", .17);
+      }
+      for (let k = 0; k < 3; k++) {
+        c.beginPath();
+        c.moveTo(0, H);
+        for (let x = 0; x <= W; x++) {
+          const d = pow(abs(2 * x / W - 1), 1.67);
+          const height = 36 + 66 * d + sin(x * .019 + k * 2) * 11 + 5 * cos(x * .055 - k);
+          c.lineTo(x, H - (1 - .264 * k) * height + rand(x + 139 * k) * 2.64);
+        }
+        c.lineTo(W, H);
+        c.closePath();
+        fill(["#b7608d", "#944479", "#55265e"][k], .26 + .035 * k);
       }
     }
     flecks(tile ? 220 : 680, [ "#ffd6b3", "#fff0fc", "#fd7a9d" ], tile ? 0 : 52);
@@ -385,6 +438,7 @@ function landscape(id, size) {
       for (let j = 0; j < count; j++) {
         const xx = x + cos(a) * len / count, yy = y + sin(a) * len / count;
         const w = width * (1 - .62 * j / count);
+        joints.push([xx, yy]);
         line(c, x, y, xx, yy, w, "#2b1224", 1);
         line(c, x, y - w * .39, xx, yy - w * .39, w * .18, "#bc7c72", .94);
         if (j % 3 === 2 && depth > 0) {
@@ -419,17 +473,39 @@ function landscape(id, size) {
       if (!depth) bloom(x, y, range(5, 9.8));
     }
     if (tile) {
-      bough(307, 104, -2.9, 161, 11, 2);
-      bough(303, -2, 2.84, 90, 5, 1);
-      bough(278, 95, -2.26, 78, 4, 1);
-      bloom(223, 64, 15);
-      bloom(249, 74, 13);
-      bloom(205, 51, 9);
+      bough(307, 110, -2.9, 189, 10.6, 2);
+      bough(311, 9, 3.04, 104, 5.6, 1);
+      hanging(284, 11, 38, -.26, 7);
+      hanging(267, 17, 23, .21, 5);
+      // Wind the foreground stem round the moon and let leaves tuck
+      // under the three flowers, well away from the moth's wing tips.
+      const twig = Wisp.ink.curve;
+      twig(c, 274, 104, 238, 113, 258, 65, 200, 83, 2.91, "#3b172c", 1);
+      twig(c, 274, 103, 238, 112, 258, 64, 200, 82, .84, "#d28c64", .97);
+      twig(c, 251, 95, 232, 89, 219, 63, 178, 88, 1.22, "#56263c", 1);
+      joints.push([178, 88]);
+      hanging(178, 88, 19, -.49, 4);
+      for (const [x, y, theta] of [[196,81,2.91], [204,81,2.31], [243,88,.65], [244,82,5.08], [230,82,1.36]])
+        petal(c, x, y, 17.3, 4.36, theta, 1, false, true, -.41);
+      bloom(179, 87, 5.4);
+      bloom(235, 93, 5.74);
+      bloom(224, 78, 16);
+      bloom(246, 85, 11.8);
+      bloom(202, 83, 9.3);
+      moth(230, 44, 18.8, -1.19);
     } else {
       bough(-6, 172, -.12, 392, 11, 3);
       bough(1205, 172, -3, 358, 12, 3);
       bough(1202, 171, -2.76, 221, 8, 2);
       bough(-8, 164, -.36, 182, 7, 2);
+      hanging(84, 158, 29, .52, 5);
+      hanging(220, 136, 36, .64, 7);
+      hanging(319, 142, 28, .34, 5);
+      hanging(1063, 98, 44, -.37, 8);
+      hanging(1020, 124, 46, -.57, 9);
+      hanging(953, 143, 27, -.33, 6);
+      moth(343, 113, 16.8, -.95);
+      moth(900, 96, 21.4, 4.24);
     }
     for (let i = 0; i < (tile ? 26 : 88); i++) {
       const x = random() * W;
@@ -438,6 +514,162 @@ function landscape(id, size) {
       petal(c, x, y, f * 11, f * 3.55, range(-1, .6), f, false);
     }
   }
+  // A break in the storm. A stack of distant headlands frames a lateen
+  // sail. Bands of warm light skim the windward side of the little waves.
+  function monsoon() {
+    const sky = tile ? 76 : 142, sun = tile ? 238 : 905;
+    const cy = sky - (tile ? 19 : 24), radius = tile ? 21 : 27;
+    const span = tile ? 124 : 310;
+    const waterline = tile ? 91 : 168;
+    const boat = sun - (tile ? 10 : 16);
+    const blue = "#5de9ff", gold = "#ffdd9f", silk = "#fff5d4";
+
+    rect(0, 0, W, sky + 2, gradient(0, 0, 0, sky + 2, "#0a1232", "#123b68", "#2e819a", "#96cfc5"));
+    c.save();
+    c.translate(sun, cy + 7);
+    c.scale(1.85, 1);
+    glow(c, 0, 0, 162, "#67dffb", .43);
+    glow(c, 0, 0, 111, "#ff8965", .86);
+    c.restore();
+    glow(c, sun, cy, radius * 2.14, "#fff6ac", .83);
+    dot(c, sun, cy, radius, gradient(0, cy - radius, 0, sky, "#fffdec", "#fff0ad", "#ffa566"), 1);
+    arc(sun, cy, radius + 3.7, 3.07, 5.63, .52, "#ffefad", .61);
+    arc(sun, cy, radius + 5.2, 3.79, 4.71, .36, "#fffbdb", .49);
+
+    // Broken layers of scudding cloud with a thin luminous underside.
+    for (let i = 0; i < (tile ? 64 : 217); i++) {
+      const x = range(-27, W + 15), y = sky * range(.09, .89);
+      const k = exp(-abs(x - sun) / 52);
+      const w = range(7, 39), h = range(.27, 3.47);
+      const g = gradient(x - w, y, x + w, y, "#448eaf00", k > .44 ? "#eaa2a4" : "#316891", "#82dafe00");
+      c.beginPath();
+      c.ellipse(x, y, w, h, -.027, 0, PI * 2);
+      fill(g, range(.21, .53));
+      line(c, x - w * .72, y + h, x + .56 * w, y + .86 * h - .37, .47, k > .31 ? gold : "#6ad9ff", .15 + .37 * k);
+    }
+
+    function coast(layer, tint, shadow) {
+      const height = tile ? [27, 31, 40][layer] : [54, 46, 73][layer];
+      const bias = layer * 33;
+      const points = [];
+      for (let x = -1; x <= W + 1; x++) {
+        const dx = abs((x - sun) / span);
+        const off = x + layer * 93;
+        const hills = .54 + .26 * cos(off * .048) + .15 * sin(off * .088) + .061 * sin(x * .247);
+        const peak = pow(abs(sin(.023 * x + bias)), 8) * .25 + .032 * random();
+        const haze = unit(dx * 1.54 - .062 - layer * .34);
+        const y = sky + 2 - (1.04 - .21 * layer) * height * (hills + peak) * haze;
+        points.push(y);
+      }
+      c.beginPath();
+      c.moveTo(0, sky + 2);
+      for (let i = 0; i < points.length; i++) c.lineTo(i - 1, points[i]);
+      c.lineTo(W, sky + 2);
+      c.closePath();
+      fill(gradient(0, sky - height * .75, 0, sky, shadow, tint));
+      for (let i = 1; i < points.length - 1; i++) {
+        const dx = i > sun ? -1 : 1, y = points[i];
+        if (points[i + dx] - y > .24 && y < sky - 6) {
+          const depth = min(sky - y, random() * (sky - y) * .41);
+          line(c, i - 1, y, i - 1 + depth * dx * .73, y + depth, .81, "#9de8ff", .14);
+        }
+        if (layer === 2 && y < sky - 5 && random() < .33)
+          pine(i - 1, y + 1.61, range(1.9, 5.4), shadow);
+      }
+    }
+    coast(0, "#a6c4bf", "#446580");
+    coast(1, "#4b8d9e", "#1b446b");
+    coast(2, "#115174", "#0a2749");
+    rect(0, sky, W, H - sky, gradient(0, sky, 0, H, "#57c4d2", "#13638f", "#0d3766", "#081939"));
+    glow(c, sun, sky, span * .49, "#ffba73", .63);
+    line(c, sun - 44, sky, sun + 53, sky, .91, silk, .73);
+
+    for (let i = 0; i < (tile ? 1720 : 5400); i++) {
+      const x = range(-4, W), f = random(), y = sky + f * (H - sky);
+      const ripple = sin(.29 * x + y * .72) * sin(.31 * y);
+      const len = (1.84 + 6.3 * f) * (.29 + random());
+      const light = exp(-abs(x - sun + sin(4 * y) * 6.3) / (9 + f * 18));
+      const crest = random() > .55;
+      const color = crest ? (light > random() ? gold : blue) : "#052252";
+      const v = crest ? .11 + light * .75 : .24;
+      line(c, x, y, x + len, y + .21 * ripple * f, .28 + .58 * f, color, v * range(.43, 1.49));
+    }
+    for (let i = 0; i < 184; i++) {
+      const f = pow(random(), 1.27);
+      const x = sun + (random() - random()) * (7.6 + f * 26);
+      const y = sky + (H - sky) * f;
+      const w = (.29 + random()) * (1 + f * 5.3);
+      line(c, x - w, y, x + w, y - .28, .23 + .48 * f, i % 2 ? "#fe9b42" : silk, .78);
+    }
+
+    c.save();
+    c.translate(boat, waterline);
+    if (!tile) c.scale(1.41, 1.41);
+    c.rotate(.044);
+    // Wind bows each panel out of the straight rigging. The narrow
+    // jibs face the lit horizon, the lee sail falls into blue shadow.
+    const mast = "#0b2241";
+    line(c, -2, -53, -2, 1, 1.12, mast, 1);
+    line(c, -1.39, -53, -1.39, -3, .46, gold, .91);
+    line(c, -2, -49, -26, -4, .34, mast, .76);
+    line(c, -2, -51, 23, -3, .29, mast, .84);
+    for (let j = 0; j < 2; j++) {
+      const side = j ? -1 : 1;
+      const depth = j ? 44 : 50, reach = j ? 19 : 16;
+      const base = j ? -4 : -.33;
+      const curve = j ? 2.6 : 7.51;
+      const x = v => base + side * (reach * v + curve * sin(PI * v));
+      const y = v => 1 - depth + v * (depth - 8);
+      c.beginPath();
+      c.moveTo(x(0), y(0));
+      for (let k = 1; k <= 28; k++) c.lineTo(x(k / 28), y(k / 28));
+      c.quadraticCurveTo(base + reach * .5 * side, -10, base, -6);
+      c.lineTo(base, y(0));
+      fill(gradient(x(0), 0, x(1), 0, ...(j ?
+          ["#12517a", "#066782", "#154977", "#152f51"] :
+          ["#ffdc7a", "#fff8ce", "#ee9e49", "#cd532f"])));
+      for (let k = 0; k <= 8; k++) {
+        const f = .13 + k * .1;
+        line(c, base, y(f) + .22, x(f), y(f), .32, j ? blue : "#935135", .6);
+      }
+      line(c, base, -6, x(1), -7.44, .85, mast, 1);
+    }
+    path("#ed6d3d", -2, -53, -12, -52, -6, -50, -2, -50);
+    path(mast, -26, -5, -11, -4, 17, -5, 26, -7, 18, .35, -18, .1);
+    line(c, -16, -2, 20, -3.4, .66, "#3f96aa", .87);
+    for (const x of [-15, -9, 7, 12]) dot(c, x, -3.1, .64, silk, .97);
+    glow(c, -7, -5, 7, "#ff802f", .87);
+    dot(c, -7, -5.6, 1.42, silk, 1);
+    for (let i = 0; i < 133; i++) {
+      const f = random(), x = range(-20, 16) * (1 - f * .67) + sin(f * 40);
+      line(c, x, f * 21, x + range(1, 5), 21 * f, .69, x < 0 ? mast : gold, .72 * (1 - f));
+    }
+    line(c, -32, .29, 23, .19, .68, "#c3ffff", .71);
+    c.restore();
+
+    for (let i = 0; i < (tile ? 134 : 511); i++) {
+      const x = range(0, W + 13), y = range(-13, H);
+      const d = pow(random(), 2), fall = 4 + d * 17;
+      const opacity = (.11 + .46 * d) * unit(abs(x - sun) / 79);
+      line(c, x, y, x - fall * .32, y + fall, .31 + d * .17, "#aff9ff", opacity);
+      if (d > .84) dot(c, x - fall * .32, y + fall, .64, "#ebffff", opacity * 1.58);
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = sun - (tile ? 48 : 74) + range(-21, 16);
+      const y = cy - 7 + range(-14, 6);
+      const r = range(.66, 1.61);
+      line(c, x, y, x - r * 1.65, y - r, .73, "#132950", .9);
+      line(c, x, y, x + 1.25 * r, y - r * .72, .76, "#132950", .9);
+    }
+    shimmer(sun + 16, sky + 12, 3.76, silk, .9);
+    shimmer(sun - 34, sky + 5, 1.76, silk, .9);
+    if (!tile) {
+      c.globalCompositeOperation = "destination-in";
+      rect(0, 0, W, H, gradient(0, 0, 0, H * .74, "#0000", "#0000", "#0003", "#000a", "#000f"));
+      c.globalCompositeOperation = "source-over";
+    }
+  }
+
   function kaleidoscope() {
     const colors = ["#9367ff", "#f62dba", "#fa9a58", "#7af7ff", "#3a9aff"];
     if (tile) {
@@ -523,6 +755,6 @@ function landscape(id, size) {
       c.globalCompositeOperation = "source-over";
     }
   }
-  ({magic : nebula, warlord : wildfire, glitch : resync, blossom : orchard, kaleidoscope})[id]();
+  ({magic : nebula, warlord : wildfire, glitch : resync, blossom : orchard, kaleidoscope, monsoon})[id]();
   return canvas;
 }

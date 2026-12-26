@@ -29,7 +29,7 @@
       background: linear-gradient(130deg,#ffebbc,#efbb76); color: #251734; border: 1px solid #f0ce9c;
     }
     .button:hover { background: #ffe6b1 }
-    .themes { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px }
+    .themes { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px }
     .themes a {
       display: flex; align-items: flex-end; position: relative; overflow: hidden; min-height: 102px;
       border-radius: 13px; border: 1px solid #514661; text-decoration: none; color: #fff;
@@ -52,10 +52,8 @@
     footer { flex-wrap: wrap; font-size: 13px; margin-top: 22px; color: #b5aecb; gap: 10px }
     footer a { color: inherit }
     footer a + a { margin-left: 18px }
-    @media (max-width: 850px) {
-      .themes { grid-template-columns: repeat(6,1fr) }
-      .themes a { grid-column: span 2 }
-      .themes a:nth-child(n+4) { grid-column: span 3 }
+    @media (max-width: 940px) {
+      .themes { grid-template-columns: repeat(3,1fr) }
       h1 { font-size: 31px }
     }
     @media (max-width: 650px) {
@@ -69,10 +67,8 @@
       .themes span { padding: 25px 8px 8px }
       p { font-size: 15px }
     }
-    @media (max-width: 350px) {
+    @media (max-width: 420px) {
       .themes { grid-template-columns: 1fr 1fr }
-      .themes a, .themes a:nth-child(n+4) { grid-column: auto }
-      .themes a:last-child { grid-column: span 2 }
     }
   </style>
 </head>
@@ -92,6 +88,7 @@
     <a href="Spellbook.html#write/glitch"><img src="glitch-card.jpg" alt=""><span>Matrix Glitch</span></a>
     <a href="Spellbook.html#write/blossom"><img src="blossom-card.jpg" alt=""><span>Blossom</span></a>
     <a href="Spellbook.html#write/kaleidoscope"><img src="kaleidoscope-card.jpg" alt=""><span>Kaleidoscope</span></a>
+    <a href="Spellbook.html#write/monsoon"><img src="monsoon-card.jpg" alt=""><span>Monsoon</span></a>
   </nav>
   <div class="extra">
     <div>
@@ -115,7 +112,7 @@
     <p>The previews above run in a browser. For desktop effects on Windows 11 x64, extract the separate
     Windows ZIP to a fresh folder. Quit any older copy from the tray before opening <strong>Wisp.exe</strong>.
     This preview is unsigned. If Windows blocks it, keep protections on and use the browser demo.</p>
-    <p>The Windows studio adds Monsoon and Yuletide to the five browser themes.
+    <p>The Windows studio adds Yuletide to the six browser themes.
     Open <strong>Colours</strong> below the practice box to save your own palette.
     Choose <strong>Start Wisp…</strong> and confirm when you want desktop effects.
     Arrow trails start on in supported editors. To hide them, open <strong>Settings → Effects → Typing magic</strong>.

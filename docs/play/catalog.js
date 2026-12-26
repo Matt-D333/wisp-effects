@@ -133,7 +133,7 @@ window.Wisp = { catalog: {
         "trigger": "Wheel or two fingers",
         "note": "Thin forks follow the direction of a scroll. Trackpad support varies by device.",
         "width": 380,
-        "height": 464
+        "height": 508
       },
       {
         "key": "portal",
@@ -704,7 +704,7 @@ window.Wisp = { catalog: {
         "name": "Pointer trail",
         "caption": "Pollen trail",
         "trigger": "Move the mouse",
-        "note": "Leaves settle behind you. The flower panel shows example readings.",
+        "note": "Petals and fine gold pollen drift behind you. The panel shows sample readings.",
         "width": 476,
         "height": 384
       },
@@ -726,7 +726,7 @@ window.Wisp = { catalog: {
         "name": "Drag trail",
         "caption": "Leaf trail",
         "trigger": "Hold and move",
-        "note": "Tender leaves open on the winding tip of your trail.",
+        "note": "Drag to grow a flowering vine along the path of the pointer.",
         "width": 568,
         "height": 308
       },
@@ -738,8 +738,8 @@ window.Wisp = { catalog: {
         "caption": "Petal drift",
         "trigger": "Wheel or two fingers",
         "note": "A breeze carries petals in the direction you scroll. Trackpad support varies.",
-        "width": 348,
-        "height": 636
+        "width": 356,
+        "height": 580
       },
       {
         "key": "portal",
@@ -748,9 +748,9 @@ window.Wisp = { catalog: {
         "name": "Cross displays",
         "caption": "Crossing",
         "trigger": "Cross displays",
-        "note": "A flowering arch opens as petals cross the seam.",
-        "width": 508,
-        "height": 380
+        "note": "A silk moth flies through a flowering arch between your displays.",
+        "width": 560,
+        "height": 360
       },
       {
         "key": "transfer",
@@ -760,8 +760,8 @@ window.Wisp = { catalog: {
         "caption": "Pollen",
         "trigger": "Ctrl+C and Ctrl+V",
         "note": "Copy gathers pollen in a bud. Paste scatters it. No clipboard access.",
-        "width": 600,
-        "height": 420
+        "width": 512,
+        "height": 272
       },
       {
         "key": "rewind",
@@ -771,8 +771,8 @@ window.Wisp = { catalog: {
         "caption": "Return",
         "trigger": "Ctrl+Z",
         "note": "Petals return to the stem and close.",
-        "width": 252,
-        "height": 256
+        "width": 364,
+        "height": 304
       },
       {
         "key": "seal",
@@ -782,8 +782,8 @@ window.Wisp = { catalog: {
         "caption": "Pressed flower",
         "trigger": "Ctrl+S",
         "note": "Ctrl+S presses a tiny flower. Check the app itself to confirm the save.",
-        "width": 224,
-        "height": 240
+        "width": 308,
+        "height": 292
       },
       {
         "key": "rift",
@@ -803,7 +803,7 @@ window.Wisp = { catalog: {
         "name": "Taskbar artwork",
         "caption": "Orchard",
         "trigger": "Look along the taskbar",
-        "note": "A fine branch follows the gaps, carrying scattered buds.",
+        "note": "Flowering stems wind through the gaps. A moth settles on longer branches.",
         "width": 528,
         "height": 308
       }
@@ -1006,6 +1006,208 @@ window.Wisp = { catalog: {
         "caption": "Iridescence",
         "trigger": "Look along the taskbar",
         "note": "A narrow band of shifting colour threads through the gaps in the taskbar.",
+        "width": 528,
+        "height": 308
+      }
+    ]
+  },
+  "monsoon": {
+    "title": "Monsoon",
+    "motto": "Rain on glass.",
+    "release": "Spring tide",
+    "palette": {
+      "labels": [
+        "Rain",
+        "Spray"
+      ],
+      "choices": [
+        [
+          "Original",
+          227,
+          169,
+          100
+        ],
+        [
+          "Abyss",
+          242,
+          211,
+          95
+        ],
+        [
+          "Reef",
+          181,
+          119,
+          100
+        ],
+        [
+          "Dusk",
+          288,
+          353,
+          98
+        ],
+        [
+          "Honey",
+          19,
+          52,
+          99
+        ],
+        [
+          "Mist",
+          227,
+          169,
+          0
+        ]
+      ]
+    },
+    "gains": [
+      0.88,
+      0.82,
+      0.73,
+      0.81,
+      0.84,
+      0.78
+    ],
+    "scenes": [
+      {
+        "key": "letters",
+        "scene": 4,
+        "frames": 172,
+        "name": "Type and erase",
+        "caption": "First drops",
+        "trigger": "Type, Backspace or Delete",
+        "note": "A drop breaks on the baseline. Erasing pulls the spray back into the air.",
+        "width": 552,
+        "height": 372
+      },
+      {
+        "key": "selection",
+        "scene": 7,
+        "frames": 331,
+        "name": "Text selection",
+        "caption": "Waterline",
+        "trigger": "Drag across text",
+        "note": "A bright bead skims the edge of your selection.",
+        "width": 436,
+        "height": 204
+      },
+      {
+        "key": "starfall",
+        "scene": 2,
+        "frames": 225,
+        "name": "Charge and release",
+        "caption": "Spring tide",
+        "trigger": "Type, then press Enter",
+        "note": "Rain feeds the edges as you type. Enter lifts the water into a rolling wave.",
+        "width": 508,
+        "height": 376
+      },
+      {
+        "key": "hud",
+        "scene": 1,
+        "frames": 176,
+        "name": "Pointer trail",
+        "caption": "Sea mist",
+        "trigger": "Move the mouse",
+        "note": "A wake of mist trails behind the pointer.",
+        "width": 476,
+        "height": 384
+      },
+      {
+        "key": "click",
+        "scene": 0,
+        "frames": 181,
+        "name": "Clicks",
+        "caption": "Crown splash",
+        "trigger": "Left click",
+        "note": "Drops thrown up by the impact settle into ripples.",
+        "width": 512,
+        "height": 376
+      },
+      {
+        "key": "drag",
+        "scene": 5,
+        "frames": 164,
+        "name": "Drag trail",
+        "caption": "Rivulet",
+        "trigger": "Hold and move",
+        "note": "A silver thread splits into two currents around each bend.",
+        "width": 564,
+        "height": 300
+      },
+      {
+        "key": "lightning",
+        "scene": 11,
+        "frames": 91,
+        "name": "Scroll",
+        "caption": "Cloudburst",
+        "trigger": "Wheel or two fingers",
+        "note": "Fine rain runs into two streams on either side of the pointer.",
+        "width": 344,
+        "height": 584
+      },
+      {
+        "key": "portal",
+        "scene": 12,
+        "frames": 56,
+        "name": "Cross displays",
+        "caption": "Undertow",
+        "trigger": "Cross displays",
+        "note": "A crest turns over as the pointer crosses the join between displays.",
+        "width": 596,
+        "height": 264
+      },
+      {
+        "key": "transfer",
+        "scene": 8,
+        "frames": 112,
+        "name": "Copy and paste",
+        "caption": "Condensation",
+        "trigger": "Ctrl+C and Ctrl+V",
+        "note": "Copy gathers a bead of light. Paste lets it fall.",
+        "width": 496,
+        "height": 260
+      },
+      {
+        "key": "rewind",
+        "scene": 9,
+        "frames": 57,
+        "name": "Undo",
+        "caption": "Receding tide",
+        "trigger": "Ctrl+Z",
+        "note": "A broken ripple runs back towards its first drop.",
+        "width": 316,
+        "height": 212
+      },
+      {
+        "key": "seal",
+        "scene": 10,
+        "frames": 61,
+        "name": "Save",
+        "caption": "Sea glass",
+        "trigger": "Ctrl+S",
+        "note": "A lens of water catches the light. Check your app for the save result.",
+        "width": 288,
+        "height": 276
+      },
+      {
+        "key": "rift",
+        "scene": 6,
+        "frames": 96,
+        "name": "Switch apps",
+        "caption": "Horizon",
+        "trigger": "Alt+Tab",
+        "note": "A narrow swell travels to both sides of the new window.",
+        "width": 672,
+        "height": 160
+      },
+      {
+        "key": "taskbar",
+        "scene": 3,
+        "frames": 138,
+        "name": "Taskbar artwork",
+        "caption": "Quiet harbour",
+        "trigger": "Look along the taskbar",
+        "note": "A little harbour reflects the last light of day.",
         "width": 528,
         "height": 308
       }

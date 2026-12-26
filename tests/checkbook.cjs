@@ -7,7 +7,7 @@ const {pathToFileURL, fileURLToPath} = require("node:url");
 const {chromium, firefox} = require(process.env.WISP_PLAYWRIGHT || "playwright");
 const root = path.resolve(__dirname, "..");
 const work = path.join(root, ".build", "checks");
-const themes = [ "magic", "warlord", "glitch", "blossom", "kaleidoscope" ];
+const themes = [ "magic", "warlord", "glitch", "blossom", "kaleidoscope", "monsoon" ];
 const entries = {
   source : "docs/index.html",
   portable : ".build/assets/Spellbook.html"
@@ -838,7 +838,7 @@ async function charge(browser, kind) {
   await finish();
   pass(
       kind +
-      " · five matched releases, charge decay, quick and native pacing, IME and mobile event simulations");
+      " · six matched releases, charge decay, quick and native pacing, IME and mobile event simulations");
 }
 
 
@@ -1189,7 +1189,7 @@ async function edges(browser, kind) {
           Wisp.rim.band(c, id, 41, 21, side, 1, 4.1, .47, 0, false, 1);
         draw(false, 1, u, 4.23);
         const fresh = read();
-        if (id === "magic" && u === 0) {
+        if (["magic", "blossom", "monsoon"].includes(id) && u === 0) {
           // Follow each strand across the join, including fractional scales.
           const {width:cols, height:rows} = c.canvas;
           for (const top of [true, false]) for (const left of [true, false]) {
@@ -1212,7 +1212,7 @@ async function edges(browser, kind) {
             }
           }
         }
-        const rooted = ["glitch", "warlord", "kaleidoscope"].includes(id);
+        const rooted = ["glitch", "warlord", "kaleidoscope", "blossom"].includes(id);
         if (id === "kaleidoscope" && u === .18) {
           // The top and bottom folds share the same geometry before rotation.
           const side = edge => {
@@ -1224,7 +1224,7 @@ async function edges(browser, kind) {
           if (!top.some(x => x) || top.some((x, i) => x !== bottom[i]))
             failures.push([id, u, "prism folds lost symmetry"]);
         } else if (rooted && u === .18) {
-          // Parallel glyphs and flame fronts stay anchored to the edge.
+          // Glyphs, flame fronts and branches stay anchored to the edge.
           if (!fresh.subarray(0, 4 * c.canvas.width).some((v, i) => i % 4 === 3 && v > 8))
             failures.push([id, u, "lost the original edge"]);
         }
@@ -1247,6 +1247,26 @@ async function edges(browser, kind) {
         draw(false, 1, u, 4.23);
         const reused = read();
         if (fresh.some((b, i) => b !== reused[i])) failures.push([id, u]);
+      }
+    }
+    // The tide turns from one band into the next at 62 design units.
+    // At this fractional scale both used to paint the same physical row.
+    const wide = 1098, high = 332, join = Math.floor(62 * high / 330);
+    c.canvas.width = wide;
+    c.canvas.height = high;
+    for (const u of [0, .08, .17, .24]) {
+      c.clearRect(0, 0, wide, high);
+      Wisp.rim.draw(c, wide, high, "monsoon", {q : 1, phase : 4.135, beat : .55, u}, true, 1, false);
+      for (const top of [true, false]) for (const left of [true, false]) {
+        const pixels = c.getImageData(left ? 0 : wide - 43, top ? join - 1 : high - join - 1, 43, 2).data;
+        const opacity = row => {
+          let total = 0;
+          for (let i = 0; i < 43; i++) total += pixels[4 * (row * 43 + i) + 3];
+          return total;
+        };
+        const before = opacity(0), after = opacity(1);
+        if (!before || Math.abs(after - before) > .2 * before)
+          failures.push(["monsoon", u, "corner overlap or gap", top, left, before, after]);
       }
     }
     return failures;

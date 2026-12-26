@@ -213,44 +213,117 @@ namespace WispDesktop
             m.Line(-3.1, -1, 1.2, -4.5, .94, Ivory, hit);
         }
 
+        // The hot head on each side pulls a tongue of the *edge* fire behind
+        // it. Its outer lip separates, thins and sheds embers. Reserve the
+        // space between the two fronts for whatever the pointer is over.
+        static double DraftX(int side, double t)
+        {
+            return side * (13.7 + 2.28 * Math.Sin(t * 8.4 + side) + 1.08 * Math.Cos(t * 15.7));
+        }
+
+        static double DraftY(double t)
+        {
+            return -62 + 145 * (.52 * t + .48 * Ease(t));
+        }
+
+        // A free flame has no flat base. Roll the combustion front into a
+        // bright, pointed coal and let the folds of the wake curl away.
+        void Firebrand(EdgeCanvas c, double x, double y, double reach, double lean, int side, double t, double a)
+        {
+            if (a < .01)
+                return;
+            byte[] flow = Preheat().Result;
+            double phase = 5.4 * t + side * 3.74;
+            int drift = (int)(phase * 3940);
+            int first = Math.Max(0, (int)((99 + y - reach) * c.Scale));
+            int last = Math.Min(c.Height, (int)((99 + y + 10) * c.Scale));
+            for (int row = first; row < last; row++)
+            {
+                double behind = y + 99 - (row + .5) / c.Scale;
+                double v = EdgeCanvas.Unit(behind / reach);
+                double wind = Math.Sin(phase - v * 9.4) + .46 * Math.Cos(2.16 * phase - v * 22);
+                double nose = Ease((behind + 9) / 18);
+                double taper = (.19 + .81 * Math.Sqrt(nose)) * (1 - .31 * v);
+                double radius = (side < 0 ? 5.48 : 4.29) * taper;
+                double axis = 32 + x + v * lean + side * (2.93 * v * wind + (1 - nose) * 1.37);
+                double turn = .54 * Math.Sin(phase - v * 13.87);
+                double power = a * Ease((behind + 9) / 6) * (1 - Ease((v - .61) / .39));
+                int left = Math.Max(0, (int)((axis - radius * 1.4) * c.Scale));
+                int right = Math.Min(c.Width, (int)((axis + radius * 1.4) * c.Scale) + 1);
+                for (int j = left; j < right; j++)
+                {
+                    double d = ((j + .5) / c.Scale - axis) / radius;
+                    int fx = (int)(d * 12700 + behind * 120), fy = (int)(behind * 525) - drift;
+                    double curl = Sample(flow, fx, fy) * .00319 +
+                                  Sample(flow, fx * 2, fy * 2 + drift / 3) * .00172 - .64;
+                    double fold = EdgeCanvas.Unit(1 - 4 * Math.Abs(d - turn));
+                    double heat = .98 - 1.11 * v - d * d * .88 + curl * (.57 + 1.3 * v)
+                                  + .28 * fold - .54 * (1 - nose);
+                    double opacity = EdgeCanvas.Unit(heat * 2.11);
+                    if (opacity < .014)
+                        continue;
+                    double rim = EdgeCanvas.Unit(1 - 8 * Math.Abs(heat - .39));
+                    int index = (int)(511 * EdgeCanvas.Unit(heat + .27 * rim));
+                    c.Blend(row * c.Width + j, ramp[index], (int)(255 * power * opacity));
+                }
+            }
+        }
+
         void Draft(Marks m, double u, double a)
         {
-            var plume = Marks.Plate(31, 98);
-            for (int i = 0; i < 3; i++)
+            var plume = Marks.Plate(32, 99);
+            for (int side = -1; side <= 1; side += 2)
             {
-                double t = EdgeCanvas.Unit((u - .063 * i) / .83);
-                double travel = .32 * t + .68 * Ease(t);
-                double x = (i - 1) * 9.4 + Math.Sin(6.31 * travel + i * 1.88) * 4.21;
-                double y = -56 + 132 * travel - 7 * i;
-                double heat = a * Math.Sin(t * Math.PI);
-                double reach = Math.Min(y + 96, i == 1 ? 60 : 45);
-                Tongue(plume, x, y, i == 1 ? 7.6 : 5.2, reach, (1 - i) * 8.71, t * 2 + i, heat);
-                Lick(plume, x - 2, y + 1, 3.8, reach * .87, (1 - i) * 6, 9 * t + i, .94 * heat);
-                Lick(plume, x + 2, y, 2.36, reach * .73, Math.Sin(6 * t) * 4, 7 * t - i, .72 * heat);
+                double t = EdgeCanvas.Unit((u - (side > 0 ? .105 : 0)) / .82);
+                double x = DraftX(side, t), y = DraftY(t);
+                double heat = a * Ease(t / .18) * (1 - Ease((t - .69) / .31));
+                double reach = Math.Min(y + 91, 58 + 12 * Math.Sin(4.71 * t));
+                double drift = DraftX(side, t - .3) - x;
+                double phase = side * 2.6 + 3.8 * t;
+                Firebrand(plume, x, y, reach, drift, side, t, heat);
+                Lick(plume, x + side * 1.6, y - 1, 2.64, .86 * reach, drift + 1.9 * side, phase * 2.4, heat * .77);
+                Lick(plume, x - side * 1.34, y - 2, 2.16, reach * .68, -1.8 * side, phase * 2 + 2, .78 * heat);
+                for (int j = 0; j < 4; j++)
+                {
+                    // Thin, curling pieces of fire separate from the longer fold.
+                    double v = (j + .37) * .206, lash = Math.Sin(8.71 * t - 5 * v + side);
+                    double px = x + drift * v + side * (3.2 + 2.55 * lash);
+                    Lick(plume, px, y - v * reach, 1.6 - .72 * v, reach * (.31 - .21 * v),
+                         side * (1.8 + 2.57 * lash), phase * 2.1 + j, heat * (1 - v));
+                }
             }
             m.Project(plume);
-            for (int i = 0; i < 4; i++)
+            for (int side = -1; side <= 1; side += 2)
             {
-                double side = i % 2 == 0 ? -1 : 1;
-                double t = EdgeCanvas.Unit((u - .058 * i) / .8);
-                double v = Ease(t);
-                double x = side * (5.1 + 4.5 * Math.Sin(v * 5 + i * 2) + 2.4 * i);
-                double y = (v - .5) * (i < 2 ? 139 : 94) + side * 6;
-                double shine = a * Math.Sin(t * Math.PI) * (1 - .16 * i);
-                double w = 2.1 - .41 * i;
-                Spray(m, x, y, x + side * 4, y - (30 - 3 * i) * Math.Sin(Math.PI * t), side * 7.4, w, shine);
-                m.Bend(x, y, x + side * 9, y - 12, x - side * 12, y - 17, x - side * 2, y - 28, .62, Brass,
-                       .62 * shine);
-                m.Light(x, y - 3, 10, Lava, .73 * shine);
-                Flake(m, x, y, 1.42 + .73 * Math.Cos(i * 2 + t * 7), w + .61, shine);
-            }
-            for (int j = 0; j < 16; j++)
-            {
-                double f = Marks.Rand(79 * j + 13), r = Marks.Rand(617 * j + 431);
-                double t = Ease((u - .21 * f) * 1.29), hot = Math.Sin(t * Math.PI);
-                double x = (j % 2 == 0 ? 1 : -1) * (2 + r * 14) + 2 * Math.Sin(t * 7 + j);
-                double y = (2 * t - 1) * (29 + 43 * f);
-                Flake(m, x, y, 1.4 + t * r + (j % 3) * .24, .74 + 1.16 * r, a * hot, .3 + .68 * f);
+                double t = EdgeCanvas.Unit((u - (side > 0 ? .105 : 0)) / .82);
+                double x = DraftX(side, t), y = DraftY(t);
+                double light = a * Math.Sin(Math.PI * t);
+                m.Light(x, y, 10, Amber, light * .81);
+                m.Line(x, y - 4, x + 1.32 * side, y + 6, 1.08, Gold, light);
+                m.Line(x + side, y, x + 1.34 * side, y + 5, .69, Core, light);
+                Flake(m, x, y, 1.5 + .41 * Math.Cos(12 * t), 2.24, light);
+                for (int i = 0; i < 23; i++)
+                {
+                    int key = i * 17 + 539 + side;
+                    double d = Marks.Rand(key), depth = Marks.Rand(key + 1);
+                    double life = (t - .52 * d) / (.37 + .21 * depth);
+                    if (life <= 0 || life >= 1)
+                        continue;
+                    double heat = a * Math.Sin(Math.PI * life);
+                    double px = x + side * (1.3 + life * (5 + 9 * depth) + 1.48 * Math.Sin(6 * life + i));
+                    double py = y + life * (26 - 66 * d);
+                    heat *= Ease((93 - Math.Abs(py)) / 14);
+                    if (i % 5 == 2)
+                    {
+                        double length = Math.Min(py + 91, 10 + 26 * (1 - life));
+                        Spray(m, px, py, px - 3 * side, py - length, -4 * side,
+                              .67 + .44 * depth, heat);
+                    }
+                    else
+                        m.Line(px, py, px - side * .82, py - 1.1 - 6.2 * depth, .46, Lava, heat * .73);
+                    Flake(m, px, py, 1.25 + .5 * Math.Cos(i + life * 7), .5 + 1.03 * depth,
+                          heat, 1 - .46 * life);
+                }
             }
         }
 

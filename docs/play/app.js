@@ -19,7 +19,8 @@
     warlord : "scatters embers and smoke.",
     glitch : "scatters pixels.",
     blossom : "folds the petals away.",
-    kaleidoscope : "scatters tiny shards of glass."
+    kaleidoscope : "scatters tiny shards of glass.",
+    monsoon : "sends droplets up in two curling jets."
   };
   let theme = "magic", mode = "write", intensity = preferQuiet.matches ? 0 : 1;
   let light = preferLight.matches, pageSet = false;
@@ -436,7 +437,7 @@
     if (charging()) {
       kbd.textContent = "Enter";
       hint.replaceChildren($("quick").checked ? "Type 10 letters, then press " : "Build up light, then press ",
-                           kbd, " to release.");
+                           kbd, ".");
     } else {
       kbd.textContent = "Backspace";
       const arrows = document.createElement("kbd");

@@ -89,40 +89,94 @@ namespace WispDesktop
             }
         }
 
-        static void BlossomSeams()
+        // Measure the trail by its centre of opacity. A reflected still
+        // can look plausible while travelling against the wheel direction.
+        static void ScrollTravel(Theme style)
+        {
+            const int w = 128, h = 336;
+            const GestureKind kind = GestureKind.Scroll;
+            var centre = new Point(w / 2, h / 2);
+            var pixels = new int[w * h];
+            using (var frame = new Bitmap(w, h, PixelFormat.Format32bppPArgb))
+            using (var g = Graphics.FromImage(frame))
+            foreach (float scale in new[] { 1, 1.5f })
+            foreach (int sign in new[] { 1, -1 })
+            {
+                double start = 0, middle = 0;
+                foreach (double u in new[] { .20, .47, .74, .87 })
+                {
+                    g.Clear(Color.Transparent);
+                    if (style.Design.Vectors == null)
+                        GestureClips.Shared.Proof(g, centre, kind, u, sign, scale);
+                    else
+                        Marks.Gesture(g, kind, u, centre.X, centre.Y, scale, 1, sign, sign < 0);
+                    Read(frame, pixels);
+                    double mass = 0, moment = 0;
+                    for (int i = 0; i < pixels.Length; i++)
+                    {
+                        int alpha = (int)((uint)pixels[i] >> 24);
+                        if (alpha == 0)
+                            continue;
+                        int y = i / w - centre.Y;
+                        if (Math.Abs(y) <= 6 * scale && Math.Abs(i % w - centre.X) <= 2 * scale)
+                            Check(alpha < 64, "scroll obscured the pointer");
+                        moment += alpha * y;
+                        mass += alpha;
+                    }
+                    // At 60 Hz the old pass is near .87 when a continuous
+                    // scroll replaces it. A bright tail here looks like a cut.
+                    if (u == .87)
+                    {
+                        Check(mass < middle * .15, "scroll tail cut off during continuous motion");
+                        continue;
+                    }
+                    if (u == .47)
+                        middle = mass;
+                    Check(mass > 0, "missing scroll frame");
+                    double position = sign * moment / (mass * scale);
+                    if (u == .20)
+                        start = position;
+                    else
+                        Check(position > start + (u < .5 ? 10 : 35), "scroll travelled the wrong way");
+                }
+            }
+        }
+
+        static void EdgeSeams()
         {
             const int width = 759, depth = 183;
             var band = new EdgeCanvas();
             var pixels = new int[width * depth];
-            foreach (double cast in new[] { 0, .22, .46 })
+            foreach (double cast in new[] { 0, .12, .22, .46, .72 })
             {
                 band.Bind(pixels, 1, width, 0, width, depth, 2, 1.375, 1.83, 1, .81, false, cast);
                 Array.Clear(pixels, 0, pixels.Length);
-                band.Paint(Themes.All[(int)ThemeId.Blossom].Design.Vectors);
+                band.Paint(Themes.Current.Design.Vectors);
                 var expected = (int[])pixels.Clone();
-                Check(Array.Exists(expected, p => p != 0), "empty blossom reference");
+                Check(Array.Exists(expected, p => p != 0), "empty edge reference");
                 Array.Clear(pixels, 0, pixels.Length);
-                // Split through flowers even on machines that use only one worker.
+                // Split through flowers and breaking waves even on a single worker.
                 for (int x = 0; x < width; x += 37)
-                    band.Clip(x, Math.Min(width, x + 37)).Paint(Themes.All[(int)ThemeId.Blossom].Design.Vectors);
-                Check(pixels.SequenceEqual(expected), "a split petal changed colour at its seam");
+                    band.Clip(x, Math.Min(width, x + 37)).Paint(Themes.Current.Design.Vectors);
+                Check(pixels.SequenceEqual(expected), "split edge changed a pixel at release " + cast);
             }
         }
 
-        static void ReleaseMargins(double power, bool whisper)
+        static void ReleaseMargins(double power, bool whisper, bool compact = false)
         {
-            var desktop = new Rectangle(0, 0, 1440, 960);
-            var band = ChargeDisplay.ReleaseBand(desktop, 2, 1, power, whisper);
+            var desktop = compact ? new Rectangle(0, 0, 343, 225) : new Rectangle(0, 0, 1440, 960);
+            float dpi = compact ? 1.75f : 1;
+            var band = ChargeDisplay.ReleaseBand(desktop, 2, dpi, power, whisper);
             band.Location = Point.Empty;
             using (var image = new Bitmap(band.Width, band.Height, PixelFormat.Format32bppPArgb))
             using (var draw = Graphics.FromImage(image))
-                foreach (double u in new[] { .42, .60, .64, .78 })
+                foreach (double u in new[] { .26, .34, .42, .60, .64, .78 })
                 {
                     draw.Clear(Color.Transparent);
-                    EdgeRenderer.ReleaseEdge(draw, band, 2, 1, u, power, whisper, whisper ? 5.17 : .32, .72);
+                    EdgeRenderer.ReleaseEdge(draw, band, 2, dpi, u, power, whisper, whisper ? 5.17 : .32, .72);
                     var pixels = Read(image);
                     for (int x = 0; x < band.Width; x++)
-                        Check(((uint)pixels[x] >> 24) < 32, "release clipped at the inner edge");
+                        Check(((uint)pixels[x] >> 24) < 32, "release clipped at " + u + ", scale " + dpi);
                 }
         }
 
@@ -153,15 +207,16 @@ namespace WispDesktop
         // A missing connection can look like four disconnected bars even
         // when Practice and the desktop agree on every pixel. Look for a
         // clear run across the join, allowing small breaks between strokes.
-        static void CheckCorners(Theme style, int[] frame, Rectangle box, float scale)
+        static void CheckCorners(Theme style, int[] frame, Rectangle box, float scale, bool lifting = false)
         {
             int seam = ChargeDisplay.Band(box, 0, scale).Height;
-            int span = Math.Min((int)(38 * scale), seam);
+            int span = lifting ? seam : Math.Min((int)(38 * scale), seam);
+            int start = lifting ? seam - (int)(12 * scale) : Math.Min((int)(18 * scale), seam / 2);
             for (int i = 0; i < 4; i++)
             {
                 int empty = 0;
                 int end = Math.Min(box.Height / 2, seam + (int)(20 * scale));
-                for (int y = Math.Min((int)(18 * scale), seam / 2); y < end; y++)
+                for (int y = start; y < end; y++)
                 {
                     int row = (i < 2 ? y : box.Height - 1 - y) * box.Width;
                     bool visible = false;
@@ -220,6 +275,15 @@ namespace WispDesktop
                         before = data;
                         if (q == 1)
                             CheckCorners(style, data, box, scale);
+                    }
+                    // A full wave stays connected as the water rises. In
+                    // a shallow band the bend disperses after the first lift.
+                    if (style.Id == ThemeId.Monsoon && q == 1)
+                    {
+                        var band = ChargeDisplay.Band(box, 0, scale);
+                        var wave = ChargeDisplay.ReleaseBand(box, 0, scale, q, subtle);
+                        if (u == .13 || (u == .32 && wave.Height - band.Height >= 15 * scale))
+                            CheckCorners(style, data, box, scale, true);
                     }
                     if (u <= .13 && q > .20)
                         Check(sum > 60, "empty edge");
@@ -415,13 +479,13 @@ namespace WispDesktop
             }
         }
 
-        static void CheckPoster(Bitmap page, int scene)
+        static void CheckView(Bitmap page, int scene, bool poster, int[] data)
         {
             Rectangle view = SpellScenes.View(scene);
             Check(new Rectangle(Point.Empty, page.Size).Contains(view), "preview outside the image");
             Check(((view.X | view.Y | view.Width | view.Height) & 1) == 0, "uneven video crop");
             int visible = 0;
-            int[] data = Read(page);
+            Read(page, data);
             for (int p = 0; p < data.Length; p++)
             {
                 int color = data[p] & 0xffffff;
@@ -431,16 +495,18 @@ namespace WispDesktop
                             Math.Abs((color & 255) - 21);
                 if (light < 10)
                     continue;
-                Check(view.Contains(p % page.Width, p / page.Width), "cropped poster");
+                Check(view.Contains(p % page.Width, p / page.Width), "cropped gallery frame");
                 visible++;
             }
-            Check(visible >= 10, "empty gallery frame " + scene);
+            if (poster)
+                Check(visible >= 10, "empty gallery frame " + scene);
         }
 
         static void Gallery(string folder, Theme style)
         {
             const int size = SpellScenes.Side;
             int frames = 0;
+            var data = new int[size * size];
             using (var page = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
             using (var g = Graphics.FromImage(page))
             using (var sheet = new Bitmap(4 * 320, 4 * 266))
@@ -462,9 +528,15 @@ namespace WispDesktop
                             SpellScenes.Draw(scene, f, g, hud, field);
                             if (f >= 0)
                                 frames++;
-                            if (f == capture)
+                            // A still can fit while either end of the trail
+                            // travels outside the frame during a scroll.
+                            if (f == capture || scene == 11)
                             {
                                 g.Flush(FlushIntention.Sync);
+                                CheckView(page, scene, f == capture, data);
+                            }
+                            if (f == capture)
+                            {
                                 int x = j % 4 * 320, y = j / 4 * 266;
                                 tiles.DrawString((j + 1).ToString("00") + "    " + style.Titles[j], font,
                                                  Brushes.Gainsboro, x + 8, y + 8);
@@ -475,7 +547,6 @@ namespace WispDesktop
                                 fit.Offset(box.Location);
                                 tiles.DrawImage(page, fit);
                                 tiles.Restore(state);
-                                CheckPoster(page, scene);
                             }
                         }
                     }
@@ -532,11 +603,17 @@ namespace WispDesktop
                     Themes.Use(style.Id);
                     if (style.Id == ThemeId.Christmas)
                         ReleaseLightChecks.Run(style);
-                    if (style.Id == ThemeId.Blossom)
-                        BlossomSeams();
+                    if (style.Id == ThemeId.Blossom || style.Id == ThemeId.Monsoon)
+                    {
+                        EdgeSeams();
+                        ReleaseMargins(.81, false, true);
+                        ReleaseMargins(1, true, true);
+                    }
+                    if (style.Id == ThemeId.Monsoon)
+                        Join(style, new Rectangle(0, 0, 343, 225), 3, 1, true);
                     if (style.Id == ThemeId.Warlord)
                         FireTravel();
-                    if (style.Id == ThemeId.Kaleidoscope || style.Id == ThemeId.Warlord || style.Id == ThemeId.Glitch)
+                    if (!style.Design.LiftInWaves)
                         ArtistRelease(style);
                     if (style.Design.HoldLastFrame)
                         ChargeDisplay.VerifySourceFrame();
@@ -557,11 +634,12 @@ namespace WispDesktop
                             style.SetColours(normal);
                         }
                     }
-                    if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom)
+                    if (style.Id == ThemeId.Glitch || style.Id == ThemeId.Blossom || style.Id == ThemeId.Monsoon)
                     {
                         ReleaseMargins(.61, false);
                         ReleaseMargins(1, true);
                     }
+                    ScrollTravel(style);
                     ClickVariations();
                     TaskbarGaps();
                     LetterMargins();

@@ -2,7 +2,7 @@
 
 [Write a line in the playground](https://matt-d333.github.io/wisp-effects/), then switch themes. Your words stay in place. To share an effect from the website, copy the address after choosing a theme and replay. It opens with sound off and an empty writing box. Try **Charge & release** for the edges or **Spellbook** for the 13 Windows replays in each theme.
 
-The browser has five themes. Windows adds **Monsoon** in 2.1.0 and **Yuletide** in 2.2.0. In the Windows studio, pick a tile, try **Colours** below the practice box, then press **Full charge** and **Enter**.
+Try six themes in the browser. Windows also includes **Yuletide**. In the Windows studio, pick a tile, try **Colours** below the practice box, then press **Full charge** and **Enter**.
 
 ![Yuletide in the Windows studio, with all seven themes, the Colours button and a fully lit garland](showcase/Studio.png)
 
@@ -11,9 +11,9 @@ The browser has five themes. Windows adds **Monsoon** in 2.1.0 and **Yuletide** 
 | [Magic](https://matt-d333.github.io/wisp-effects/#write/magic) | A glint of gold on the letter. Violet threads unwind at the edges. | `src/Themes/Magic/` | [magic.js](play/themes/magic.js) |
 | [Wildfire](https://matt-d333.github.io/wisp-effects/#write/warlord) | Heat climbs the frame. Embers fly as you type and cool as you erase. | `src/Themes/Warlord/` | [warlord.js](play/themes/warlord.js) |
 | [Matrix Glitch](https://matt-d333.github.io/wisp-effects/#write/glitch) | Fine tracks and broken signals resolve into a pulse of green. | `src/Themes/Glitch/` | [glitch.js](play/themes/glitch.js) |
-| [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Branches bud along the frame. A correction lets petals fall. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
+| [Blossom](https://matt-d333.github.io/wisp-effects/#write/blossom) | Flowers open under new letters. Release a full charge to scatter the petals and lift a silk moth off its branch. | `src/Themes/Blossom/` | [blossom.js](play/themes/blossom.js) |
 | [Kaleidoscope](https://matt-d333.github.io/wisp-effects/#write/kaleidoscope) | A ribbon folds through itself and turns inside out on Enter. | `src/Themes/Kaleidoscope/` | [kaleidoscope.js](play/themes/kaleidoscope.js) |
-| [Monsoon](../src/Themes/Monsoon/Design.cs) | Letters shed droplets. Rain ripples across the edges like water on glass. | `src/Themes/Monsoon/` | Windows only |
+| [Monsoon](https://matt-d333.github.io/wisp-effects/#write/monsoon) | Drops splash under each letter. Erasing sends up two jets. Rain breaks into rolling waves on Enter. | `src/Themes/Monsoon/` | [monsoon.js](play/themes/monsoon.js) |
 | [Yuletide](../src/Themes/Christmas/Design.cs) | Each letter hangs an ornament. Press Enter to shake snow from the garland. | `src/Themes/Christmas/` | Windows only |
 
 ## Colours and saved palettes
@@ -72,16 +72,21 @@ On Windows, right-click the star and choose **Theme studio…** to compare theme
 
 The selected intensity stays highlighted. When your battery or reduced-motion preference activates Whisper, the status shows why. Your selected intensity returns when the limit clears.
 
+## Scroll
+
+On Windows, scroll once in each direction. Two trails move past the pointer, leaving the centre clear. The next turn of the wheel can reverse them straight away. Open **Spellbook → Scroll** to watch at a larger scale, or compare [Blossom’s falling petals](https://matt-d333.github.io/wisp-effects/#book/blossom/lightning) with [Monsoon’s streams](https://matt-d333.github.io/wisp-effects/#book/monsoon/lightning) in the browser.
+
 ## Compare the Save effect
 
 Each image opens the corresponding replay. Wisp reacts to **Ctrl+S** while your app handles the save.
 
 <p align="center">
-  <a href="https://matt-d333.github.io/wisp-effects/#book/magic/seal"><img src="showcase/magic.png" width="18%" alt="Magic · A golden seal held in a violet thread"></a>
-  <a href="https://matt-d333.github.io/wisp-effects/#book/warlord/seal"><img src="showcase/warlord.png" width="18%" alt="Wildfire · A crown of fire and flying sparks"></a>
-  <a href="https://matt-d333.github.io/wisp-effects/#book/glitch/seal"><img src="showcase/glitch.png" width="18%" alt="Matrix Glitch · A circuit locks into place"></a>
-  <a href="https://matt-d333.github.io/wisp-effects/#book/blossom/seal"><img src="showcase/blossom.png" width="18%" alt="Blossom · A pressed flower opens between gold leaves"></a>
-  <a href="https://matt-d333.github.io/wisp-effects/#book/kaleidoscope/seal"><img src="showcase/kaleidoscope.png" width="18%" alt="Kaleidoscope · A ribbon folds into a luminous knot"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/magic/seal"><img src="showcase/magic.png" width="15%" alt="Magic · A golden seal held in a violet thread"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/warlord/seal"><img src="showcase/warlord.png" width="15%" alt="Wildfire · A crown of fire and flying sparks"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/glitch/seal"><img src="showcase/glitch.png" width="15%" alt="Matrix Glitch · A circuit locks into place"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/blossom/seal"><img src="showcase/blossom.png" width="15%" alt="Blossom · A pressed flower opens between gold leaves"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/kaleidoscope/seal"><img src="showcase/kaleidoscope.png" width="15%" alt="Kaleidoscope · A ribbon folds into a luminous knot"></a>
+  <a href="https://matt-d333.github.io/wisp-effects/#book/monsoon/seal"><img src="showcase/monsoon.png" width="15%" alt="Monsoon · A sunset reflected inside a water droplet"></a>
 </p>
 
 ## Charge and release
