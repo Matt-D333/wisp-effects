@@ -358,8 +358,11 @@ src/Themes/Magic/theme.json
 src/Themes/Marks.cs
 src/Themes/Monsoon/Charge.cs
 src/Themes/Monsoon/Design.cs
+src/Themes/Monsoon/Gestures.cs
 src/Themes/Monsoon/Interactions.cs
+src/Themes/Monsoon/Splash.cs
 src/Themes/Monsoon/Typing.cs
+src/Themes/Monsoon/Water.cs
 src/Themes/Monsoon/sound.py
 src/Themes/Monsoon/theme.json
 src/Themes/NavigationArt.cs

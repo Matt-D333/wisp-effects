@@ -38,7 +38,7 @@ namespace WispDesktop
                     new Caption(Effect.Drag, "Rivulet",
                                 "A silver thread splits into two currents around each bend."),
                     new Caption(Effect.Scroll, "Cloudburst",
-                                "Wind drives three fine showers in the direction you scroll."),
+                                "Fine rain runs into two streams on either side of the pointer."),
                     new Caption(Effect.CrossDisplays, "Undertow",
                                 "A crest turns over as the pointer crosses the join between displays."),
                     new Caption(Effect.CopyPaste, "Condensation",
@@ -50,7 +50,7 @@ namespace WispDesktop
                     new Caption(Effect.SwitchApps, "Horizon",
                                 "A narrow swell travels to both sides of the new window."),
                     new Caption(Effect.Taskbar, "Quiet harbour",
-                                "Small pools reflect an amber light between the icons.")
+                                "A little harbour reflects the last light of day.")
                 },
                 new VoiceBalance(.88, .82, .73, .81, .84, .78), 136);
         }
@@ -58,26 +58,28 @@ namespace WispDesktop
         internal override string FirstLine { get { return "Rain at the window"; } }
         internal override string SecondLine { get { return "the tide settling."; } }
 
-        // A curved rim, a dark underside and an offset catchlight keep water
-        // visible on paper as well as on dark terminals. Small spray is cheaper.
+        // The undercut and two pin reflections stay legible on an
+        // everyday one-pixel bead without allocating a surface per point.
         static void Drop(Marks m, double x, double y, double r, double a, double lean = 0)
         {
             if (a < .01 || r < .11)
                 return;
-            m.Point(x, y + .3 * r, r * 1.11, Lake, a * .86);
-            m.Point(x, y, r, Tide, a * .68);
-            if (r > 1.3)
+            m.Point(x, y + .15 * r, r * 1.13, Lake, .89 * a);
+            m.Point(x, y, r * .91, Blue, .67 * a);
+            if (r > 1.83)
             {
-                double neck = x + lean * r;
-                m.Bend(x - r, y, x - r, y - r, neck, y - 1.46 * r, neck, y - 2.38 * r,
-                       .24 * r, Blue, .91 * a);
-                m.Bend(neck, y - 2.38 * r, neck, y - 1.48 * r, x + r, y - .82 * r, x + r, y,
-                       .18 * r, Foam, .75 * a);
-                m.Bend(x - r, y, x - .95 * r, y + 1.34 * r, x + .94 * r, y + 1.18 * r, x + r, y,
-                       .19 * r, Foam, a);
-                m.Point(x + .27 * r, y + .39 * r, r * .36, Foam, .72 * a);
+                double tip = x + lean * r;
+                m.Bend(x - r, y, x - .98 * r, y - .91 * r, tip, y - r * 1.52, tip, y - r * 1.84,
+                       .27 * r, Blue, .81 * a);
+                m.Bend(tip, y - r * 1.84, tip, y - r * 1.51, x + r, y - r * .67, x + r, y,
+                       .19 * r, Tide, .76 * a);
+                m.Point(x - r * .21, y - r * .57, r * .55, Iris, .47 * a);
+                m.Bend(x - r, y + .09 * r, x - .94 * r, y + 1.17 * r, x + r, y + 1.12 * r,
+                       x + r, y, .28 * r, Foam, .94 * a);
             }
-            m.Point(x - .31 * r, y - .38 * r, Math.Max(.35, r * .34), Pearl, a);
+            m.Point(x + .16 * r, y + .35 * r, r * .61, Breaker, .91 * a);
+            m.Point(x - .31 * r, y - .38 * r, Math.Max(.39, r * .39), Pearl, a);
+            m.Point(x + .37 * r, y + .54 * r, Math.Max(.24, r * .25), Pearl, .96 * a);
         }
 
         static void Ripple(Marks m, double x, double y, double radius, double tilt, double width, double a)
