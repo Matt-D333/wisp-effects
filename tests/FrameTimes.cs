@@ -28,7 +28,8 @@ namespace WispDesktop
             return Ms(samples[(samples.Length * percent + 99) / 100 - 1]);
         }
 
-        static void Measure(Theme theme, int width, float scale, StreamWriter csv)
+        static void Measure(Theme theme, int width, float scale, StreamWriter csv,
+                            double level = 1, bool scroll = false)
         {
             Themes.Use(theme.Id);
             Rectangle area = new Rectangle(-22500, -15400, width, width * 9 / 16);
@@ -41,8 +42,11 @@ namespace WispDesktop
             {
                 using (var rim = new EdgeRenderer.Perimeter()) using (var field = new Field()) using (
                     var detail = new Layer("Wisp synthetic detail"))
+                using (var trail = scroll ? new Layer("Wisp synthetic scroll") : null)
                 {
                     var paint = new Rectangle(-22000, -15000, (int)(560 * scale), (int)(260 * scale));
+                    // Reverse after each full scroll, using the real frame selector and upload.
+                    int period = (int)Math.Round(60 * GestureClips.Duration(GestureKind.Scroll));
                     for (int f = -Warm; f < Count; f++)
                     {
                         int step = f < 0 ? (f + Warm) * 3 : f % 120;
@@ -50,7 +54,7 @@ namespace WispDesktop
                         double next = u < .19 ? 0 : .16 * Math.Min(1, (u - .19) * 6);
                         double t = (f + Warm) / 60.0;
                         long start = Stopwatch.GetTimestamp();
-                        rim.Frame(panels, area, scale, 2.31 + (u < 0 ? t : t - (step - 58) / 60.0), 1, .71,
+                        rim.Frame(panels, area, scale, 2.31 + (u < 0 ? t : t - (step - 58) / 60.0), level, .71,
                                   false, u, next, t, .54);
                         long drawn = Stopwatch.GetTimestamp();
                         Point p = new Point(paint.X + (int)((268 + 172 * Math.Sin(t * 4.9)) * scale),
@@ -71,6 +75,14 @@ namespace WispDesktop
                         field.Paint(g, t);
                         dust.Paint(g, t, false);
                         detail.Present(paint);
+                        if (scroll)
+                        {
+                            int tick = f + Warm;
+                            bool up = tick / period % 2 == 1;
+                            var art = GestureClips.Shared;
+                            int index = art.Nearest(GestureKind.Scroll, (tick % period) / (double)period);
+                            art.Display(trail, GestureKind.Scroll, index, up ? -1 : 1, up, p, scale, false);
+                        }
                         long end = Stopwatch.GetTimestamp();
                         if (!detail.Displayed || Array.Exists(panels, x => x == null || !x.Displayed))
                             throw new InvalidOperationException("Windows did not accept an offscreen layer");
@@ -79,8 +91,8 @@ namespace WispDesktop
                             continue;
                         edges[f] = drawn - start;
                         busy[f] = end - start;
-                        csv.WriteLine("{0},{1},{2},{3},{4},{5:F4},{6:F4}", theme.Id, width, scale, f,
-                                      step < 58 ? "full" : "release", Ms(edges[f]), Ms(busy[f]));
+                        csv.WriteLine("{0},{1},{2},{3},{4},{5:F4},{6:F4},{7},{8}", theme.Id, width, scale, f,
+                                      step < 58 ? "hold" : "release", Ms(edges[f]), Ms(busy[f]), level, scroll);
                     }
                 }
             }
@@ -90,9 +102,9 @@ namespace WispDesktop
                     if (surface != null)
                         surface.Dispose();
             }
-            Console.WriteLine("{0,-15} {1}px {2:P0} | rim {3:F2} / {4:F2} ms | busy {5:F2} / {6:F2} ms",
+            Console.WriteLine("{0,-15} {1}px {2:P0} q={7:F2} scroll={8,-5} | rim {3:F2} / {4:F2} ms | busy {5:F2} / {6:F2} ms",
                               theme.Name, width, scale, Rank(edges, 50), Rank(edges, 95), Rank(busy, 50),
-                              Rank(busy, 95));
+                              Rank(busy, 95), level, scroll);
         }
 
         [STAThread]
@@ -101,17 +113,24 @@ namespace WispDesktop
             System.Threading.Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Console.WriteLine("Synthetic, {0} warm + {1} timed full/cast frames per case, p50 / p95", Warm,
+            Console.WriteLine("Synthetic, {0} warm + {1} timed hold/cast frames per case, p50 / p95", Warm,
                               Count);
             try
             {
                 string dest = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "frame-times.csv");
                 using (var output = new StreamWriter(dest, false))
                 {
-                    output.WriteLine("material,width,scale,frame,stage,edge_ms,busy_ms");
+                    output.WriteLine("material,width,scale,frame,stage,edge_ms,busy_ms,charge,scroll");
                     foreach (int size in new[] { 1920, 3840 })
                         foreach (var theme in Themes.All)
+                        {
                             Measure(theme, size, size == 1920 ? 1 : 1.5f, output);
+                            if (size == 3840)
+                            {
+                                Measure(theme, size, 1.5f, output, .52, true);
+                                Measure(theme, size, 1.5f, output, 1, true);
+                            }
+                        }
                 }
             }
             finally
