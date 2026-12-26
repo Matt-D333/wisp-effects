@@ -18,37 +18,70 @@ namespace WispDesktop
             m.Point(x - r * .22, y - r * .25, .42 * r, 0xFFFEE5, .96 * a);
         }
 
-        // A loose spray with a stretched, bowed spine. Count is based on
-        // the full width, so no new leaf jumps in as the gust crosses it.
-        internal static void Breeze(Marks m, double half, double reach, double u, double fade)
+        // Wind pulls two fine threads outwards. The leaves trail the
+        // advancing ends and separate from the thread as the breeze passes.
+        internal static void Breeze(Marks m, double half, double reach, double u, double fade, bool quiet)
         {
-            int count = Math.Max(8, Math.Min(36, (int)(half / 37)));
-            double strength = 1 - Ease((u - .15) / .67);
-            double last = -reach, baseY = 0;
-            for (int j = 0; j < count; j++)
+            double strength = 1 - Ease((u - .18) / .73);
+            double life = Ease(u / .22);
+            int steps = Math.Max(9, Math.Min(70, (int)(half / 18)));
+            for (int dir = -1; dir <= 1; dir += 2)
             {
-                double v = (j + 1) / (double)count;
-                double x = (2 * v - 1) * reach;
-                double amp = 2.48 * strength;
-                double y = amp * Math.Sin(18 * v - 7.6 * u);
-                double dx = (x - last) * .37;
-                m.Bend(last, baseY, last + dx, baseY, x - dx, y, x, y, 1.29, Fern, .72 * fade);
-                m.Bend(last, baseY - .38, last + dx, baseY - .38, x - dx, y - .38, x, y - .38, .63, Mint,
-                       .87 * fade);
-                double t = Seed(317 + j * 7);
-                double side = t > .53 ? 1 : -1;
-                double angle = side * (.24 + .64 * t + .28 * Math.Sin(.84 * j - 6 * u)) * strength;
-                double f = fade * (.73 + .27 * t) * (1 - Ease((v - .92) / .08));
-                m.Petal(x, y, 6 + 4 * t, 1.41 + 1.23 * t, angle, f, j % 4 == 0, .44 * side, t, j % 3);
-                if (j % 3 == 1)
-                    Grain(m, x - 4, y - side * 3.54 * strength, .86, f);
-                if (j % 4 == 0)
-                    m.Petal(x - 5, y, 5.23, 1.93, -angle, f * .96, false, -.36, .7);
-                last = x;
-                baseY = y;
+                double x = 0, y = 0, trail = 0;
+                for (int i = 1; i <= steps; i++)
+                {
+                    double v = i / (double)steps;
+                    double px = dir * v * reach;
+                    double bend = v * 25.21 - u * 11 + dir;
+                    double width = strength * Ease(v / .19);
+                    double py = width * (2.42 * Math.Sin(bend) + 1.12 * Math.Sin(.53 * bend));
+                    double other = py - width * 4.11 * Math.Cos(.75 * bend);
+                    double dx = (px - x) * .36;
+                    double flow = .5 + .5 * Math.Cos(v * 6.61 - u * 9.46);
+                    double a = fade * (.71 + .27 * flow);
+                    m.Bend(x, y, x + dx, y, px - dx, py, px, py, 1.55, Fern, .78 * a);
+                    m.Bend(x, y - .36, x + dx, y - .36, px - dx, py - .36, px, py - .36, .72, Mint, a);
+                    if (!quiet)
+                    {
+                        m.Bend(x, trail, x + dx, trail, px - dx, other, px, other, 1.12, Berry, a * .47);
+                        m.Bend(x, trail, x + dx, trail, px - dx, other, px, other, .57, Pollen, a);
+                    }
+                    if (i < steps && ((i & 1) == 1 || half < 360))
+                    {
+                        int id = dir * 411 + i * 29;
+                        double d = Seed(id), k = Seed(id + 1);
+                        double sign = d > .53 ? 1 : -1;
+                        double angle = dir > 0 ? .17 : 2.97;
+                        double roll = Math.Sin(6.78 * u + i);
+                        double theta = angle + sign * (.29 + .54 * roll + .34 * k) * strength;
+                        double f = a * life * (.72 + .26 * k);
+                        double lift = (quiet ? 1 : 3.21) * Ease((u - .15) / .66);
+                        double len = 4.3 + k * 3.67;
+                        m.Petal(px - lift * dir * 4, py + lift * sign, len, (.18 + .19 * k) * len, theta,
+                                f, i % 3 == 0, .63 * roll, .5 + .46 * roll, i % 3);
+                        if (i % 4 == 1 && !quiet)
+                        {
+                            m.Petal(px, py, len * .84, 1.82, theta - sign * 1.15, f, true, -.42, .63);
+                            Grain(m, px - 3.84 * dir, other, .76 + .67 * d, f);
+                        }
+                    }
+                    if (!quiet && i % 5 == 0)
+                    {
+                        double glint = a * flow;
+                        m.Light(px, py, 6.1, Rose, .53 * glint);
+                        m.Line(px - 4.56, py + .48, px + 4.56, py - .48, .51, Pollen, glint);
+                        m.Line(px + .36, py - 2.43, px - .36, py + 2.4, .51, Pearl, glint);
+                        Grain(m, px, py, .95, glint);
+                    }
+                    x = px;
+                    y = py;
+                    trail = other;
+                }
             }
         }
 
+        // The line box contains only the selection. Keep the lettering clear,
+        // including between closely spaced rows, and bloom at the outer tip.
         internal static void Select(Marks m, Rectangle box, double k, double age, double a, double s,
                                     int sign, bool front)
         {
@@ -64,139 +97,163 @@ namespace WispDesktop
             m.Bend(tail, bottom, tail - 3.2 * s * sign, bottom - .2 * s, tail - 1.5 * s * sign, top, tail,
                    top, .79 * s, Fern, .78 * a);
             m.Bend(b, top, x, top, b - sign * s, bottom - 1.5 * s, b, bottom, .84 * s, Sage, .96 * a);
+            double span = Math.Min(14 * s, box.Width * .18);
+            double start = Math.Max(left, k - span), end = Math.Min(right, k + span);
+            m.Bend(start, bottom, k, bottom + 1.57 * s, k, bottom + 1.57 * s, end, bottom,
+                   .72 * s, Pollen, a);
+            m.Point(k, bottom + 1.16 * s, .84 * s, Copper, a);
+            m.Point(k, bottom + .89 * s, .63 * s, Pearl, a);
             if (!front)
                 return;
-            double baseY = bottom + .89 * s;
+            double baseY = bottom + 1.14 * s;
             m.Bend(b, bottom, x + 1.7 * s * sign, bottom, x, baseY + 1.28 * s, x, baseY, .92 * s, Fern, a);
-            m.Petal(x, baseY, 5.75 * s, 1.56 * s, sign > 0 ? .16 : 2.98, a, true, .37, .86);
-            m.Petal(x, baseY, 4.35 * s, 1.36 * s, sign > 0 ? .55 : 2.59, a, true, -.41, .52);
-            m.Bloom(x, baseY, 3.43 * s, .082 + .78 * high, -1.57 + sign * .29, a, 37);
-            Grain(m, k, bottom, 1.03 * s, a);
-            m.Petal(tail, top, 5.4 * s, 1.32 * s, sign > 0 ? -2.53 : -.61, a * .86, false, -.47, .6);
+            double direction = sign > 0 ? .17 : 2.97;
+            m.Petal(x, baseY, 7.38 * s, 1.61 * s, direction, a, true, .37, .86);
+            m.Petal(x, baseY, 4.86 * s, 1.46 * s, direction + sign * .48, a, true, -.41, .52);
+            m.Bloom(x, baseY, 4.06 * s, .082 + .84 * high, -1.57 + sign * .29, a, 37);
+            double inward = sign * Math.Min(box.Width * .27, 13.47 * s);
+            m.Bend(b, baseY, b - inward * .28, bottom + 3.91 * s, b - inward * .74, bottom,
+                   b - inward, bottom, .76 * s, Sage, a);
+            m.Petal(b - inward * .61, bottom + .91 * s, 4.52 * s, 1.31 * s,
+                    direction + sign * 2.61, a, false, .42, .74);
+            Grain(m, k, bottom, 1.04 * s, a);
+            m.Petal(tail, top, 6.1 * s, 1.49 * s, sign > 0 ? -2.53 : -.61, a * .86, false, -.47, .6);
+            m.Petal(tail, top, 4.7 * s, 1.25 * s, sign > 0 ? -1.88 : -1.26, a * .93, false, .31, .84);
         }
 
         internal static void Wake(Marks m, double x, double y, double ox, double oy, double s, int kind,
                                   double u, double a)
         {
-            double xx = ox * .3 + x * .7;
-            double yy = oy * .32 + y * .68 + u * 7 * s;
-            if (kind >= 2)
+            double drift = Math.Sin(u * 4.52 + kind);
+            double xx = ox * .18 + x * .82 + u * 2.31 * drift * s;
+            double yy = oy * .21 + y * .79 + u * u * 12.14 * s;
+            double head = a * (1 - Ease((u - .24) / .54));
+            m.Line(ox, oy, xx, yy, .91 * s, kind % 2 == 0 ? Petal : Pollen, .61 * head);
+            if (kind < 2)
             {
-                double angle = kind + 4.3 * u;
-                m.Petal(xx, yy, 5.43 * s, (.49 + 1.52 * Math.Abs(Math.Sin(angle))) * s, angle, a, kind == 3,
-                        Math.Sin(angle), .93, kind % 3);
-                if (kind == 4)
-                    Grain(m, xx + 1.3 * s, yy + 1.83 * s, s * .78, a);
-            }
-            else
-            {
-                m.Point(xx, yy + .26 * s, .96 * s, Berry, .76 * a);
-                m.Point(xx, yy, .67 * s, kind == 1 ? Pollen : Petal, a);
+                Grain(m, xx, yy, (kind == 0 ? .84 : 1.19) * s, a);
                 if (kind == 1)
-                    m.Light(xx, yy, 3.17 * s, Pollen, .63 * a);
+                {
+                    m.Line(xx - 2.44 * s, yy + .55 * s, xx + 2.44 * s, yy - .55 * s, .51 * s, Pollen, a);
+                    m.Line(xx - .37 * s, yy - 1.68 * s, xx + .37 * s, yy + 1.68 * s, .56 * s, Pearl, a);
+                }
+                return;
+            }
+            double spin = kind + u * (kind == 3 ? -4.41 : 5.12);
+            double face = Math.Abs(Math.Cos(spin * 1.24));
+            double l = (5.86 + 1.73 * drift) * s;
+            m.Petal(xx, yy, l, (.09 + .31 * face) * l, spin, a, kind == 3, drift, face, kind % 3);
+            if (kind == 4)
+            {
+                m.Light(xx, yy, s * 5.21, Rose, .51 * a);
+                m.Petal(xx, yy, l * .69, .19 * l, spin + .92, a, false, -.47, 1);
+                Grain(m, xx, yy, s * .96, a);
             }
         }
 
-        internal static void Sprig(Marks m, PointF p, PointF q, double s, double d, double age, double a,
-                                   bool accent, bool up)
+        // Secondary tendrils use the path's two displaced samples. Their
+        // phase follows distance, keeping the nodes fixed through each bend.
+        internal static void Sprig(Marks m, DragSegment p)
         {
-            double x = p.X, y = p.Y, angle = Math.Atan2(p.Y - q.Y, p.X - q.X);
-            double stem = 1 - Ease((age - .47) / .49);
-            m.Line(x, y, q.X, q.Y, 3.5 * s, Bark, .17 * a);
-            m.Line(x, y, q.X, q.Y, 1.81 * s, Fern, .97 * a);
-            m.Line(x, y - s * .38, q.X, q.Y - s * .38, .72 * s, Mint, .85 * a);
-            if (!accent)
+            double s = p.Scale, a = p.Heat, d = p.Distance;
+            double x = p.To.X, y = p.To.Y;
+            double stem = 1 - Ease((p.Age - .47) / .49);
+            double glint = .51 + .47 * Math.Sin(d * .132);
+            m.Line(p.From.X, p.From.Y, x, y, 3.47 * s, Bark, .24 * a);
+            m.Line(p.From.X, p.From.Y, x, y, 1.83 * s, Fern, .97 * a);
+            m.Line(p.From.X, p.From.Y - s * .38, x, y - s * .38, .77 * s, Mint, .91 * a);
+            m.Line(p.PreviousA.X, p.PreviousA.Y, p.A.X, p.A.Y, .91 * s, Berry, .61 * a);
+            m.Line(p.PreviousA.X, p.PreviousA.Y - .31 * s, p.A.X, p.A.Y - .31 * s,
+                   .53 * s, Petal, .87 * a);
+            m.Line(p.PreviousB.X, p.PreviousB.Y, p.B.X, p.B.Y, .64 * s, Pollen, (.41 + .46 * glint) * a);
+            if (p.Glint)
+                Grain(m, p.B.X, p.B.Y, s * (.77 + .57 * glint), a);
+            if (!p.Accent)
                 return;
-            double id = Math.Floor(d / 27);
-            double v = Seed((int)id + 159);
-            double k = Math.Sin(.059 * d);
-            double turn = angle + (k < 0 ? -1 : 1) * (.74 + v * .58) * (up ? .6 : 1);
-            double lift = up ? 3.9 * age : 0;
-            double px = q.X + Math.Cos(turn) * 4.35 * s;
-            double py = q.Y + Math.Sin(turn) * 4.35 * s;
-            m.Line(q.X, q.Y, px, py, 1.02 * s, Fern, .86 * a);
-            m.Line(q.X + .4 * s, q.Y, px + .4 * s, py, .68 * s, Mint, .93 * a);
-            double f = .52 + .48 * stem;
-            m.Petal(q.X, q.Y, 4.77 * s, 1.46 * s, turn - 1.91 * k, .9 * a, true, -.48, v);
-            m.Petal(px, py, (5.32 + 3.13 * v) * s * f, 2.13 * s * f, turn + .4 * k, a, true, .63 * k, .74);
-            double sprout = turn - (k < 0 ? 1 : -1) * 1.42;
-            if (v > .71)
+            int id = (int)Math.Floor(d / 27);
+            double v = Seed(id + 159), k = Math.Sin(.059 * d);
+            double angle = Math.Atan2(p.From.Y - y, p.From.X - x);
+            double direction = k < 0 ? -1 : 1;
+            double turn = angle + direction * (.78 + v * .57) * (p.Released ? .7 : 1);
+            double drift = p.Released ? 4.67 * p.Age : 0;
+            double px = x + Math.Cos(turn) * 6.31 * s;
+            double py = y + Math.Sin(turn) * 6.31 * s;
+            double f = .53 + .47 * stem;
+            m.Bend(x, y, p.A.X, p.A.Y, px + s * k * 2, py + 1.22 * s, px, py, 1.18 * s, Fern, a);
+            m.Line(x + .4 * s, y, px + .4 * s, py, .54 * s, Mint, .71 * a);
+            m.Petal(x, y, 6.46 * s, 1.76 * s, turn - 1.81 * direction, .9 * a, true, -.48, v);
+            m.Petal(px, py, (5.41 + 3.21 * v) * s * f, 2.13 * s * f, turn + .68 * k, a, true, .63 * k, .74);
+            double sprout = turn - direction * 1.34;
+            if (v > .52)
             {
-                double size = (3.82 + v) * s * f;
-                m.Bloom(px + Math.Cos(sprout) * 1.3 * s, py + Math.Sin(sprout) * 1.3 * s, size,
-                        .28 + .56 * stem, sprout, a, (int)id);
+                double size = (4.76 + v) * s * f;
+                m.Bloom(px, py - drift * s, size, .24 + .73 * stem, sprout, a, id);
+                m.Light(px, py, size, Pollen, .36 * a);
             }
             else
             {
-                m.Petal(px, py - lift * s, 5.6 * s, 2.15 * s, sprout + age * 1.2, a, false, -.36, v);
-                Grain(m, px + Math.Cos(sprout) * s * 2, py + Math.Sin(sprout) * s * 2, .81 * s, a);
+                double l = 6 * s * f;
+                m.Petal(px, py - drift * s, l, .43 * l, sprout + p.Age, a, false, -.36, v);
+                m.Petal(px, py, l * .86, .37 * l, sprout + .66 + .22 * p.Age, a, false, .58, .88, 1);
+                Grain(m, px + Math.Cos(sprout) * s * 2, py + Math.Sin(sprout) * s * 2, .91 * s, a);
             }
         }
 
-        internal static void Probe(Marks m, double x, double y, double angle, double t, double s, double a)
+        internal static void Landing(Marks m, CaretLanding p)
         {
-            double turn = angle + Math.PI + .52 * Math.Sin(t * 4);
-            m.Petal(x, y, 6.31 * s, 2.35 * s, turn, a, false, -.52, .81);
-            m.Petal(x, y, 4.5 * s, 1.38 * s, turn - 1.1, a, true, .32, .88);
-            Grain(m, x, y, 1.13 * s, a);
-        }
-
-        static double HeightAt(double f)
-        {
-            return 3 * f * (1 - f) * (12 - 28 * f) + 2 * f * f * f;
-        }
-
-        internal static void Inlay(Marks m, double reach, double time, double a, bool quiet)
-        {
-            int count = Math.Max(1, (int)(reach / 25));
-            double t = quiet ? 0 : .77 * time;
-            for (int sign = -1; sign <= 1; sign += 2)
+            p.Glow(m, 0x8B2256, 0xF26593, 0xFFF0B9);
+            while (p.Next())
             {
-                double x = sign * reach;
-                m.Bend(0, 0, x * .34, 12, x * .64, -16, x, 2, 1.58, Bark, .86 * a);
-                m.Bend(0, .36, x * .34, 12.36, x * .64, -15.64, x, 2.36, .64, Pollen, .85 * a);
-                for (int j = 0; j < count; j++)
+                if ((p.Index & 1) == 1)
                 {
-                    int seed = (sign + 7) * 11 + j * 31;
-                    double r = Seed(seed);
-                    double v = (j + .39 + .19 * r) / count;
-                    double px = x * v, py = HeightAt(v);
-                    double k = j % 2 == 0 ? -1 : 1;
-                    double wind = .068 * Math.Sin(t + px * .036);
-                    double angle = (sign > 0 ? 0 : Math.PI) + k * sign * (.73 + .27 * r) + wind;
-                    double dx = Math.Min(6 + 4 * r, Math.Max(0, reach * (1 - v) - 5));
-                    double xx = px + sign * dx, yy = py + k * (4.6 + 2.74 * r);
-                    double fade = a * (1 - .26 * v);
-                    m.Bend(px, py, px + sign * dx * .6, py, xx - sign * dx * .6, yy, xx, yy, .88, Fern, fade);
-                    m.Bend(px, py - .34, px + sign * dx * .61, py - .4, xx - sign * dx * .5, yy, xx, yy,
-                           .51, Pollen, .77 * fade);
-                    m.Petal(px, py, 6.14 + 4.6 * r, 2.29, angle + sign * k * .42, fade, true, k * .46, .64);
-                    m.Petal(px, py, 6.51, 1.9, angle - sign * k * 1.61, fade, true, -k * .53, .93);
-                    if (j % 3 == 1 || (count == 1 && reach >= 28))
-                    {
-                        m.Light(xx, yy, 8, Rose, .29 * fade);
-                        m.Bloom(xx, yy, 4.41 + r, .86, angle, fade, seed);
-                        m.Petal(xx + sign * 1.6, yy, 4, 1.6, angle * .58, fade, true, .45, .5);
-                    }
-                    else
-                    {
-                        m.Petal(xx, yy, 5.7, 2.66, angle * .91 + wind, fade, false, -.36, .84, j % 3);
-                        m.Petal(xx, yy, 4.31, 1.82, angle - sign * k * .85, fade, false, .73, .75);
-                    }
-                    if (reach > 24)
-                        Grain(m, px - sign * 5.6, py - 4.12 * k, .87 + .24 * r, fade);
+                    p.Spark(m);
+                    continue;
                 }
+                double turn = Math.Atan2(p.Dy, p.Dx) + p.Phase * 2.3;
+                double r = p.Scale * (3.69 - 1.48 * p.Phase);
+                double midX = p.X + p.Dx * 4.17 * p.Scale;
+                double midY = p.Y + p.Dy * 3.9 * p.Scale;
+                m.Line(midX, midY, p.Px, p.Py, .61 * p.Scale, Pollen, .66 * p.Fade);
+                m.Petal(p.Px, p.Py, r, .39 * r, turn, p.Fade, false, -.32, .87, p.Index % 3);
             }
-            m.Light(0, 0, 14, Rose, a * .69);
-            m.Bloom(0, 0, Math.Min(9.77, reach * .61), .93, -1.27, a, 26);
+            m.Bloom(p.X, p.Y, (1.6 + 2.24 * p.Open) * p.Scale, p.Open, -1.46, .88 * p.Amount, 49);
         }
 
-        internal static void Screen(Marks m)
+        internal static void Flight(Marks m, double x, double y, double nx, double ny, double tail,
+                                    double s, double t, double amount, bool page, bool quiet)
         {
-            m.Petal(18, 22, 8.83, 2.44, -.22, .98, true, .32, .96);
-            m.Petal(18, 22, 7.24, 2.12, -2.46, .92, true, -.32, .52);
-            m.Bloom(19, 19, 6.61, .74, -1.21, .97, 79);
-            m.Bloom(116, 46, 4.82, .96, 1.34, .95, 53);
+            double angle = Math.Atan2(ny, nx);
+            double a = amount * (page ? .74 : 1);
+            double wind = Math.Sin(t * 4.3), lift = quiet ? .51 : 1;
+            var p = new StrokePath(x, y, nx, ny, tail, page);
+            double px = x, py = y;
+            while (p.Next())
+            {
+                double arc = Math.Sin(p.U * Math.PI) * s * lift;
+                p.Bend(arc * Math.Cos(p.U * 4.93 + wind) * 2.61);
+                double fade = a * (1 - p.U);
+                double q = arc * Math.Sin(9.83 * p.U + 2 * wind) * 4.4;
+                double xx = p.X + ny * q, yy = p.Y - nx * q;
+                m.Line(p.FromX, p.FromY, p.X, p.Y, 2.9 * s, Berry, fade * .51);
+                m.Line(p.FromX, p.FromY, p.X, p.Y, 1.13 * s, p.Index < 4 ? Pearl : Petal, fade);
+                m.Line(px, py, xx, yy, 1.26 * s, Fern, fade * .77);
+                m.Line(px, py, xx, yy, .67 * s, Mint, fade);
+                if (p.Index % (page ? 5 : 4) == 2)
+                {
+                    Grain(m, p.X, p.Y, .93 * s, fade);
+                    if (!quiet && tail > 12 * s)
+                        m.Petal(xx, yy, (4.4 - 1.19 * p.U) * s, 1.3 * s, angle + 2.37 + .83 * wind, fade);
+                }
+                px = xx;
+                py = yy;
+            }
+            double turn = angle + Math.PI + .49 * wind;
+            m.Light(x, y, 7.7 * s, Rose, a * .69);
+            m.Petal(x, y, 7.16 * s, 2.41 * s, turn, a, false, -.52, .81);
+            m.Petal(x, y, 4.7 * s, 1.43 * s, turn - 1.11, a, true, .32, .88);
+            if (!quiet)
+                m.Petal(x, y, 5.12 * s, 1.73 * s, turn + .71, a, false, .38, .92, 1);
+            Grain(m, x, y, 1.21 * s, a);
         }
     }
 }

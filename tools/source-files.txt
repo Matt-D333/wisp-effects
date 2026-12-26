@@ -309,6 +309,7 @@ src/Themes/Blossom/Letters.cs
 src/Themes/Blossom/Orchard.cs
 src/Themes/Blossom/PetalWind.cs
 src/Themes/Blossom/Silkmoth.cs
+src/Themes/Blossom/Trellis.cs
 src/Themes/Blossom/sound.py
 src/Themes/Blossom/theme.json
 src/Themes/Christmas/CandleLight.cs
