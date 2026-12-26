@@ -536,7 +536,7 @@ namespace WispDesktop
                         BlossomSeams();
                     if (style.Id == ThemeId.Warlord)
                         FireTravel();
-                    if (style.Id == ThemeId.Kaleidoscope || style.Id == ThemeId.Warlord || style.Id == ThemeId.Glitch)
+                    if (!style.Design.LiftInWaves)
                         ArtistRelease(style);
                     if (style.Design.HoldLastFrame)
                         ChargeDisplay.VerifySourceFrame();
