@@ -71,7 +71,10 @@ namespace WispDesktop
             menu.Items.AddRange(new ToolStripItem[] {
                 shelf, focusRules.Menu, new ToolStripSeparator()
             });
-            menu.Items.Add("About Wisp", null, delegate { Welcome.ShowAbout(); });
+            menu.Items.Add(new ToolStripMenuItem("About Wisp", null, delegate { Welcome.ShowAbout(); }) {
+                ShortcutKeyDisplayString = Installation.Current.Label,
+                AccessibleDescription = Installation.Current.Label
+            });
             menu.Items.Add("Quit Wisp", null, delegate { ExitThread(); });
             exclude.Click += delegate
             {

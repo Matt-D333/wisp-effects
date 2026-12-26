@@ -77,7 +77,8 @@ namespace WispDesktop
         internal static void ShowAbout()
         {
             MessageBox.Show(
-                "Wisp " + Application.ProductVersion + "  ·  " + Themes.Current.Name + "\r\n" +
+                "Wisp    —    " + Installation.Current.Label + "\r\n" +
+                    "Theme    " + Themes.Current.Name + "\r\n" +
                     "Copyright © 2026 @Matt-D333\r\n\r\n" +
                     "Left-click the tray icon to pause. Right-click to change effects or quit.\r\n\r\n" +
                     "You can modify and redistribute Wisp under the GNU GPL version 3 only. " +

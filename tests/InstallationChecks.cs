@@ -3,6 +3,7 @@
 // Preserve the attribution in NOTICE under GPLv3 section 7(b).
 using System;
 using System.IO;
+using System.Windows.Forms;
 
 namespace WispDesktop
 {
@@ -40,6 +41,9 @@ namespace WispDesktop
                 var packaged = Installation.Resolve(122, first, () => data);
                 Check(packaged.Packaged && packaged.SettingsPath == Path.Combine(data, "Wisp.preferences.txt"),
                       "MSIX location");
+                Check(portable.Label == "Portable ZIP  ·  " + Application.ProductVersion &&
+                      packaged.Label == "Microsoft Store  ·  " + Application.ProductVersion,
+                      "edition and version depend on the wrong identity");
                 Check(!Welcome.Recognised(packaged.SettingsPath) && Directory.GetFiles(data).Length == 0,
                       "inherited desktop consent or wrote preferences during discovery");
                 new Preferences(null, null).Create(packaged.SettingsPath);
@@ -48,13 +52,16 @@ namespace WispDesktop
                 var style = Themes.All[0];
                 Check(palettes.Add(style, "First snow", style.Design.Original), "test palette");
                 prefs.KeepPalettes(palettes);
+                prefs.Number("Sound volume", 0);
                 prefs.SetAppRule("sample-editor", 1);
                 prefs.SavePause(true, DateTime.MinValue);
                 prefs.Theme = Themes.All[1].Id;
 
                 var upgraded = Installation.Resolve(122, next, () => data);
                 var loaded = new Preferences(null, upgraded.SettingsPath);
-                Check(loaded.Loaded && loaded.Theme == Themes.All[1].Id && loaded.PauseUntil == DateTime.MaxValue &&
+                Check(upgraded.Label == packaged.Label && loaded.Loaded &&
+                      loaded.Number("Sound volume", 35, 100) == 0 &&
+                      loaded.Theme == Themes.All[1].Id && loaded.PauseUntil == DateTime.MaxValue &&
                       loaded.AppRule("sample-editor") == 1 && loaded.Palettes.SameAs(palettes),
                       "lost settings across versioned folders");
                 Check(Directory.GetFiles(next).Length == 0 && Directory.GetFiles(data).Length == 1 &&

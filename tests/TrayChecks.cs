@@ -163,6 +163,11 @@ namespace WispDesktop
             using (var first = new SilentPanel(app))
             using (var next = new SilentPanel(app))
             {
+                var about = app.menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "About Wisp");
+                string label = Installation.Current.Label;
+                if (!first.Text.Contains(label) || !about.ShowShortcutKeys ||
+                    about.ShortcutKeyDisplayString != label || about.AccessibleDescription != label)
+                    throw new InvalidOperationException("Edition missing from Settings or the tray menu");
                 app.BindControls(first, changes.Add);
                 first.ActivatePanel();
                 first.DeactivatePanel();

@@ -50,7 +50,7 @@ namespace WispDesktop
 
         internal SettingsWindow(EffectSettings config, EffectGroup[] groups, ToolStripMenuItem paused,
                                 FocusRules policy, Action open, Action reset)
-            : base("Wisp  ·  Settings", 556, 580)
+            : base("Wisp Settings    —    " + Installation.Current.Label, 556, 580)
         {
             SuspendLayout();
             options = config;

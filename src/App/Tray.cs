@@ -143,7 +143,6 @@ namespace WispDesktop
             menu.ShowCheckMargin = true;
             menu.ShowImageMargin = false;
             var replay = new ToolStripMenuItem("Spellbook…", null, delegate { ShowControls(true); }) {
-                ShortcutKeyDisplayString = "v" + Application.ProductVersion, ShowShortcutKeys = true,
                 ToolTipText = "See all 13 offline replays and how to cast them."
             };
             prefs = new Preferences(tray, preferencesPath);

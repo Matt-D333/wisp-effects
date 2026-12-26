@@ -4,6 +4,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 namespace WispDesktop
 {
@@ -17,6 +18,13 @@ namespace WispDesktop
         internal static readonly Installation Current = Detect();
         internal readonly bool Packaged;
         internal readonly string SettingsPath;
+
+        // Both editions ship the same executable. Use the identity that
+        // selected this copy’s preferences, even after a portable folder moves.
+        internal string Label
+        {
+            get { return (Packaged ? "Microsoft Store" : "Portable ZIP") + "  ·  " + Application.ProductVersion; }
+        }
 
         Installation(string folder, bool packaged)
         {

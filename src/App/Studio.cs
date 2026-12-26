@@ -49,13 +49,13 @@ namespace WispDesktop
         }
 
         internal Studio(bool chooseTheme = false, bool practiceOnly = false)
-            : base(chooseTheme ? "Wisp    ·    Theme studio" : "Wisp    ·    Welcome",
+            : base(practiceOnly ? "Wisp    ·    Theme practice"
+                                : (chooseTheme ? "Wisp Theme Studio" : "Welcome to Wisp") +
+                                      "    —    " + Installation.Current.Label,
                    Math.Max(940, Math.Min(1100, 44 + 174 * Themes.All.Length)), 656)
         {
             previewOnly = practiceOnly;
             choosing = chooseTheme || previewOnly;
-            if (previewOnly)
-                Text = "Wisp    ·    Theme practice";
             SuspendLayout();
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
