@@ -88,14 +88,16 @@ namespace WispDesktop
                     double hull = 4 * t * (1 - t);
                     double n = cross - w * bend * (t * (2 - t * 1.36));
                     double half = leaf ? w * hull * (1.18 - .49 * t) : w * Math.Sqrt(hull) * (.39 + t * 1.02);
+                    if (!leaf)
+                        half *= 1 + (n < 0 ? -.076 : .076) + (t - .69) * .12;
                     double rim = half - Math.Abs(n);
                     if (rim < -.5)
                         continue;
                     double v = n * perp;
                     if (!leaf && t > .72)
                     {
-                        double split = 1 - EdgeCanvas.Unit(Math.Abs(v + .045) * 3.3);
-                        rim = Math.Min(rim, l * (1 - t - .14 * split));
+                        double split = 1 - EdgeCanvas.Unit(Math.Abs(v + .074) * 4.22);
+                        rim = Math.Min(rim, l * (1 - t - (.057 + .064 * gleam) * split));
                     }
                     double cover = EdgeCanvas.Unit(rim + .53);
                     if (cover < .004)
@@ -106,7 +108,18 @@ namespace WispDesktop
                     double ridge = EdgeCanvas.Unit(.72 - Math.Abs(n));
                     double shade = leaf ? 45 + 90 * t + 50 * (v > .02 ? 1 : 0) + 54 * ridge + 22 * fold
                                         : 16 + 167 * t + 25 * v + 53 * fold + 19 * gleam - 33 * ridge;
-                    if (rim < .89)
+                    // The outer shoulder rolls towards the light. Two
+                    // fine veins branch from the calyx on larger petals.
+                    if (w > 1.45 && !leaf)
+                    {
+                        double line = Math.Abs(v + .069 - bend * t * .34);
+                        double outer = Math.Abs(line - (t * .93 - .044));
+                        double inner = Math.Abs(line - (.56 * t * t + .011));
+                        double blade = EdgeCanvas.Unit(1 - Math.Min(outer, inner) * w * 1.91);
+                        shade += (51 * blade - 17 * ridge) * EdgeCanvas.Unit(4.2 * (1 - t));
+                        shade += 23 * EdgeCanvas.Unit(1 - Math.Abs(v + .57) * 3.14) * t;
+                    }
+                    if (rim < .93)
                         shade += v < 0 ? -tone : tone;
                     int tint = wash[shade > 255 ? 255 : shade < 0 ? 0 : (int)shade];
                     c.Blend(k, tint, (int)(a * cover * (leaf ? 239 : 248)));

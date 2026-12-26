@@ -142,44 +142,6 @@ namespace WispDesktop
                 BudBreak(m, k, u, a);
         }
 
-        static void Scroll(Marks m, double u, double a)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                double t = EdgeCanvas.Unit((u - .071 * i) / .818);
-                double v = .31 * t + .69 * Ease(t);
-                double angle = 6.6 * v + 1.8 * i;
-                double wind = Math.Sin(angle);
-                double x = (i - 1) * 8.3 + wind * 6.5;
-                double y = -55 + 121 * v - 5 * i;
-                double curl = i % 2 == 0 ? 1 : -1;
-                double tilt = Math.Abs(Math.Cos(angle * 1.09));
-                double opacity = a * Ease(t / .13) * (1 - Ease((t - .83) / .17));
-                double radius = i == 0 ? 12.4 : i == 1 ? 8.31 : 6.24;
-                double tail = 24 + 12 * tilt;
-                double length = Math.Min(y + 85, tail + 16);
-                double tx = x + 5.5 * curl;
-                m.Bend(x, y, x - 9 * wind, y - 18, tx + 9 * curl, y - length * .6, tx, y - length,
-                       4.42, Rose, .10 * opacity);
-                m.Bend(x, y, x - 9 * wind, y - 18, tx + 9 * curl, y - length * .6, tx, y - length,
-                       .71, Twig, .76 * opacity);
-                m.Petal(tx, y - length, 6.9, 1.84 + tilt, -1.5 + .44 * tilt, opacity * .83, i == 2,
-                        curl * .37, tilt, 2);
-                m.Bend(x, y, x - 8 * wind, y - 7, x + 9 * curl, y - 16, x + 5 * curl, y - tail, .67, Berry,
-                       .53 * opacity);
-                m.Bend(x, y, x - 7 * wind, y - 6, x + 8 * curl, y - 14, x + 4 * curl, y - tail, .55, Petal,
-                       .83 * opacity);
-                for (int j = 0; j < 3; j++)
-                {
-                    double life = (3 - j) / 3.0;
-                    Grain(m, x + wind * (j + 1) + 2 * curl, y - j * 6 - 4, .82 * life + .31, life * opacity);
-                }
-                m.Light(x, y, 8.21, Rose, .27 * opacity);
-                m.Petal(x, y, radius, radius * (.118 + .33 * tilt), 1.23 + curl * angle, opacity, false,
-                        .48 * wind, tilt, i);
-            }
-        }
-
         static void Arbor(Marks m, double u, double a)
         {
             double height = 9 + 30 * Ease(u / .4);
@@ -354,8 +316,6 @@ namespace WispDesktop
         {
             if (kind >= GestureKind.Click1 && kind <= GestureKind.Click6)
                 Click(m, (int)kind - (int)GestureKind.Click1, u, a);
-            else if (kind == GestureKind.Scroll)
-                Scroll(m, u, a);
             else if (kind == GestureKind.CrossDisplays)
                 Cross(m, u, a);
             else if (kind == GestureKind.CopyHold)

@@ -60,8 +60,7 @@ namespace WispDesktop
         internal override void DrawLetters(Marks m, PointF at, float w, float h, int seed, bool writing,
                                       double u, double amount, bool quiet)
         {
-            double a = amount * Marks.Smooth((u + .075) / .18) * (1 - Marks.Smooth((u - .17) / .83));
-            Blossom.Letter(m, at.X, at.Y, w, h, seed, writing, u, a, quiet ? .55 : 1);
+            Blossom.Letter(m, at, w, h, seed, writing, u, amount, quiet);
         }
 
         internal override void DrawPracticeMark(Marks m, int i, double x, double y, double s, double t, bool light)
@@ -79,7 +78,10 @@ namespace WispDesktop
 
         internal override void DrawGesture(Marks m, GestureKind kind, double u, double a, float scale)
         {
-            Blossom.Gesture(m, kind, u, a);
+            if (kind == GestureKind.Scroll)
+                Blossom.PetalWind(m, u, a, scale);
+            else
+                Blossom.Gesture(m, kind, u, a);
         }
 
         internal override void DrawAppSwitch(Marks m, double half, double reach, double u, double a, bool quiet)
