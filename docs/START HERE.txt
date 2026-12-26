@@ -1,4 +1,4 @@
-WISP   ·   2.2.2 preview   ·   Windows 11 x64   ·   @Matt-D333
+WISP   ·   2.3.0 preview   ·   Windows 11 x64   ·   @Matt-D333
 
 Start in your browser
   Open Spellbook.html. Type "Hello, Wisp" and try Backspace.
@@ -69,6 +69,10 @@ Colours and saved palettes
   Original restores the theme colours and keeps your saved palettes.
 
 Keep your setup
+  Look for Portable ZIP in the Studio or Settings title bar. The
+  Microsoft Store edition keeps separate settings and updates
+  through the Store. These steps are for the ZIP edition.
+
   Quit Wisp. Extract the update into a new folder. Before opening
   it, copy your own Wisp.preferences.txt from the old folder beside
   the new Wisp.exe. The app opens in the tray with your colours,

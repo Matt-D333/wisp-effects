@@ -53,8 +53,10 @@ sha256sum "$msix"
 
 Compare the SHA-256 with the verified upload in the run summary. Stop on any mismatch
 or failed check. Keep the exact MSIX, verified [draft files](RELEASING.md#verify-the-draft-before-publishing)
-and run URL together. Use that MSIX unchanged for Partner Center. If a local test build
-is already in the submission, replace it and wait for fresh validation.
+and run URL together. Upload only that exact MSIX to Partner Center. Never upload a
+different build under a package name and version already used in the submission.
+If the two builds have different contents, prepare a higher version through the release
+workflow. Renaming the file leaves the package identity unchanged.
 
 [Microsoft signs the Store package](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements)
 during publication. The GitHub attestation covers the **upload**. The package delivered
@@ -80,6 +82,24 @@ by the Store has a different hash.
   permissions and ratings. Select a publishing hold if you want to review before going live.
   [Microsoft's checklist](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist)
   separates local testing, Partner Center validation and certification.
+
+## Testing a private Store update
+
+1. Before publishing the update, quit the portable copy. Install the current Store
+   release with the personal Microsoft account in the test group. Use the authenticated
+   Store link from **Product identity**. Check **About Wisp** in the tray menu.
+2. In the Store copy, save a named palette, turn sound off, exclude a test app and
+   pause until manually resumed. Quit Wisp. Leave this copy installed for the upgrade.
+3. Choose [Start update](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store)
+   in Partner Center. Check the copied listing, source link, package version,
+   [private audience](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/visibility-options)
+   and publishing hold before submitting. Changing to a public audience is a separate
+   decision. Microsoft does not allow a return to a private audience after public submission.
+4. Once the approved update reaches the private audience, update through the Store.
+   Check the edition and version in Settings. Confirm the saved choices and pause before
+   resuming. Test removal last, after recording the upgrade result.
+5. Check that the portable copy kept its own settings. Keep the public download links
+   on the last published ZIP until the new GitHub release is public.
 
 ## Storage and first launch
 
