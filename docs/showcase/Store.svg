@@ -11,7 +11,7 @@
     <path d="M0-1Q.6 2.4 4 3Q.6 3.6 0 7Q-.6 3.6-4 3Q-.6 2.4 0-1Z"/>
   </g>
   <g text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" fill="#fff2df">
-    <text x="154" y="34" font-size="15.5" font-weight="600">Get it from Microsoft Store</text>
+    <text x="154" y="34" font-size="15.5" font-weight="600" textLength="198" lengthAdjust="spacingAndGlyphs">Get it from Microsoft Store</text>
     <text x="154" y="54" font-size="13" opacity=".88">Free app for Windows</text>
   </g>
 </svg>

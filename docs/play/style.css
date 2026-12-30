@@ -536,12 +536,21 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   #practice { min-height:60px }
 }
 /* On phones only the project row stays pinned while the gallery scrolls. */
+/* Leave room for wider fallback fonts beside the Store link. */
+@media (min-width:1001px) {
+  .online .top { gap:1rem }
+  .project-links { gap:.8rem }
+  #windows svg { display:none }
+}
+@media (min-width:1001px) and (max-width:1060px) {
+  .get-word { display:none }
+  #windows svg { display:block }
+}
 @media (min-width:1001px) and (max-width:1140px) {
   .online nav svg { display:none }
   .online nav button { font-size:.87rem }
 }
 @media (min-width:1001px) and (max-width:1240px) {
-  .online .top { gap:1.1rem }
   .online #sound span { display:none }
   .online nav { gap:1rem }
   .online .brand { font-size:1.95rem }
@@ -588,6 +597,7 @@ legend { font-weight:600; font-size:.89rem; margin-bottom:.36rem; padding:0; col
   .online .brand svg { height:24px; width:24px }
   .project-links { gap:.52rem; font-size:.75rem }
   #windows { padding-inline:.52rem }
+  #windows svg { display:none }
   .online nav { gap:.42rem }
   .online nav button { font-size:.77rem }
   .online .controls button { min-width:31px }
