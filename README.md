@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://matt-d333.github.io/wisp-effects/"><img src="docs/showcase/Try.svg" alt="Try Wisp in your browser. No download needed."></a>
-  <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.3.0/Wisp-2.3.0-win-x64.zip"><img src="docs/showcase/Download.svg" alt="Download Wisp 2.3.0 for Windows 11 x64. Unsigned preview ZIP."></a>
+  <a href="https://apps.microsoft.com/detail/9npb2rvhv9xn"><img src="docs/showcase/Store.svg" alt="Get Wisp Effects from Microsoft Store. Free app for Windows."></a>
 </p>
 
 <p align="center">
@@ -44,13 +44,13 @@
 
 ## Get started on Windows
 
-1. Right-click the ZIP and choose **Extract All**.
-2. Open the **Wisp** folder and double-click **Wisp.exe**. Try typing in the studio.
+1. Install [Wisp Effects from Microsoft Store](https://apps.microsoft.com/detail/9npb2rvhv9xn).
+2. Open **Wisp Effects** from the Start menu. Try typing in the studio.
 3. Choose **Start Wisp** to use effects in other apps. Sound starts off.
 
 Click the **star by the clock** to pause or resume. Right-click for Colours, Settings or Quit.
 
-Wisp 2.3.0 is an unsigned preview for Windows 11 x64. If Windows blocks it, keep protections on and try the browser demo.
+<sub>Prefer a ZIP? <a href="https://github.com/Matt-D333/wisp-effects/releases/download/v2.3.0/Wisp-2.3.0-win-x64.zip">Download Wisp 2.3.0 for Windows 11 x64</a>, extract it and open <strong>Wisp.exe</strong>. This preview is unsigned. If Windows blocks it, keep protections on and use the Store or the browser demo.</sub>
 
 <details>
 <summary>Change themes, colours and sound</summary>
@@ -88,14 +88,16 @@ On the desktop, Wisp uses input timing across apps, shortcut states, pointer mov
 
 **Quit Wisp before sensitive work.** Effects can reveal typing rhythms, and some terminals do not flag password prompts.
 
-[What Wisp sees and saves](PRIVACY.md) · [Verify the download or report a security concern](SECURITY.md)
+[What Wisp sees and saves](PRIVACY.md) · [Verify a ZIP download or report a security concern](SECURITY.md)
 
 </details>
 
 <details>
 <summary>Update or remove Wisp</summary>
 
-**Keep your setup when updating**
+**From Microsoft Store:** updates come through the Store and keep your settings. To remove Wisp, quit it, then uninstall **Wisp Effects** in Windows Settings. This also removes its settings.
+
+**From the ZIP:** keep your setup when updating.
 
 1. Quit Wisp from the tray star. Extract the new ZIP into a fresh folder.
 2. Copy **your own** `Wisp.preferences.txt` from the old Wisp folder beside the new `Wisp.exe`.
@@ -103,7 +105,9 @@ On the desktop, Wisp uses input timing across apps, shortcut states, pointer mov
 
 Keep the old folder until you’re happy. To try the new version with desktop effects off, skip step 2. Share the original ZIP with friends. Your settings file can include app names.
 
-To **remove Wisp**, quit the app, restore your previous cursors if you changed them, remove any startup shortcut you created and delete the extracted folder.
+To remove the ZIP copy, quit the app, remove any startup shortcut you created and delete the extracted folder.
+
+The Store and ZIP copies keep separate settings. If you changed your cursors, restore the previous ones before removing either copy.
 
 [Release notes and checksums](https://github.com/Matt-D333/wisp-effects/releases)
 

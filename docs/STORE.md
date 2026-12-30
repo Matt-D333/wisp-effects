@@ -98,7 +98,7 @@ by the Store has a different hash.
 4. Once the approved update reaches the private audience, update through the Store.
    Check the edition and version in Settings. Confirm the saved choices and pause before
    resuming. Test removal last, after recording the upgrade result.
-5. Check that the portable copy kept its own settings. Keep the public download links
+5. Check that the portable copy kept its own settings. Keep the README's ZIP link
    on the last published ZIP until the new GitHub release is public.
 
 ## Storage and first launch
