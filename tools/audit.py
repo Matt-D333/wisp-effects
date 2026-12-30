@@ -79,16 +79,14 @@ def check():
     creator = "mattd333"
     support = f"https://ko-fi.com/{creator}"
     project = "https://github.com/Matt-D333/wisp-effects"
-    # Only allow the public Windows asset linked by the project page.
-    # The demo can be ahead of the download while a draft is tested.
+    store = "https://apps.microsoft.com/detail/9npb2rvhv9xn"
+    # The Store is the main download. The README keeps one versioned ZIP as the alternative.
     release = re.findall(
         re.escape(project) + r'/releases/download/v(\d+\.\d+\.\d+)/Wisp-\1-win-x64\.zip"',
         sources["README.md"].read_text(encoding="utf-8"),
     )
     if len(release) != 1:
-        problems.append("README.md: expected one Windows download with a matching version and tag")
-    version = release[0] if release else ""
-    download = f"{project}/releases/download/v{version}/Wisp-{version}-win-x64.zip"
+        problems.append("README.md: expected one Windows ZIP link with a matching version and tag")
     funding = sources.get(".github/FUNDING.yml")
     if not funding or funding.read_text(encoding="utf-8").strip() != f"ko_fi: {creator}":
         problems.append("GitHub sponsorship must point to the same creator as the demo")
@@ -135,6 +133,8 @@ def check():
             links.extend(re.findall(r'(?:href|src|srcset)="([^"]+)"', text))
             if name == "README.md" and support not in links:
                 problems.append("README.md: check the Ko-fi link")
+            if name == "README.md" and store not in links:
+                problems.append("README.md: check the Microsoft Store link")
             for dest in links:
                 if dest.startswith(("https://", "#")):
                     continue
@@ -147,7 +147,7 @@ def check():
         if name.endswith((".html", ".html.in")):
             if name == "docs/index.html":
                 for label, url in (
-                    ("windows", download),
+                    ("windows", store),
                     ("github", project),
                     ("support", support),
                 ):

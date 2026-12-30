@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="76" viewBox="0 0 270 76" fill="none" role="img" aria-label="Get Wisp Effects from Microsoft Store, free for Windows">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#392658"/>
+      <stop offset="1" stop-color="#1d1638"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="3" width="266" height="70" rx="14" fill="url(#wash)" stroke="#8875ae"/>
+  <g transform="translate(32 38)" stroke="#ffe3af" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-10-4H10L8.5 10H-8.5ZM-4.5-4V-6.5a4.5 4.5 0 0 1 9 0V-4"/>
+    <path d="M0-1Q.6 2.4 4 3Q.6 3.6 0 7Q-.6 3.6-4 3Q-.6 2.4 0-1Z"/>
+  </g>
+  <g text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" fill="#fff2df">
+    <text x="154" y="34" font-size="15.5" font-weight="600">Get it from Microsoft Store</text>
+    <text x="154" y="54" font-size="13" opacity=".88">Free app for Windows</text>
+  </g>
+</svg>
